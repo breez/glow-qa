@@ -1,0 +1,1744 @@
+{
+ "recorded": "2026-11-26",
+ "commit": "ece1d3e",
+ "date": "2026-11-27T12:37:37Z",
+ "packages": {
+  "@fontsource-variable/jetbrains-mono": "^5.3.0",
+  "@fontsource-variable/manrope": "^5.3.0",
+  "@fontsource-variable/plus-jakarta-sans": "^5.3.0"
+ },
+ "css": {
+  "rules": {
+   "src/index.css body": {
+    "font-family": "var(--font-sans)"
+   },
+   "src/index.css h1, h2, h3, h4, h5, h6": {
+    "font-family": "var(--font-sans)",
+    "font-weight": "700"
+   },
+   "src/index.css .font-display": {
+    "font-family": "var(--font-sans)"
+   },
+   "src/index.css .balance-display": {
+    "font-family": "'JetBrains Mono', ui-monospace, monospace",
+    "font-weight": "600",
+    "font-size": "2.75rem"
+   },
+   "src/index.css .button": {
+    "font-family": "var(--font-sans)",
+    "font-weight": "600"
+   },
+   "src/index.css .action-button": {
+    "font-family": "var(--font-sans)",
+    "font-weight": "600",
+    "font-size": "0.9375rem"
+   },
+   "src/index.css @layer base > textarea, input, select": {
+    "font-family": "var(--font-sans)"
+   },
+   "src/index.css @media screen and (max-width: 390px) > .action-button": {
+    "font-size": "0.875rem"
+   }
+  },
+  "vars": {
+   "--font-display": "Plus Jakarta Sans, Manrope, system-ui, sans-serif",
+   "--font-sans": "Plus Jakarta Sans, Manrope, system-ui, sans-serif",
+   "--font-mono": "JetBrains Mono, ui-monospace, monospace",
+   "--text-display-xl": "4rem",
+   "--text-display-xl--line-height": "1.1",
+   "--text-display-xl--letter-spacing": "-0.02em",
+   "--text-display-lg": "3rem",
+   "--text-display-lg--line-height": "1.1",
+   "--text-display-lg--letter-spacing": "-0.02em",
+   "--text-display-md": "2.25rem",
+   "--text-display-md--line-height": "1.2",
+   "--text-display-md--letter-spacing": "-0.01em",
+   "--text-display-sm": "1.5rem",
+   "--text-display-sm--line-height": "1.3",
+   "--text-display-sm--letter-spacing": "-0.01em"
+  },
+  "faces": [
+   {
+    "file": "src/index.css",
+    "font-family": "'Plus Jakarta Sans'",
+    "font-style": "normal",
+    "font-weight": "200 800",
+    "src": "plus-jakarta-sans-latin-wght-normal.woff2 format('woff2-variations')",
+    "unicode-range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "file": "src/index.css",
+    "font-family": "'Plus Jakarta Sans'",
+    "font-style": "normal",
+    "font-weight": "200 800",
+    "src": "plus-jakarta-sans-latin-ext-wght-normal.woff2 format('woff2-variations')",
+    "unicode-range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+   },
+   {
+    "file": "src/index.css",
+    "font-family": "'Manrope'",
+    "font-style": "normal",
+    "font-weight": "200 800",
+    "src": "manrope-cyrillic-wght-normal.woff2 format('woff2-variations')",
+    "unicode-range": "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116"
+   },
+   {
+    "file": "src/index.css",
+    "font-family": "'Manrope'",
+    "font-style": "normal",
+    "font-weight": "200 800",
+    "src": "manrope-greek-wght-normal.woff2 format('woff2-variations')",
+    "unicode-range": "U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF"
+   },
+   {
+    "file": "src/index.css",
+    "font-family": "'JetBrains Mono'",
+    "font-style": "normal",
+    "font-weight": "200 800",
+    "src": "jetbrains-mono-latin-wght-normal.woff2 format('woff2-variations')",
+    "unicode-range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "file": "src/index.css",
+    "font-family": "'JetBrains Mono'",
+    "font-style": "normal",
+    "font-weight": "200 800",
+    "src": "jetbrains-mono-latin-ext-wght-normal.woff2 format('woff2-variations')",
+    "unicode-range": "U+20BF"
+   }
+  ]
+ },
+ "spots": {
+  "src/components/AlertCard.tsx": [
+   {
+    "tag": "h3",
+    "style": "font-bold font-display"
+   },
+   {
+    "tag": "div",
+    "style": "text-sm"
+   }
+  ],
+  "src/components/AppErrorBoundary.tsx": [
+   {
+    "tag": "h1",
+    "style": "font-bold font-display text-xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/components/CollapsingWalletHeader.tsx": [
+   {
+    "tag": "button",
+    "style": "font-medium text-xs"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium text-xs"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium text-xs"
+   },
+   {
+    "tag": "button",
+    "style": "font-display font-medium text-xs"
+   },
+   {
+    "tag": "span",
+    "style": "font-mono text-3xl"
+   },
+   {
+    "tag": "span",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium font-sans text-[10px]"
+   }
+  ],
+  "src/components/CryptoIcon.tsx": [
+   {
+    "tag": "div",
+    "style": "font-bold"
+   },
+   {
+    "tag": "div",
+    "style": "style:fontSize=size * 0.4"
+   }
+  ],
+  "src/components/DestinationField.tsx": [
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-mono text-sm"
+   }
+  ],
+  "src/components/FeeBreakdownCard.tsx": [
+   {
+    "tag": "span",
+    "style": "text-sm"
+   }
+  ],
+  "src/components/FeeRateSelector.tsx": [
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "text-xs"
+   }
+  ],
+  "src/components/InstallPrompt.tsx": [
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/components/LoadingSpinner.tsx": [
+   {
+    "tag": "p",
+    "style": "font-display font-medium text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   }
+  ],
+  "src/components/LockScreen.tsx": [
+   {
+    "tag": "-",
+    "style": "text-sm"
+   }
+  ],
+  "src/components/OfflineBanner.tsx": [
+   {
+    "tag": "div",
+    "style": "font-medium text-xs"
+   }
+  ],
+  "src/components/OnboardingStepper.tsx": [
+   {
+    "tag": "div",
+    "style": "font-bold text-xs"
+   }
+  ],
+  "src/components/PaymentCelebration.tsx": [
+   {
+    "tag": "h2",
+    "style": "font-bold font-display text-2xl"
+   },
+   {
+    "tag": "span",
+    "style": "font-bold font-display text-5xl"
+   },
+   {
+    "tag": "span",
+    "style": "text-3xl"
+   },
+   {
+    "tag": "span",
+    "style": "font-bold font-mono text-5xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/components/PinEntry.tsx": [
+   {
+    "tag": "-",
+    "style": "font-display text-2xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/components/QrScannerDialog.tsx": [
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium"
+   }
+  ],
+  "src/components/SatAmount.tsx": [
+   {
+    "tag": "span",
+    "style": "font-mono"
+   },
+   {
+    "tag": "span",
+    "style": "text-[0.8em]"
+   }
+  ],
+  "src/components/SideMenu.tsx": [
+   {
+    "tag": "-",
+    "style": "font-bold text-xl"
+   },
+   {
+    "tag": "div",
+    "style": "text-xs"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold text-lg"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium"
+   }
+  ],
+  "src/components/StableBalanceDisclaimer.tsx": [
+   {
+    "tag": "h3",
+    "style": "font-bold font-display text-lg"
+   },
+   {
+    "tag": "div",
+    "style": "text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "font-display font-semibold text-sm"
+   }
+  ],
+  "src/components/StableBalanceFeeConfirm.tsx": [
+   {
+    "tag": "h3",
+    "style": "font-bold font-display text-lg"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-mono"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "font-display font-semibold text-sm"
+   }
+  ],
+  "src/components/StagingGate.tsx": [
+   {
+    "tag": "h2",
+    "style": "font-bold font-display text-xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/components/ToastNotification.tsx": [
+   {
+    "tag": "p",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold text-xs"
+   }
+  ],
+  "src/components/TransactionList.tsx": [
+   {
+    "tag": "h2",
+    "style": "font-semibold text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-semibold text-lg"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "font-medium text-xs"
+   },
+   {
+    "tag": "span",
+    "style": "font-semibold text-[15px]"
+   },
+   {
+    "tag": "div",
+    "style": "font-medium"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-[10px]"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-[10px]"
+   },
+   {
+    "tag": "span",
+    "style": "font-mono font-semibold text-[15px]"
+   },
+   {
+    "tag": "span",
+    "style": "text-[0.8em]"
+   },
+   {
+    "tag": "h2",
+    "style": "font-semibold text-sm"
+   },
+   {
+    "tag": "h2",
+    "style": "font-semibold text-sm"
+   }
+  ],
+  "src/components/TranslationFeedback.tsx": [
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/components/WebSecurityNotice.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/components/crossChain/CrossChainAssetStep.tsx": [
+   {
+    "tag": "div",
+    "style": "text-sm"
+   },
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium"
+   }
+  ],
+  "src/components/crossChain/CrossChainChainStep.tsx": [
+   {
+    "tag": "div",
+    "style": "text-sm"
+   },
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium"
+   }
+  ],
+  "src/components/layout/PageLayout.tsx": [
+   {
+    "tag": "h1",
+    "style": "font-bold font-display text-xl"
+   }
+  ],
+  "src/components/layout/SlideInPage.tsx": [
+   {
+    "tag": "h1",
+    "style": "font-display font-semibold text-lg"
+   }
+  ],
+  "src/components/ui/CurrencySwitcher.tsx": [
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/components/ui/buttons/index.tsx": [
+   {
+    "tag": "button",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "button",
+    "style": "text-xs"
+   }
+  ],
+  "src/components/ui/forms/index.tsx": [
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   }
+  ],
+  "src/components/ui/index.tsx": [
+   {
+    "tag": "h2",
+    "style": "font-bold font-display text-lg"
+   },
+   {
+    "tag": "div",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "code",
+    "style": "font-mono text-xs"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   },
+   {
+    "tag": "p",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "font-mono sm:text-sm text-xs"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "code",
+    "style": "font-mono text-xs"
+   },
+   {
+    "tag": "button",
+    "style": "font-display font-semibold text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-bold font-display font-semibold text-lg"
+   },
+   {
+    "tag": "-",
+    "style": "font-display font-semibold"
+   }
+  ],
+  "src/features/buy/BuyBitcoinDialog.tsx": [
+   {
+    "tag": "span",
+    "style": "font-display font-semibold text-sm"
+   },
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium font-mono text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/buy/MoonpayAmountStep.tsx": [
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium font-mono text-sm"
+   }
+  ],
+  "src/features/passkey-migration/PasskeyMigrationModal.tsx": [
+   {
+    "tag": "h2",
+    "style": "font-bold font-display text-lg"
+   }
+  ],
+  "src/features/passkey-migration/steps/BlockedDepositsStep.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/passkey-migration/steps/ConfirmLabelsStep.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "li",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-xs"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   }
+  ],
+  "src/features/passkey-migration/steps/DoneStep.tsx": [
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/features/passkey-migration/steps/ErrorStep.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/passkey-migration/steps/ExplainStep.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   }
+  ],
+  "src/features/passkey-migration/steps/MigrationProgressStep.tsx": [
+   {
+    "tag": "motion.p",
+    "style": "font-display font-medium text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "text-xs"
+   }
+  ],
+  "src/features/receive/AmountPanel.tsx": [
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium font-mono text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/features/receive/LightningAddressDisplay.tsx": [
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold text-lg"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/receive/LightningAddressEditSheet.tsx": [
+   {
+    "tag": "-",
+    "style": "font-medium font-mono text-lg"
+   }
+  ],
+  "src/features/receive/ReceivePaymentDialog.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-bold font-mono text-3xl"
+   },
+   {
+    "tag": "p",
+    "style": "font-mono text-sm"
+   }
+  ],
+  "src/features/receive/SideDock.tsx": [
+   {
+    "tag": "span",
+    "style": "font-display font-medium text-xs"
+   }
+  ],
+  "src/features/receive/workflows/CrossChainReceiveWorkflow.tsx": [
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium font-mono text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium"
+   },
+   {
+    "tag": "span",
+    "style": "font-bold font-mono text-3xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium font-mono"
+   }
+  ],
+  "src/features/send/components/ContactAutocomplete.tsx": [
+   {
+    "tag": "span",
+    "style": "font-bold font-display text-xs"
+   },
+   {
+    "tag": "p",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   }
+  ],
+  "src/features/send/components/ContactsSubView.tsx": [
+   {
+    "tag": "div",
+    "style": "font-bold text-lg"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-semibold text-base"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-bold font-display text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "font-medium text-[15px]"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   },
+   {
+    "tag": "h2",
+    "style": "font-bold font-display text-lg"
+   },
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/features/send/components/SaveContactDialog.tsx": [
+   {
+    "tag": "p",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "p",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "font-display font-semibold"
+   }
+  ],
+  "src/features/send/steps/AmountStep.tsx": [
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium font-mono text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/features/send/steps/ConfirmStep.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-bold font-mono text-4xl"
+   }
+  ],
+  "src/features/send/steps/InputStep.tsx": [
+   {
+    "tag": "span",
+    "style": "font-bold font-display text-xs"
+   },
+   {
+    "tag": "p",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "font-mono text-xs"
+   },
+   {
+    "tag": "-",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/features/send/steps/ProcessingStep.tsx": [
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold text-xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/send/steps/ResultStep.tsx": [
+   {
+    "tag": "-",
+    "style": "font-bold text-2xl"
+   },
+   {
+    "tag": "div",
+    "style": "font-bold text-2xl"
+   }
+  ],
+  "src/features/send/workflows/CrossChainWorkflow.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "label",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium"
+   },
+   {
+    "tag": "span",
+    "style": "text-xs"
+   },
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-mono text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-bold font-mono text-4xl"
+   },
+   {
+    "tag": "span",
+    "style": "text-[0.8em]"
+   },
+   {
+    "tag": "div",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/send/workflows/LnurlAuthWorkflow.tsx": [
+   {
+    "tag": "-",
+    "style": "font-medium"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   },
+   {
+    "tag": "p",
+    "style": "style:fontSize=size"
+   }
+  ],
+  "src/features/send/workflows/LnurlWithdrawWorkflow.tsx": [
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-2xl"
+   }
+  ],
+  "src/features/send/workflows/LnurlWorkflow.tsx": [
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   }
+  ],
+  "src/features/unilateral-exit/ArchivedExitDialog.tsx": [
+   {
+    "tag": "DialogHeader",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/unilateral-exit/BackupCard.tsx": [
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/unilateral-exit/TrackerView.tsx": [
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-mono"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-bold"
+   },
+   {
+    "tag": "ExitActionRow",
+    "style": "text-xs"
+   }
+  ],
+  "src/features/unilateral-exit/steps/FundStep.tsx": [
+   {
+    "tag": "-",
+    "style": "font-bold text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-bold font-display text-xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   }
+  ],
+  "src/features/unilateral-exit/steps/IntroStep.tsx": [
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold text-sm"
+   },
+   {
+    "tag": "li",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/unilateral-exit/steps/QuoteStep.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/unilateral-exit/steps/RecoverReviewStep.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/features/unilateral-exit/steps/ReviewParts.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "SatAmount",
+    "style": "font-bold text-4xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/main.tsx": [
+   {
+    "tag": "-",
+    "style": "font-bold text-2xl"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   }
+  ],
+  "src/pages/BackupPage.tsx": [
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-mono font-semibold text-sm text-xs"
+   }
+  ],
+  "src/pages/BuyProvidersPage.tsx": [
+   {
+    "tag": "span",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "span",
+    "style": "text-xs"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium"
+   },
+   {
+    "tag": "span",
+    "style": "text-xs"
+   }
+  ],
+  "src/pages/FiatCurrenciesPage.tsx": [
+   {
+    "tag": "span",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/pages/GeneratePage.tsx": [
+   {
+    "tag": "span",
+    "style": "font-mono text-xs"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium font-mono text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/pages/GetRefundPage.tsx": [
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium font-mono text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium"
+   }
+  ],
+  "src/pages/HomePage.tsx": [
+   {
+    "tag": "-",
+    "style": "font-bold font-display md:text-6xl text-5xl text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-base"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   },
+   {
+    "tag": "button",
+    "style": "text-base"
+   },
+   {
+    "tag": "button",
+    "style": "font-display font-semibold text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   },
+   {
+    "tag": "button",
+    "style": "text-base"
+   },
+   {
+    "tag": "button",
+    "style": "font-display font-semibold text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   }
+  ],
+  "src/pages/LabelsPage.tsx": [
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "div",
+    "style": "text-xs"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium"
+   },
+   {
+    "tag": "div",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   }
+  ],
+  "src/pages/LanguagePage.tsx": [
+   {
+    "tag": "span",
+    "style": "font-display font-semibold"
+   }
+  ],
+  "src/pages/PasskeyCheckPage.tsx": [
+   {
+    "tag": "h1",
+    "style": "font-bold font-display text-2xl"
+   }
+  ],
+  "src/pages/PasskeyLocalStatePage.tsx": [
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   }
+  ],
+  "src/pages/PasskeyManagementPage.tsx": [
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-mono font-semibold text-[10px]"
+   },
+   {
+    "tag": "button",
+    "style": "text-xs"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   }
+  ],
+  "src/pages/PasskeyPage.tsx": [
+   {
+    "tag": "h2",
+    "style": "font-bold font-display text-xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "h2",
+    "style": "font-bold font-display text-xl"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-display font-medium"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-xs"
+   },
+   {
+    "tag": "h2",
+    "style": "font-semibold text-2xl"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   }
+  ],
+  "src/pages/PasskeySettingsPage.tsx": [
+   {
+    "tag": "div",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "div",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-[11px]"
+   }
+  ],
+  "src/pages/RestorePage.tsx": [
+   {
+    "tag": "-",
+    "style": "font-mono text-sm"
+   }
+  ],
+  "src/pages/SecurityPage.tsx": [
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   }
+  ],
+  "src/pages/SettingsPage.tsx": [
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold text-lg"
+   },
+   {
+    "tag": "SlideInPage",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   },
+   {
+    "tag": "-",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "text-xs"
+   }
+  ],
+  "src/pages/UnclaimedDepositDetailsPage.tsx": [
+   {
+    "tag": "span",
+    "style": "font-display font-medium text-sm text-xs"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   }
+  ],
+  "src/pages/UnlockPage.tsx": [
+   {
+    "tag": "-",
+    "style": "font-bold text-2xl"
+   }
+  ],
+  "src/pages/UnlockingPage.tsx": [
+   {
+    "tag": "div",
+    "style": "text-sm"
+   }
+  ]
+ },
+ "live": [
+  "jetbrains-mono-latin-ext-wght-normal",
+  "jetbrains-mono-latin-wght-normal",
+  "manrope-cyrillic-wght-normal",
+  "manrope-greek-wght-normal",
+  "plus-jakarta-sans-latin-ext-wght-normal",
+  "plus-jakarta-sans-latin-wght-normal"
+ ],
+ "updated": "2026-11-30"
+}

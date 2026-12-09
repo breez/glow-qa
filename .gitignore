@@ -1,0 +1,20 @@
+node_modules/
+artifacts/
+.env
+.env.local
+*.log
+
+# The regtest wallet the money tests reuse. Worthless coins, but a phrase.
+.qa-wallet.json
+
+# The mainnet wallets. Real money: never anywhere but this machine.
+.qa-mainnet.json
+
+# Where each flow last ran, kept from run to run.
+results/
+
+# The LNbits demo wallets B24, B26 and B27 use. Keys that can spend what B27 left there.
+.qa-lnbits.json
+
+# The regtest exit wallet's browser storage, its log and state.
+.qa-exit/

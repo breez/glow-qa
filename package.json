@@ -1,0 +1,40 @@
+{
+  "name": "glow-web-qa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Automated QA suite for the Glow web wallet at glow-app.co",
+  "scripts": {
+    "qa": "node scripts/run.mjs all",
+    "qa:regtest": "node scripts/run.mjs regtest",
+    "qa:mainnet": "node scripts/run.mjs mainnet",
+    "qa:chrome": "node scripts/run.mjs chrome",
+    "qa:safari": "node scripts/run.mjs safari",
+    "qa:pair": "node scripts/run.mjs pair",
+    "qa:dev": "GLOW_SCOPE=dev node scripts/run.mjs dev",
+    "qa:fast": "GLOW_SPEED=full node scripts/run.mjs all",
+    "mainnet:fund": "node scripts/run.mjs fund",
+    "mainnet:receive-usd": "node scripts/run.mjs receive-usd",
+    "mainnet:wallets": "node scripts/run.mjs wallets",
+    "mainnet:sweep": "node scripts/run.mjs sweep",
+    "qa:only": "node scripts/only.mjs",
+    "local": "node scripts/local.mjs",
+    "local:off": "node scripts/local.mjs --off",
+    "exit:start": "node scripts/exit.mjs start",
+    "exit:status": "node scripts/exit.mjs status",
+    "exit:wait": "node scripts/exit.mjs wait",
+    "exit:check": "node scripts/exit.mjs check-now",
+    "exit:resume": "node scripts/exit.mjs resume",
+    "exit:stop": "node scripts/exit.mjs stop",
+    "report": "playwright show-report artifacts/report/${GLOW_PROJECT:-chrome-phone}",
+    "matrix": "node scripts/report.mjs",
+    "where": "xdg-open results/where-it-ran.md"
+  },
+  "devDependencies": {
+    "@breeztech/breez-sdk-spark": "^0.27.0-dev2",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^24.10.0",
+    "dotenv": "^17.2.3",
+    "typescript": "^5.9.3"
+  }
+}

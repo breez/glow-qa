@@ -1,0 +1,30 @@
+# Local-only additions for this laptop (not part of glow-web; excluded in
+# .git/info/exclude). `docker compose` merges this file into docker-compose.yml
+# by itself, so up.mjs and down.mjs pick it up unchanged.
+#
+# Log cap (2026-11-01): Docker keeps every line a container prints, with
+# no limit. Each service here keeps at most 100 MB: four files of 25 MB, the
+# oldest dropped when the fourth fills. To change it, edit max-size / max-file.
+#
+# Mining indexing off: on regtest the explorer's hashrate indexing fails every
+# 10 s and re-walks the chain, one log line per block, and electrs logs every
+# lookup. Together they filled 88 GB in four days. Nothing the tests use
+# needs it: package relay and chain reads don't index.
+
+x-log-cap: &log-cap
+  driver: json-file
+  options:
+    max-size: "25m"
+    max-file: "4"
+
+services:
+  spark-electrs:
+    logging: *log-cap
+  spark-mempool-db:
+    logging: *log-cap
+  spark-mempool-api:
+    logging: *log-cap
+    environment:
+      MEMPOOL_INDEXING_BLOCKS_AMOUNT: "0"
+  spark-mempool-web:
+    logging: *log-cap
