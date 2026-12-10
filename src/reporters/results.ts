@@ -2,6 +2,7 @@ import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { groupOf } from '../utils/groups';
+import { redactPhrase } from '../utils/redact';
 
 const DIR = process.env.GLOW_RUNS ?? 'artifacts/runs';
 
@@ -57,7 +58,7 @@ export default class Results implements Reporter {
       project,
       status,
       ms: result.duration,
-      reason: firstLine(result.error?.message) ?? skipReason(result),
+      reason: redact(firstLine(result.error?.message) ?? skipReason(result)),
       ...(findingsOf(test).length ? { findings: findingsOf(test) } : {}),
       tags: test.tags,
       screenshot: attachment(result, 'screenshot'),
@@ -79,6 +80,10 @@ export default class Results implements Reporter {
 
 function findingsOf(test: TestCase): string[] {
   return test.annotations.filter((a) => a.type === 'finding' && a.description).map((a) => a.description!);
+}
+
+function redact(text?: string): string | undefined {
+  return text && redactPhrase(text);
 }
 
 function attachment(result: TestResult, name: string): string | undefined {

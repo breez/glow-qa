@@ -22,6 +22,15 @@ How to run, fund, operate and troubleshoot the suite. For what each test checks,
 
 Mainnet is real money; hosted regtest is fake money. GitHub Actions runs hosted regtest only.
 
+### Keeping the phrase out of what a run leaves
+
+A mainnet run types its wallets' phrases into the browser, so anything that records the page could carry them:
+
+- **Traces are off** in every mainnet project. They record typed text and DOM snapshots.
+- **Screenshots are masked.** Playwright's own failure screenshot is off on mainnet. The suite takes failure and finding screenshots itself, covering the restore field and the numbered word grid (`maskedScreenshot` in `src/utils/redact.ts`).
+- **Failure text is redacted** before it reaches the results.
+- **A scan runs before anything is published.** `node scripts/phrase-scan.mjs .qa-mainnet.json <report dir>` fails when any file, zips included, holds 4 or more of a phrase's words in a row. It cannot read screenshots, which is why they are masked.
+
 ### Where real money may go
 
 The safety lock (`src/utils/safety.ts`) refuses every other destination. Every mainnet run prints which destinations are switched on (`scripts/money-destinations.mjs`).

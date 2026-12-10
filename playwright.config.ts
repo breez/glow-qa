@@ -83,6 +83,9 @@ const use = (shape: Phone, network: Network) => ({
   ...shape.context,
   launchOptions: shape.launch,
   network,
+  // Traces record typed text and every DOM snapshot, so a mainnet phrase would
+  // be in them. Failure screenshots are taken masked instead (src/utils/redact.ts).
+  ...(network === 'mainnet' ? { trace: 'off' as const, screenshot: 'off' as const } : {}),
 });
 
 /**
