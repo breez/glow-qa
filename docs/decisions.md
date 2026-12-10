@@ -12,7 +12,6 @@ Add a new decision to the [decision log](#decision-log) with its date, who made 
 4. **Whether a failed run blocks a merge.**
 5. **The local-only flows (I26–I34) in CI.** They need Docker and a Rust build of the operators: several GB and a long first build.
 6. **The real-money tests.** They stay in, tagged `@mainnet`. Whether and how they ever run outside the tester's machine is open.
-7. **Test results in CI.** `qa.yml` does not upload the Playwright report, screenshots or traces yet.
 
 Settled by `qa.yml`: runs do not overlap (`concurrency: qa-regtest`), each run makes and funds a fresh wallet pair, and Safari runs headless on Linux. The GitHub copy is now the main copy of the tests and docs.
 
@@ -88,6 +87,7 @@ One row per feature. **Covered** is what runs automatically; **Stops at** is the
 
 Newest first.
 
+- **2026-12-10** — CI reports go to the private `breez/glow-qa-reports` repo, never to public artifacts: screenshots and traces show the run's wallets. Every case shows the network it ran on, since some issues reproduce on one network only. The public run page carries counts and failing IDs.
 - **2026-12-10** — The GitHub copy is the main copy of the tests and docs. The plan is split into README, catalog, runbook and decisions, and `npm run check:catalog` keeps the catalog in step with the tests.
 - **2026-11-29** — Glow's logs sit on the Slack canvas as files to tap; the Slack phone and desktop apps download them, the tablet app can't show them (trial).
 - **2026-11-28** — A failed test attaches Glow's own logs (Settings > Download Logs), one per wallet; at most 2 per finding on the canvas, named by finding, browser, side and day.

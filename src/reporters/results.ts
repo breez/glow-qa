@@ -16,6 +16,11 @@ export interface RecordedTest {
   reason?: string;
   /** What the test noted for the team, each with its screenshot (src/utils/findings.ts). */
   findings?: string[];
+  /** `@regtest`, `@mainnet` and the rest: where the test may run, beside where it did. */
+  tags: string[];
+  /** A failure's screenshot and trace, for the run report (scripts/report.mjs). */
+  screenshot?: string;
+  trace?: string;
 }
 
 /**
@@ -54,6 +59,9 @@ export default class Results implements Reporter {
       ms: result.duration,
       reason: firstLine(result.error?.message) ?? skipReason(result),
       ...(findingsOf(test).length ? { findings: findingsOf(test) } : {}),
+      tags: test.tags,
+      screenshot: attachment(result, 'screenshot'),
+      trace: attachment(result, 'trace'),
     });
   }
 
@@ -71,6 +79,10 @@ export default class Results implements Reporter {
 
 function findingsOf(test: TestCase): string[] {
   return test.annotations.filter((a) => a.type === 'finding' && a.description).map((a) => a.description!);
+}
+
+function attachment(result: TestResult, name: string): string | undefined {
+  return result.attachments.find((a) => a.name === name && a.path)?.path;
 }
 
 function firstLine(message?: string): string | undefined {
