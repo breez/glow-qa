@@ -57,7 +57,8 @@ jobs:
       - run: npm run qa:regtest
       - name: Summary
         if: ${{ !cancelled() }}
-        run: cat report/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "No report: the run stopped before its results." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          cat report/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "No report: the run stopped before its results." >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the report
         if: ${{ !cancelled() && env.HAS_REPORTS_KEY == 'true' }}
         working-directory: reports-repo
