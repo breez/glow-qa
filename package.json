@@ -18,6 +18,7 @@
     "mainnet:wallets": "node scripts/run.mjs wallets",
     "mainnet:sweep": "node scripts/run.mjs sweep",
     "qa:only": "node scripts/only.mjs",
+    "check:catalog": "node scripts/check-catalog.mjs",
     "local": "node scripts/local.mjs",
     "local:off": "node scripts/local.mjs --off",
     "exit:start": "node scripts/exit.mjs start",

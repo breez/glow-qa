@@ -21,3 +21,5 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx playwright test --list
+      # The catalog (docs/test-plan.md) and the tests name the same flows.
+      - run: npm run check:catalog

@@ -4,7 +4,7 @@ dotenv.config({ path: '.env', quiet: true });
 
 /**
  * Where mainnet money may go in this run, as the safety lock sees it
- * (src/utils/safety.ts; docs/test-plan.md, "Where real money may go").
+ * (src/utils/safety.ts; docs/runbook.md, "Where real money may go").
  * Printed at the start of every run that touches mainnet.
  */
 export function printMoneyDestinations() {

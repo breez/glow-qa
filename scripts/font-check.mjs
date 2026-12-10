@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Fonts in Glow's code, against the list the tester approved (docs/test-plan.md,
- * "Fonts in Glow's code"). Reads glow-web on GitHub (never a local clone) and
+ * Fonts in Glow's code, against the list the tester approved (docs/runbook.md,
+ * "The font check"). Reads glow-web on GitHub (never a local clone) and
  * the font files glow-app.co serves. No browser, no AI.
  *
  *   node scripts/font-check.mjs record              record the list from main (only on the tester's OK)
