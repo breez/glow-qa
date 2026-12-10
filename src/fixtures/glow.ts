@@ -2,7 +2,7 @@ import { test as base, expect, type Browser, type Page, type TestInfo } from '@p
 import { GlowApp, type Network } from '../pages/GlowApp';
 import { inspect, type InspectOptions } from '../checks/appearance';
 import { labelWindow, moveWindow, pairBounds } from '../utils/windows';
-import { redactPhrase } from '../utils/redact';
+import { maskedScreenshot, redactPhrase } from '../utils/redact';
 import { clipboardPermissions, recordClipboardWrites } from '../utils/clipboard';
 import { SharedWallets, type SharedKind } from './shared-wallets';
 import { runStopped } from '../utils/stop';
@@ -121,8 +121,14 @@ export const test = base.extend<GlowFixtures, GlowOptions & GlowWorkerFixtures>(
     onScreen.own = page;
     const glow = new GlowApp(page, network);
     await use(glow);
-    // Playwright has its screenshot of the failure by now.
-    if (testInfo.status !== testInfo.expectedStatus) await attachGlowLogs(glow, testInfo);
+    // Playwright has its screenshot of the failure by now, except on mainnet, where it is off.
+    if (testInfo.status !== testInfo.expectedStatus) {
+      if (network === 'mainnet') {
+        const shot = await maskedScreenshot(page, { timeout: 10_000 }).catch(() => null);
+        if (shot) await testInfo.attach('screenshot', { body: shot, contentType: 'image/png' });
+      }
+      await attachGlowLogs(glow, testInfo);
+    }
   },
 
   emptyWallet: async ({ sharedWallets, onScreen }, use, testInfo) => {
