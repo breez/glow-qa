@@ -28,6 +28,8 @@ jobs:
       FAUCET_USERNAME: ${{ secrets.FAUCET_USERNAME }}
       FAUCET_PASSWORD: ${{ secrets.FAUCET_PASSWORD }}
       BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
+      GLOW_REPORT_DIR: report
+      HAS_REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,5 +38,44 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
+      # The full report goes to the private reports repo: screenshots and traces show the run's wallets.
+      - name: Fetch the reports repo
+        if: env.HAS_REPORTS_KEY == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: breez/glow-qa-reports
+          ssh-key: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
+          path: reports-repo
+      - name: Name the run
+        run: |
+          folder="$(date -u +%Y-%m-%d-%H%M)-regtest-$GITHUB_RUN_ID"
+          echo "RUN_FOLDER=$folder" >> "$GITHUB_ENV"
+          echo "GLOW_REPORT_URL=https://github.com/breez/glow-qa-reports/tree/main/runs/$folder" >> "$GITHUB_ENV"
+          mkdir -p results
+          cp reports-repo/where-it-ran.json results/ 2>/dev/null || true
       # No .qa-wallet.json on a fresh runner, so the suite makes and funds a new pair every run.
       - run: npm run qa:regtest
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: cat report/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "No report: the run stopped before its results." >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the report
+        if: ${{ !cancelled() && env.HAS_REPORTS_KEY == 'true' }}
+        working-directory: reports-repo
+        run: |
+          [ -d ../report ] || exit 0
+          mkdir -p runs && mv ../report "runs/$RUN_FOLDER"
+          cp ../results/where-it-ran.json ../results/where-it-ran.md . 2>/dev/null || true
+          {
+            echo '# Glow QA reports'
+            echo
+            echo 'Where each flow last ran, on every network: [where-it-ran.md](where-it-ran.md)'
+            echo
+            echo '## Runs, newest first'
+            echo
+            ls -1r runs | sed 's|.*|- [&](runs/&)|'
+          } > README.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "Report $RUN_FOLDER"
+          git push -q

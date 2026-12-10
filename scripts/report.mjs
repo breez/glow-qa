@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -129,6 +129,7 @@ if (findings.length) {
 }
 
 await writeFile('artifacts/matrix.json', JSON.stringify({ projects, rows }, null, 2));
+if (process.env.GLOW_REPORT_DIR) await writeRunReport(process.env.GLOW_REPORT_DIR);
 
 await recordWhereItRan(rows);
 await reportMainnetSpend();
@@ -324,4 +325,96 @@ async function reportLnbits() {
   if (typeof notes.fundedSats === 'number') {
     console.log(`\nLNbits: B27's wallet there holds ${notes.fundedSats} sats (lost when the demo is wiped each month).`);
   }
+}
+
+/**
+ * The run's report when GLOW_REPORT_DIR is set: README.md for the private
+ * reports repo, with each case's network and every failure and finding with its
+ * screenshot, and summary.md for the public run page, which holds IDs and
+ * counts only.
+ */
+async function writeRunReport(dir) {
+  await mkdir(path.join(dir, 'files'), { recursive: true });
+  const copy = async (from, name) => {
+    if (!from) return null;
+    const to = `files/${name}`;
+    return copyFile(from, path.join(dir, to)).then(() => to, () => null);
+  };
+  const allowedOn = (tags = []) =>
+    tags.includes('@regtest') ? 'regtest only' : tags.includes('@mainnet') ? 'mainnet only' : 'mainnet + regtest';
+  const ranOn = (row) => [...new Set(Object.values(row.cells).filter((c) => c.status !== 'skipped').map((c) => PLACE[c.project]))].join(', ') || 'not run';
+  const md = (text) => String(text).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  const SIGN = { passed: '✓', failed: '✗', flaky: '~', skipped: '–' };
+  const count = (status) => tests.filter((t) => t.status === status).length;
+  const totals = ['passed', 'failed', 'flaky', 'skipped'].filter(count).map((s) => `${count(s)} ${s}`).join(' · ');
+  const networks = [...new Set(projects.map((p) => PLACE[p]))].join(' + ');
+  const date = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const { GITHUB_SERVER_URL: gh, GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: runId, GITHUB_SHA: sha, GLOW_REPORT_URL: reportUrl } = process.env;
+  const runLink = gh && repo && runId ? `[Run log](${gh}/${repo}/actions/runs/${runId})` : null;
+  const legend = projects.map((p) => `\`${short(p)}\` ${p} (${PLACE[p]})`).join(', ');
+
+  const out = [
+    `# QA run ${date} UTC · ${networks}`,
+    '',
+    [`App: ${process.env.GLOW_URL ?? 'https://glow-app.co'}`, sha && `Suite: \`${sha.slice(0, 7)}\``, runLink].filter(Boolean).join(' · '),
+    '',
+    `**${totals}**`,
+  ];
+  const summary = [`### QA run ${date} UTC · ${networks}`, '', `**${totals}**`];
+
+  if (failing.length) {
+    out.push('', '## Failures');
+    summary.push('', 'Failing:');
+    for (const row of failing) {
+      const where = projects.filter((p) => row.cells[p]?.status === 'failed');
+      const cell = row.cells[where[0]];
+      const why = pattern(where, projects.filter((p) => row.cells[p])).trim().replace(/^\((.*)\)$/, '$1');
+      const places = [...new Set(where.map((p) => PLACE[p]))].join(', ');
+      out.push(
+        '',
+        `### ${row.title}`,
+        '',
+        `Failed on: **${places}** (${where.map(short).join(', ')})${why ? `, ${why}` : ''} · Allowed on: ${allowedOn(cell.tags)}`
+      );
+      if (cell.reason) out.push('', `> ${cell.reason}`);
+      for (const p of where) {
+        const c = row.cells[p];
+        const shot = await copy(c.screenshot, `${row.id}-${p}.png`);
+        const trace = await copy(c.trace, `${row.id}-${p}-trace.zip`);
+        if (shot) out.push('', `${short(p)}: <img src="${shot}" width="280">`);
+        if (trace) out.push('', `${short(p)} trace: [${trace}](${trace}) (open it in [trace.playwright.dev](https://trace.playwright.dev); the file stays on your machine)`);
+      }
+      summary.push(`- **${row.id}** on ${places} (${where.map(short).join(', ')})${why ? `, ${why}` : ''}`);
+    }
+  }
+
+  const noted = tests.filter((t) => t.findings?.length);
+  if (noted.length) {
+    out.push('', '## Findings');
+    for (const t of noted) {
+      for (const f of t.findings) {
+        const [, text, file] = f.match(/^(.*?)(?: \(screenshot: (.+)\))?$/);
+        const shot = await copy(file, path.basename(file ?? ''));
+        out.push('', `**${t.id}** on ${PLACE[t.project]} (${short(t.project)}): ${text}`);
+        if (shot) out.push('', `<img src="${shot}" width="280">`);
+      }
+    }
+    summary.push('', `${noted.length} finding${noted.length === 1 ? '' : 's'} in the full report.`);
+  }
+
+  out.push('', '## Every case', '', `Columns: ${legend}.`, '');
+  out.push(`| Flow | Ran on | Allowed on | ${projects.map(short).join(' | ')} |`, `|---|---|---|${projects.map(() => ':-:').join('|')}|`);
+  let heading = null;
+  for (const row of rows) {
+    if (row.group !== heading) {
+      heading = row.group;
+      out.push(`| **${heading}** | | |${projects.map(() => ' ').join('|')}|`);
+    }
+    const tags = Object.values(row.cells)[0]?.tags;
+    out.push(`| ${md(row.title)} | ${ranOn(row)} | ${allowedOn(tags)} | ${projects.map((p) => SIGN[row.cells[p]?.status] ?? '').join(' | ')} |`);
+  }
+
+  if (reportUrl) summary.push('', `[Full report](${reportUrl}) (Breez members only)`);
+  await writeFile(path.join(dir, 'README.md'), out.join('\n') + '\n');
+  await writeFile(path.join(dir, 'summary.md'), summary.join('\n') + '\n');
 }

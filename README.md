@@ -60,7 +60,8 @@ Other commands, including mainnet runs, are in the [runbook](docs/runbook.md#com
 ## Read the results
 
 - A passing test keeps nothing. A failing test keeps a screenshot, a trace and Glow's own logs.
-- `npm run report` opens the Playwright report. `npm run where` shows where each flow last ran.
+- **CI runs:** the full report, with screenshots and the network each case ran on, is in [breez/glow-qa-reports](https://github.com/breez/glow-qa-reports) (Breez members). The run page on GitHub shows counts and failing IDs.
+- Locally, `npm run report` opens the Playwright report. `npm run where` shows where each flow last ran.
 - **Before reporting a bug, read Glow's source.** Most past failures were the suite being wrong, not Glow. See [when a test fails](docs/runbook.md#when-a-test-fails).
 
 ## Documents

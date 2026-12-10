@@ -250,7 +250,7 @@ Classify the failure: a real Glow bug, or a test needing an update because the a
 - **One run at a time** (`concurrency: qa-regtest`): the pair flows share wallets A and B.
 - **Fresh wallets every run:** a runner has no `.qa-wallet.json`, so the suite makes and funds a new pair from the faucet.
 - **Secrets:** `FAUCET_URL`, `FAUCET_USERNAME`, `FAUCET_PASSWORD` (the Spark regtest faucet; without them no spending test runs) and `BREEZ_API_KEY` (for C38). The mainnet-only settings (`GLOW_OWN_LN_ADDRESS`, `GLOW_OWN_BTC_BC1Q`, `GLOW_OWN_USD_ETHEREUM`, `GLOW_OWN_USD_SOLANA`) are not needed and must not be set in CI.
-- **Results:** reports, screenshots and traces stay on the runner. `qa.yml` does not upload them as artifacts yet.
+- **Results:** each run pushes a report to the private [breez/glow-qa-reports](https://github.com/breez/glow-qa-reports) repo: every case with the network it ran on and where its tags allow it, and each failure and finding with its screenshot and trace. The repo's `where-it-ran.md` is kept from run to run. The public run page shows only counts and failing IDs, because screenshots and traces show the run's wallets. Pushing needs the `QA_REPORTS_DEPLOY_KEY` secret (a write deploy key on the reports repo); without it the run still shows its summary.
 - **A red run** means at least one test failed, not that the setup broke. Read the failures before treating it as an outage.
 
 Local setup for a regtest run:
