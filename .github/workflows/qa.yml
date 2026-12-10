@@ -1,0 +1,40 @@
+name: QA
+
+on:
+  schedule:
+    - cron: '0 5 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'App under test (default glow-app.co)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  regtest:
+    runs-on: ubuntu-latest
+    # About 70 minutes, up to 3 hours when the on-chain run waits on blocks.
+    timeout-minutes: 300
+    # The pair flows share wallets A and B within a run, and the faucet takes few callers.
+    concurrency:
+      group: qa-regtest
+      cancel-in-progress: false
+    env:
+      GLOW_SPEED: full
+      GLOW_URL: ${{ inputs.url || 'https://glow-app.co' }}
+      FAUCET_URL: ${{ secrets.FAUCET_URL }}
+      FAUCET_USERNAME: ${{ secrets.FAUCET_USERNAME }}
+      FAUCET_PASSWORD: ${{ secrets.FAUCET_PASSWORD }}
+      BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      # No .qa-wallet.json on a fresh runner, so the suite makes and funds a new pair every run.
+      - run: npm run qa:regtest
