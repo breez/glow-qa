@@ -10,6 +10,7 @@ import { GlowApp, type Network } from '../pages/GlowApp';
 import { recordClipboardWrites } from '../utils/clipboard';
 import { serveBuild } from '../utils/localBuild';
 import { attachGlowLogs } from '../utils/glowLogs';
+import { maskedScreenshot } from '../utils/redact';
 import { ensureWorkingBalance, openFundedWallet, pairKey, openEmptyWallet } from '../utils/funding';
 import { holdDeposits, openMainnetWallet } from '../utils/mainnet';
 import { PHONES, otherEngine, type Engine } from './phones';
@@ -215,7 +216,7 @@ export class SharedWallets {
       if (await this.putSetupBack(session)) return;
     }
 
-    const shot = await session.glow.page.screenshot({ timeout: 10_000 }).catch(() => null);
+    const shot = await maskedScreenshot(session.glow.page, { timeout: 10_000 }).catch(() => null);
     if (shot) {
       await testInfo.attach(`${kind} wallet at failure`, { body: shot, contentType: 'image/png' });
     }

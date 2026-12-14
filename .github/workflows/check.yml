@@ -23,3 +23,5 @@ jobs:
       - run: npx playwright test --list
       # The catalog (docs/test-plan.md) and the tests name the same flows.
       - run: npm run check:catalog
+      # The scan that stops a mainnet report carrying a phrase still catches one.
+      - run: node scripts/phrase-scan.test.mjs
