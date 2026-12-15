@@ -1,4 +1,5 @@
 import { test, expect, labelPair, sideBySide } from '../../src/fixtures/glow';
+import { ensureHistory, HISTORY_ROWS } from '../../src/utils/history';
 import { LIGHTNING_SATS, lightningCost } from '../../src/utils/places';
 
 /**
@@ -96,12 +97,13 @@ test.describe('G. Balance and payment history: payment details', () => {
     await expect(glow.paymentDetails.network).toHaveCount(0);
   });
 
-  test('G13 the payment list survives a wallet with many payments', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+  test('G13 the payment list survives a wallet with many payments', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    await ensureHistory(glow, payee);
     const count = await glow.wallet.transactions.count();
-    expect(count).toBeGreaterThan(0);
+    expect(count, 'many payments').toBeGreaterThanOrEqual(HISTORY_ROWS);
 
     // Every row has to say how much it was, or the list cannot be read.
-    for (let i = 0; i < Math.min(count, 5); i++) {
+    for (let i = 0; i < count; i++) {
       await expect(glow.wallet.transactions.nth(i).getByTestId('transaction-amount')).toBeVisible();
     }
   });
