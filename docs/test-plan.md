@@ -171,7 +171,7 @@ silence.
 | Receiving dollars cross-chain | On mainnet: the amount, both coins, every network, a real deposit address, the exact-in uplift (F7 to F13) | Money actually arriving | Needs a counterparty to send real USDT or USDC. |
 | Sending dollars cross-chain | The field, the presets, Send All, address validation, the quote, and backing out (F15 to F26); Glow's words where it is switched off (F29, regtest); real sends of $2 in USDC and USDT, and Send All, to the tester's own Ethereum address, followed until they arrive (F30 to F32, mainnet, only on their yes for the run) | A failed cross-chain send in the list | `crossChainConfig` is attached on mainnet only; the SDK rejects it elsewhere. A failure can't be forced without money in flight. |
 | Buying bitcoin | The providers page in Settings (H9); Buy offering MoonPay and Cash App, MoonPay's dollar amount, its $20 floor and where the purchase arrives, reaching MoonPay and coming back (H14, H15, H16, H24 to H26, mainnet); Cash App refusing a bad amount and giving a link for a good one (H22, H23, mainnet) | Completing a purchase | MoonPay's flow, not Glow's. |
-| Lightning addresses and LNURL | Resolving one, on any network (C20). On mainnet: the wallet's own address, on breez.cash (B18), being paid at it and at its old breez.tips name, each payment naming the address it came in on (B19), paying one and saving it as a contact (C64–C67); a Cash App $cashtag in Send, as a contact and paid (C73–C77). Withdraw links: the range, a link no sat fits, a service that refuses or never pays (B24–B26), and a real withdrawal on mainnet (B27) | LNURL servers of other kinds | Withdraw links come from LNbits' public demo server; what it cannot be made to do is played in the browser. Other kinds need an outside service. |
+| Lightning addresses and LNURL | Resolving one, on any network (C20). On mainnet: the wallet's own address, on breez.cash (B18), also on a device whose saved settings still hold breez.tips (B31), being paid at it and at its old breez.tips name, each payment naming the address it came in on (B19), paying one and saving it as a contact (C64–C67); a Cash App $cashtag in Send, as a contact and paid (C73–C77). Withdraw links: the range, a link no sat fits, a service that refuses or never pays (B24–B26), and a real withdrawal on mainnet (B27) | LNURL servers of other kinds | Withdraw links come from LNbits' public demo server; what it cannot be made to do is played in the browser. Other kinds need an outside service. |
 | Unilateral exit and Recover Funds | On regtest: everything up to the exit fee (I1 to I16); the whole exit, on a wallet of its own, through to the money coming back (I17 to I24); no Recoverable Funds row on a normal wallet (I25); restoring the exit data with the operators unreachable (I35); an exit Glow could not check on-chain, on a passkey wallet, updated with a tap (I36, I37) or carrying on by itself once the chain answers again (I38). On the local setup: Recover Funds (I26 to I34) | Anything on mainnet; the "Your exit needs an update" card | Not tested on mainnet at all (2026-10-27). Recover Funds needs a leaf the operators' watchtower moved on-chain, which only our own operators can be made to do. On regtest the exit's chain lookups are redirected to Spark's regtest explorer (the deployed build points them at the user's own machine), and the one lookup that explorer lacks is answered from the others. |
 | Payment details | Lightning and on-chain payments, all their fields | The cross-chain fields | Needs a cross-chain payment to have landed. |
 | Safari | The WebKit engine, which catches layout and script differences | iOS behaviour itself | Not the same thing as a real iPhone. Keep testing yours by hand. |
@@ -258,19 +258,19 @@ is added only when the tester asks for one.
 | | Group | Flows |
 |---|---|---|
 | A | Getting in and staying signed in | 51 |
-| B | Receiving bitcoin | 29 |
-| C | Sending bitcoin | 95 |
+| B | Receiving bitcoin | 31 |
+| C | Sending bitcoin | 96 |
 | D | On-chain deposits and refunds | 21 |
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |
 | G | Balance and payment history | 18 |
-| H | Settings, buying bitcoin, error messages | 52 |
+| H | Settings, buying bitcoin, error messages | 53 |
 | I | Unilateral exit | 38 |
 
 A flow can be one test or several cases of the same check (C2 is four bad
 destinations). Developer-mode flows carry `DEV-` and run only with
 `npm run qa:dev`. Those that move no money run on mainnet first, like any
-other (DEV-H27 to DEV-H33 and DEV-H35 to DEV-H38; 2026-11-02); DEV-C80
+other (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38 and DEV-H53; 2026-11-02); DEV-C80
 runs on mainnet first like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which
 changes the wallet's Lightning address, stay on regtest.
 
@@ -409,6 +409,8 @@ ones that are paid borrow the funded pair, so the money stays in the pair.
 | B27 | Withdraws from a link | The amount arrives in full: 4 sats in Chrome, then all LNbits can pay out in Safari | **mainnet only, paid** (wallet A tops the suite's LNbits wallet back up to 30 sats, at most 30 a run) | **mainnet only, paid** |
 | B28 | Opens a withdraw link (`lnurlw:`) from another app | The withdraw screen with the link's range; nothing withdrawn | — | mainnet + regtest (LNbits demo link, empty wallet, as B24) |
 | B29 | With dollars and euros chosen, taps the unit beside the invoice amount until it is back on ₿, then makes an invoice for 5 euros | The unit steps ₿, $, €, ₿; the euro invoice is at the euro's rate, not the dollar's | mainnet + regtest | mainnet + regtest |
+| B30 | Shows the wallet in yen alone, switches the invoice amount to ¥ and makes an invoice for 2 000 | The invoice shows the amount asked as "¥2 000": the thousands set apart by a space, as in sats, no comma. Ends back on dollars | mainnet + regtest | mainnet + regtest |
+| B31 | Opens Glow on a device whose saved settings still hold breez.tips as the address's domain (developer Settings saved it there before addresses moved to breez.cash), then looks at Receive | Their Lightning address on breez.cash, with nothing to do on their side | **mainnet only** | — (needs Glow's saved settings written by hand) |
 
 **Withdraw links (B24–B27)** come from LNbits' public demo server, demo.lnbits.com
 (2026-10-15), from two wallets the suite opens there once and keeps in
@@ -511,7 +513,7 @@ walking away. Money must not be created or destroyed by any of it.
 | C67 | Opens the offer, then cancels | Nothing saved | **mainnet only, paid** | **mainnet only, paid** |
 | C68 | Adds a contact by hand, renames it, deletes it | Each change is there after leaving the list and coming back (played address) | mainnet + regtest | mainnet + regtest (at hello@getalby.com, a real public address, saved and never paid: the phone can't play one) |
 | C69 | Adds a contact by hand (Send → Contacts → Add) with no name, no address, a Bitcoin address, or a broken Lightning address | "Name is required" / "Address is required" / "Invalid Lightning address format" (both); nothing saved. Four tests, one per case | mainnet + regtest | mainnet + regtest |
-| C70 | Adds a contact by hand with a well-formed made-up address (`glowqanobody…@breez.tips`, new each run) | Looked up on Save: "Lightning address not found"; nothing saved | mainnet + regtest | mainnet + regtest |
+| C70 | Adds a contact by hand with a well-formed made-up address (`glowqanobody…@breez.cash`, new each run) | Looked up on Save: "Lightning address not found"; nothing saved | mainnet + regtest | mainnet + regtest |
 | C71 | Pastes a regtest or testnet address into Send | "That is a regtest address. Enter a mainnet Bitcoin address." (a testnet address is named "signet": testnet and signet share the tb1 prefix); the amount step is not reached. Two tests | **mainnet only** | **mainnet only** |
 | C72 | Pastes a mainnet address into Send | "That is a mainnet address. Enter a regtest Bitcoin address."; the amount step is not reached | regtest only (about regtest itself) | regtest only |
 | C73 | Types a Cash App $cashtag (`$cashapp`, Cash App's own) into Send | The amount screen of its Lightning address, named "Pay to $cashapp"; nothing paid | **mainnet only** | **mainnet only** |
@@ -537,6 +539,7 @@ walking away. Money must not be created or destroyed by any of it.
 | C93 | On Send's confirm step for B's invoice, pulls the sheet up by its body, not its handle | The sheet follows the finger and stays up, Send in reach; it doesn't drop back (#573). Send not tapped | — | mainnet + regtest |
 | C94 | Reaches the confirm step for B's invoice for 100 sats, the balance in dollars; separately, in euros alone; separately, with no currency chosen | Dollars: under the total in sats, the same total in dollars, "~$…", at the current rate. Euros: the same in euros, "~€…". No currency: no money line, the total in sats alone. Send not tapped. Three tests | mainnet + regtest, paid (spends nothing) | mainnet + regtest, paid |
 | C95 | Sets Glow to Arabic in Settings, then types 50 sats for a Lightning address that takes only 100–200 | The refusal, in Arabic, keeps ₿ in front of its amount: on screen ₿, then 100, not 100₿ (played service). Ends back on English | mainnet + regtest, paid (spends nothing) | — (needs a played service, and where each character sits on screen) |
+| C96 | With dollars and euros chosen and the balance shown in euros, reaches Send's amount step for its own Bitcoin address and taps the unit beside the amount until it is back on ₿ | The unit steps ₿, €, $, ₿, from the currency the balance shows, and the field asks for the amount in EUR, then USD, then sats; nothing sent. Ends back on dollars | mainnet + regtest, paid (on mainnet wallet A, spends nothing) | mainnet + regtest, paid |
 
 Contacts (C64 to C67) are mainnet only. Glow offers to save a contact only
 after paying a Lightning address that is not one already, once Send is closed,
@@ -841,6 +844,7 @@ the wallet on.
 | H50 | On the currencies page, drags the first chosen currency by its handle onto the last (in Chrome a touch, in Safari the mouse) | It lands last, and stays there after leaving the page and coming back. Ends back on dollars | mainnet + regtest | mainnet + regtest (a finger on the handle) |
 | H51 | Sets Glow to Arabic in Settings, then opens the side menu | The menu sits on the right of the screen, not the left. Ends back on English | mainnet + regtest | mainnet + regtest |
 | H52 | Taps Support at the foot of the side menu, in English; separately, with Glow set to German in Settings | English: Glow's support page, "Glow Support". German: the support page in German, "Glow-Support", its steps naming Settings as Glow does on screen, "Einstellungen". Ends back on English. Two tests | mainnet + regtest | mainnet + regtest |
+| DEV-H53 | Flips Prefer Spark and saves, leaving Sync interval and Custom domain untouched | Reopened, Sync interval and Custom domain are still empty, Glow's defaults shown in them only as hints (on mainnet the domain hint is breez.cash): only what was changed is kept | mainnet + regtest (developer mode) | mainnet + regtest |
 
 H41 is the phone's own: a tap on a touch screen used to leave the scanner's
 corners lit, which a mouse on the laptop can't show.
@@ -864,7 +868,7 @@ place is Glow's to get wrong, so that is where the test stops. CashApp is
 correctly filtered out on anything but mainnet.
 
 **Developer mode** (`DEV-`, run with `npm run qa:dev`): DEV-H27 to DEV-H32 turn
-it on and off, DEV-H33 to DEV-H38 are the developer settings. Behind
+it on and off, DEV-H33 to DEV-H38 and DEV-H53 are the developer settings. Behind
 `?dev=true` or five taps on the version row, so a failure there says nothing
 about what users experience. That the rows stay hidden from a normal user is
 H11, in the normal run.
@@ -1106,7 +1110,7 @@ What a test changes is put back when it hands the wallet on. The currencies,
 the claim fee limit, developer mode and an exit's saved plan are read when the
 wallet is lent and written back when it returns, then the page reloads; on
 mainnet that is also what keeps A and B at a claim limit of zero. Every test
-that changes the currencies (B21, B29, C94, G6, G7, G16, H2, H3, H10, H47,
+that changes the currencies (B21, B29, B30, C94, C96, G6, G7, G16, H2, H3, H10, H47,
 H49, H50) also ends by choosing dollars alone again in Settings, on screen
 (2026-10-15). Tests that
 walk the dollar receive flow reload the page first, because Glow keeps that

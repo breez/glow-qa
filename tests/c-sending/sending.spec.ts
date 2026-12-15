@@ -114,11 +114,11 @@ test.describe('C. Sending bitcoin', () => {
     });
 
     for (const [label, address] of [
-      ['with no name', '@breez.tips'],
+      ['with no name', '@breez.cash'],
       ['with no domain', 'glowqa@'],
-      ['with two @', 'glow@qa@breez.tips'],
-      ['with no dot in the domain', 'glowqa@breeztips'],
-      ['with a space in it', 'glow qa@breez.tips'],
+      ['with two @', 'glow@qa@breez.cash'],
+      ['with no dot in the domain', 'glowqa@breezcash'],
+      ['with a space in it', 'glow qa@breez.cash'],
     ] as [string, string][]) {
       test(`C22 a Lightning address ${label} is refused`, async ({ emptyWallet: glow }) => {
         await glow.send.enterDestination(address);
@@ -1223,6 +1223,54 @@ test.describe('C. Sending bitcoin', () => {
       await glow.closeSheet();
       await glow.backToUsd();
     });
+  });
+
+  test('C96 the send amount steps through every chosen currency, from the one the balance shows', { tag: '@pair' }, async ({ fundedWallet: glow, view }) => {
+    /*
+     * A Bitcoin or Lightning send starts in sats; the unit beside the amount
+     * then goes to the currency the balance shows, each other one chosen, and
+     * back to ₿, as Receive does (B29, glow-web #625). Dollars and euros are
+     * chosen, dollars first, and the amount under the balance is tapped to
+     * euros, so the steps are ₿, €, $, ₿, not the order chosen. The field
+     * asks for the amount in the currency on the unit. Nothing is sent: the
+     * destination is the wallet's own Bitcoin address, as C14.
+     */
+    await glow.showOnlyCurrency('USD');
+    await glow.openSettings();
+    await glow.settings.fiatCurrencies.click();
+    await glow.fiat.waitForList();
+    // A tap can miss (Safari), as chooseOnly knows: the euro is tapped until it shows ticked.
+    await expect(async () => {
+      if (!(await glow.fiat.isSelected('EUR'))) await glow.fiat.currency('EUR').click();
+      expect(await glow.fiat.isSelected('EUR')).toBe(true);
+    }).toPass({ timeout: 15_000 });
+    expect(await glow.fiat.selectedOrder()).toEqual(['USD', 'EUR']);
+    await glow.fiat.close();
+    await glow.settings.close();
+
+    // The balance in euros: one tap on the amount under it (G6).
+    await expect.poll(() => glow.wallet.displayedFiat(), { timeout: 30_000 }).toBe('$');
+    await glow.wallet.fiatAmount.click();
+    await expect
+      .poll(() => glow.wallet.displayedFiat(), { timeout: 5_000, message: 'the balance should show euros' })
+      .toBe('€');
+
+    const address = await glow.receiveAddress();
+    await glow.openSend();
+    await glow.send.enterDestination(address);
+    await expect(glow.send.amountInput, 'the amount step should be reached').toBeVisible({ timeout: 60_000 });
+
+    await expect(glow.send.amountUnit).toHaveText('₿', { timeout: 30_000 });
+    await expect(glow.send.amountInput).toHaveAttribute('placeholder', 'Enter amount in sats');
+    for (const [from, unit, asked] of [['₿', '€', 'EUR'], ['€', '$', 'USD'], ['$', '₿', 'sats']] as const) {
+      await glow.send.amountUnit.click();
+      await expect(glow.send.amountUnit, `the unit after ${from}`).toHaveText(unit);
+      await expect(glow.send.amountInput).toHaveAttribute('placeholder', `Enter amount in ${asked}`);
+    }
+    await view.check('send amount, back on bitcoin');
+
+    await glow.closeSheet();
+    await glow.backToUsd();
   });
 });
 

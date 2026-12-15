@@ -141,9 +141,15 @@ async function pickEnglish(glow: GlowApp): Promise<void> {
  * open in Glow's own tab instead, that tab is the page.
  */
 async function openSupport(glow: GlowApp): Promise<Page> {
-  const opened = glow.page.context().waitForEvent('page', { timeout: 30_000 }).catch(() => null);
   // "Support" in German too (src/locales/de in glow-web).
-  await glow.page.getByRole('button', { name: 'Support', exact: true }).click();
+  const support = glow.page.getByRole('button', { name: 'Support', exact: true });
+  // The side menu slides in. Support tapped before it had arrived was tapped
+  // off to the side: the menu came in and stayed open, and nothing opened
+  // (H52, Safari, 2026-12-09). Nobody taps that fast.
+  await expect(support).toBeInViewport({ ratio: 1, timeout: 15_000 });
+  await stoppedMoving(support);
+  const opened = glow.page.context().waitForEvent('page', { timeout: 30_000 }).catch(() => null);
+  await support.click();
   const page = (await opened) ?? glow.page;
   await page.waitForLoadState('domcontentloaded');
   return page;
@@ -317,7 +323,13 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
       await pickGerman(glow);
       await openFeedbackOnTitle(glow);
       await expect(suggestionField(glow.page)).toHaveValue(SETTINGS_DE);
+      // Tapped first, as a person does, and as addToWording does: the tap
+      // waits for the sheet to stop sliding up. Typed into while it still
+      // moved, the field took none of it and Send stayed off (Safari,
+      // 2026-12-07).
+      await noteField(glow.page).click();
       await noteField(glow.page).pressSequentially(NOTE);
+      await expect(noteField(glow.page)).toHaveValue(NOTE);
       await sendButton(glow.page).click();
 
       await expect(sheet(glow.page)).toBeHidden({ timeout: 15_000 });

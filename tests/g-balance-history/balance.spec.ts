@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/glow';
 import type { GlowApp } from '../../src/pages/GlowApp';
-import { AR, backToEnglish, readingOrder } from '../../src/utils/language';
+import { AR, backToEnglish, languageOnItsPage, readingOrder } from '../../src/utils/language';
 
 /** Group G: the balance and the payment history. */
 
@@ -146,9 +146,8 @@ test.describe('G. Balance and payment history', () => {
 
       await glow.openSettings();
       try {
-        await glow.settings.languageRow.click();
         // Arabic is the only language Glow ships in Arabic script.
-        await glow.settings.languageChoice(/^[\u0600-\u06FF]/).click();
+        await (await languageOnItsPage(glow, /^[\u0600-\u06FF]/)).click();
         await expect(page.locator('html')).toHaveAttribute('dir', 'rtl', { timeout: 15_000 });
         await page.getByRole('button', { name: AR.goBack, exact: true }).click();
         await expect(page.getByRole('heading', { name: AR.settings, level: 1 })).toBeVisible({ timeout: 15_000 });
@@ -254,14 +253,16 @@ test.describe('G. Balance and payment history', () => {
     test('G16 in yen, the amount under the balance is whole yen', { tag: '@pair' }, async ({ fundedWallet: glow, view }) => {
       /*
        * The yen has no smaller unit, so Glow writes it whole: the sign and the
-       * digits, no point and no decimals (glow-web #591 and 6221659).
+       * digits, no point and no decimals (glow-web #591 and 6221659). From a
+       * thousand on, the digits are grouped by thousands with a space, as sats
+       * are (glow-web #624): the regtest pair holds well over 1 000 yen.
        */
       await glow.showOnlyCurrency('JPY');
 
       await expect(
         glow.wallet.fiatAmount,
         'the yen sign, then whole yen: no point, no decimals',
-      ).toHaveText(/^[^\d.,\s]*¥\s?\d+$/, { timeout: 30_000 });
+      ).toHaveText(/^[^\d.,\s]*¥\s?\d{1,3}(?:\s\d{3})*$/, { timeout: 30_000 });
       await view.check('wallet home, in yen');
 
       await glow.backToUsd();
@@ -271,7 +272,8 @@ test.describe('G. Balance and payment history', () => {
       /*
        * Glow places the currency sign where the reader's language puts it:
        * after the amount in German, with a space, as `0.90 $` (glow-web #602).
-       * The digits stay Glow's own, with a point. German is picked in Settings,
+       * The digits stay Glow's own, with a point, grouped by thousands with a
+       * space from a thousand on (glow-web #624). German is picked in Settings,
        * then Glow is opened again, as a user coming back to it; the language
        * is kept, the wallet stays open.
        */
@@ -280,8 +282,7 @@ test.describe('G. Balance and payment history', () => {
 
       await glow.openSettings();
       try {
-        await glow.settings.languageRow.click();
-        await glow.settings.languageChoice(/^Deutsch/).click();
+        await (await languageOnItsPage(glow, /^Deutsch/)).click();
         await expect(page.getByRole('heading', { name: DE.language, level: 1 })).toBeVisible({ timeout: 15_000 });
         await page.getByRole('button', { name: DE.goBack, exact: true }).click();
         await expect(page.getByRole('heading', { name: DE.settings, level: 1 })).toBeVisible({ timeout: 15_000 });
@@ -290,7 +291,7 @@ test.describe('G. Balance and payment history', () => {
         await expect(
           glow.wallet.fiatAmount,
           'the amount, then a space, then the dollar sign',
-        ).toHaveText(/^\d+\.\d{2}\s\$$/, { timeout: 30_000 });
+        ).toHaveText(/^\d{1,3}(?:\s\d{3})*\.\d{2}\s\$$/, { timeout: 30_000 });
       } finally {
         await backToEnglish(glow);
       }
@@ -308,9 +309,8 @@ test.describe('G. Balance and payment history', () => {
 
       await glow.openSettings();
       try {
-        await glow.settings.languageRow.click();
         // Arabic is the only language Glow ships in Arabic script.
-        await glow.settings.languageChoice(/^[؀-ۿ]/).click();
+        await (await languageOnItsPage(glow, /^[؀-ۿ]/)).click();
         await expect(page.locator('html')).toHaveAttribute('dir', 'rtl', { timeout: 15_000 });
         await page.getByRole('button', { name: AR.goBack, exact: true }).click();
         await expect(page.getByRole('heading', { name: AR.settings, level: 1 })).toBeVisible({ timeout: 15_000 });

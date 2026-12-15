@@ -18,6 +18,11 @@ export class SendSheet {
 
   readonly destinationSummary: Locator;
   readonly amountInput: Locator;
+  /**
+   * The unit beside the send amount, named by its sign alone: ₿, then the
+   * currency the balance shows, each other one chosen, then ₿ again.
+   */
+  readonly amountUnit: Locator;
   /** What the amount step says is being paid, under its "Destination" label. */
   readonly amountStepDestination: Locator;
   readonly confirmButton: Locator;
@@ -98,6 +103,7 @@ export class SendSheet {
 
     this.destinationSummary = page.getByTestId('send-destination');
     this.amountInput = page.getByTestId('amount-input');
+    this.amountUnit = sheet.getByRole('button', { name: /^[₿$€£¥₫]$/ });
     this.amountStepDestination = sheet.getByText('Destination', { exact: true }).locator('xpath=following-sibling::div[1]');
     this.confirmButton = page.getByTestId('send-confirm-button');
     // The on-chain send fee step is the shared FeeRateSelector: three
