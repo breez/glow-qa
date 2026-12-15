@@ -194,7 +194,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
   out.push('', '<details><summary>Every check</summary>', '', `Columns: ${cols.map((c) => `${BROWSER(c)} on ${NETWORK[run.places[c]] ?? run.places[c]} (${c})`).join(', ')}. ✓ passed, ✗ failed, ~ passed on retry, – not run.`, '');
   out.push(`| ID | Check | ${cols.map((_, i) => i + 1).join(' | ')} |`, `|---|---|${cols.map(() => ':-:').join('|')}|`);
   for (const r of rows) out.push(`| ${r.id} | ${md(clean(r.title))} | ${cols.map((c) => SIGN[r.cells[c]?.status] ?? '').join(' | ')} |`);
-  out.push('', '</details>', '', `<sub>${[`App: ${run.app}`, run.sha && `suite ${run.sha.slice(0, 7)}`, run.runUrl && `[run log](${run.runUrl})`].filter(Boolean).join(' · ')}</sub>`);
+  out.push('', '</details>', '', '<details><summary>Interactive report</summary>', '', "Playwright's own report, with every step and retry, is in `html/`. GitHub does not show it here. Pull this repo, then from a glow-qa checkout run `npx playwright show-report <this run folder>/html/<one folder>`.", '', '</details>', '', `<sub>${[`App: ${run.app}`, run.sha && `suite ${run.sha.slice(0, 7)}`, run.runUrl && `[run log](${run.runUrl})`].filter(Boolean).join(' · ')}</sub>`);
 
   // Public: counts only, the problems stay in the private report.
   const summary = [`### Glow QA · ${day(run.date)}: ${verdict.text}`, '', scope];

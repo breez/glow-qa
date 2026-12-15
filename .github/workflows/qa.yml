@@ -124,6 +124,13 @@ jobs:
         working-directory: reports-repo
         run: |
           [ -d ../report ] || exit 0
+          # Playwright's interactive report, without traces: they record the tests'
+          # own requests, faucet login included. The markdown report links them.
+          if [ -d ../artifacts/report ]; then
+            cp -R ../artifacts/report ../report/html
+            find ../report/html -name '*.zip' -delete
+            rm -rf ../report/html/*/trace
+          fi
           mkdir -p runs && mv ../report "runs/$RUN_FOLDER"
           # What the next run compares against: new, still open or fixed.
           cp "runs/$RUN_FOLDER/open-problems.json" . 2>/dev/null || true
