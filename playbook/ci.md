@@ -21,7 +21,7 @@ with these differences; everything else in them and in RULES.md holds.
 - **Part 2, the fixes.** Also write `$RUNNER_TEMP/morning/fixes.md`: one line per
   test you fixed, its title in words, what was wrong with the test, and whether
   its rerun passed. It becomes the pull request's body.
-- **Part 2, three more fields per bug** in `bugs.json`, because the report
+- **Part 2, four more fields per bug** in `bugs.json`, because the report
   leads with them. Plain words, from where a user stands:
   - `severity`: `high` when money is lost, wrong or out of reach, or a user
     cannot get in; `medium` when a feature does not work and there is no easy
@@ -34,5 +34,9 @@ with these differences; everything else in them and in RULES.md holds.
     should carry on at the higher fee. Until it does, someone raising their
     exit fee cannot finish moving their funds out." Keep `wrong` and `should`
     as well; the description does not replace them.
+  - `steps`: steps to reproduce, as a list of short strings a person can
+    follow by hand, read from the test's code: where to start ("A wallet
+    holding funds, on the test network"), then each tap or entry in order, as
+    the screen names it. No selectors, IDs or code.
   - `action`: one short line on the next step and for whom, such as "Glow
     team: look into the exit rebuild after a top-up".

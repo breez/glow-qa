@@ -26,6 +26,7 @@ const bugs = {
     impact: 'Someone raising their exit fee cannot finish moving their funds out.',
     wrong: 'After the top-up and Continue Exit, the exit screen never came back', should: 'The exit carries on at the higher fee',
     action: 'Glow team: look into the exit rebuild after a top-up',
+    steps: ['A wallet holding funds, on the test network', 'Start an exit at Slow and pay its fee', 'Under Advanced, choose a higher fee and top up what Glow asks', 'Tap Continue Exit'],
     description: 'After topping up the fee and tapping Continue Exit, the exit screen never comes back. It should carry on at the higher fee. Until it does, someone raising their exit fee cannot finish moving their funds out.',
   }],
   not_tested: [{ key: 'B24', what: 'Withdraw links', why: 'The LNbits demo was down.', fix: 'It comes back by itself.' }],
@@ -47,14 +48,17 @@ const first = render(run, { bugs });
 assert.match(first.slack, /: 1 new problem\*/);
 assert.match(first.slack, /_\(High severity, Unilateral exit, Chrome\)_\n {4}After topping up the fee and tapping Continue Exit, the exit screen never comes back\. It should carry on/);
 assert.doesNotMatch(first.slack + first.readme, /Why it matters|What happened/, 'prose, not labels');
-assert.match(first.readme, /### An exit does not carry on after its fee is topped up\n\n.*\n\nAfter topping up the fee/);
+assert.match(first.readme, /### An exit does not carry on after its fee is topped up\n\n> \[!CAUTION\]\n> \*\*High severity\*\*: money or access at risk · Unilateral exit · Chrome · test network · New today\n\nAfter topping up the fee/);
+assert.match(first.readme, /\*\*Steps to reproduce\*\*\n\n1\. A wallet holding funds, on the test network\.\n2\. Start an exit/);
+assert.match(first.readme, /- \*\*Expected:\*\* The exit carries on at the higher fee\.\n- \*\*Actual:\*\* After the top-up and Continue Exit, the exit screen never came back\.\n- \*\*Environment:\*\* Chrome at phone size, on the test network, glow-app\.co\n- \*\*Next step:\*\* Glow team/);
+assert.match(first.readme, /^> \[!CAUTION\]\n> \*\*Action needed: 1 problem in Glow\*\*/m);
 // Without the AI's paragraph, its parts still read as sentences.
 const bare = render(run, { bugs: { bugs: [{ ...bugs.bugs[0], description: undefined }] } });
 assert.match(bare.slack, /After the top-up and Continue Exit, the exit screen never came back\. Expected: The exit carries on at the higher fee\. Someone raising/);
 assert.match(judged.readme, /Not checked: Withdraw links/);
 assert.match(judged.readme, /1 check failed once, then passed on retry/);
 assert.doesNotMatch(judged.slack, /\bI23\b|\bA20\b/, 'no IDs in Slack');
-assert.match(judged.readme, /trace too large to publish: what filled it/);
+assert.match(judged.readme, /trace too large to publish\. What filled it:/);
 assert.doesNotMatch(judged.summary, /exit/i, 'the public page names no problem');
 assert.deepEqual(Object.keys(judged.open), ['I23']);
 assert.equal(judged.open.I23.since, '2026-12-14');
@@ -70,6 +74,8 @@ const clear = render({ ...run, rows: run.rows.filter((r) => r.id === 'G16') });
 assert.match(clear.slack, /\*Glow QA · Tuesday 15 Dec: no problems\*/);
 assert.match(clear.slack, /2 of 2 checks passed/);
 
+assert.match(clear.readme, /> \[!TIP\]\n> \*\*All clear/);
+assert.match(raw.readme, /- \*\*Actual:\*\* the check failed with `Timed out`/);
 assert.doesNotMatch(first.slack + judged.slack + judged.readme + raw.slack + clear.slack + judged.summary, /[\u{1F300}-\u{1FAFF}\u26AA]/u, 'no emojis');
 if (process.argv.includes('--show')) console.log(first.slack, '\n-----\n', judged.slack, '\n-----\n', raw.slack, '\n-----\n', clear.slack);
 console.log('run-report: ok');

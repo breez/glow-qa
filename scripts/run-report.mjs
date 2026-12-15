@@ -17,10 +17,10 @@ import { fileURLToPath } from 'node:url';
  */
 
 const SEVERITY = {
-  high: { rank: 0, label: 'High severity', means: 'money or access at risk' },
-  medium: { rank: 1, label: 'Medium severity', means: 'a feature does not work' },
-  low: { rank: 2, label: 'Low severity', means: 'wording or layout' },
-  unreviewed: { rank: 3, label: 'Not reviewed', means: 'a failure nobody has judged yet' },
+  high: { alert: 'CAUTION', rank: 0, label: 'High severity', means: 'money or access at risk' },
+  medium: { alert: 'WARNING', rank: 1, label: 'Medium severity', means: 'a feature does not work' },
+  low: { alert: 'NOTE', rank: 2, label: 'Low severity', means: 'wording or layout' },
+  unreviewed: { alert: 'IMPORTANT', rank: 3, label: 'Not reviewed', means: 'a failure nobody has judged yet' },
 };
 const NETWORK = { regtest: 'test network', mainnet: 'mainnet', local: 'local test network' };
 const BROWSER = (project) => (/safari/.test(project) ? 'Safari' : 'Chrome');
@@ -66,7 +66,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
         const ids = b.ids ?? [b.id];
         return {
           key: b.id ?? `area:${b.area}`, ids, title: b.title, severity: SEVERITY[b.severity] ? b.severity : 'medium',
-          description: b.description, impact: b.impact, wrong: b.wrong, should: b.should, action: b.action, flaky: b.flaky, ...where(ids),
+          description: b.description, steps: b.steps, impact: b.impact, wrong: b.wrong, should: b.should, action: b.action, flaky: b.flaky, ...where(ids),
         };
       })
     : rows.filter((r) => status(r) === 'failed').map((r) => ({
@@ -135,7 +135,10 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
 
   // README
   const md = (t) => String(t ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
-  const out = [`# Glow QA · ${day(run.date)}`, '', `## ${verdict.text}`, '', scope, ''];
+  // GitHub's alert boxes carry the colour, so a severity is seen before it is read.
+  const alert = (type, lines) => [`> [!${type}]`, ...lines.map((l) => `> ${l}`)];
+  const verdictAlert = urgent ? 'IMPORTANT' : serious ? 'CAUTION' : problems.length ? (unreviewed ? 'IMPORTANT' : 'NOTE') : 'TIP';
+  const out = [`# Glow QA · ${day(run.date)}`, '', ...alert(verdictAlert, [`**${verdict.text}**`, scope]), ''];
   out.push(
     '| Problems in Glow | Fixed since last run | No action needed | Observations |',
     '|:-:|:-:|:-:|:-:|',
@@ -145,14 +148,26 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
     out.push('', '## Problems in Glow');
     for (const p of problems) {
       const s = SEVERITY[p.severity];
-      out.push('', `### ${p.title}`, '', `**${s.label}** (${s.means}) · ${seen(p)} · ${sinceText(p)}`, '');
+      out.push('', `### ${p.title}`, '', ...alert(s.alert, [`**${s.label}**: ${s.means} · ${seen(p)} · ${sinceText(p)}`]), '');
       if (prose(p)) out.push(`${prose(p)}${p.flaky ? ' This happens some of the time, not every run.' : ''}`, '');
-      else if (p.wrong) out.push(`Test error: \`${md(p.wrong)}\``, '');
-      if (p.action) out.push(`**Next step.** ${p.action}`, '');
-      if (p.shots.some((x) => x.file)) out.push(p.shots.filter((x) => x.file).map((x) => `<img src="${x.file}" width="240" alt="${x.browser}">`).join(' '), '');
+      if (p.steps?.length) out.push('**Steps to reproduce**', '', ...p.steps.map((step, i) => `${i + 1}. ${sentence(step)}`), '');
+      const environment = `${list(p.browsers)} at phone size, on the ${list(p.networks)}, ${run.app.replace(/^https?:\/\//, '')}`;
+      out.push(
+        ...[
+          p.should && `- **Expected:** ${sentence(p.should)}`,
+          p.severity === 'unreviewed' ? p.wrong && `- **Actual:** the check failed with \`${md(p.wrong)}\`` : p.wrong && `- **Actual:** ${sentence(p.wrong)}${p.flaky ? ' Some of the time.' : ''}`,
+          `- **Environment:** ${environment}`,
+          p.action && `- **Next step:** ${p.action}`,
+        ].filter(Boolean),
+        '',
+      );
+      const shots = p.shots.filter((x) => x.file);
+      if (shots.length) out.push(`<table><tr>${shots.map((x) => `<td align="center"><img src="${x.file}" width="240" alt="${x.browser}"><br><sub>${x.browser}</sub></td>`).join('')}</tr></table>`, '');
       const traces = p.shots.filter((x) => x.trace && x.trace !== 'too large to publish');
-      for (const x of p.shots.filter((x) => x.traceNote)) out.push(`<details><summary>${x.browser} trace too large to publish: what filled it</summary>`, '', '```', x.traceNote, '```', '', '</details>', '');
-      if (traces.length) out.push(`<sub>Traces: ${traces.map((x) => `[${x.browser}](${x.trace})`).join(', ')}, open in [trace.playwright.dev](https://trace.playwright.dev). Checks: ${p.ids.join(', ')}</sub>`, '');
+      out.push('<details><summary>For QA: checks and traces</summary>', '', `Checks: ${p.ids.join(', ')}.`);
+      if (traces.length) out.push('', `Traces: ${traces.map((x) => `[${x.browser}](${x.trace})`).join(', ')}. Open them in [trace.playwright.dev](https://trace.playwright.dev); the file stays on your machine.`);
+      for (const x of p.shots.filter((x) => x.traceNote)) out.push('', `${x.browser} trace too large to publish. What filled it:`, '', '```', x.traceNote, '```');
+      out.push('', '</details>');
     }
   }
   if (fixed.length) out.push('', '## Fixed since the last run', '', ...fixed.map((p) => `- ~~${p.title}~~ (open since ${day(p.since)})`));
