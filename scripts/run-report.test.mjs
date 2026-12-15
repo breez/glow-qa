@@ -26,6 +26,7 @@ const bugs = {
     impact: 'Someone raising their exit fee cannot finish moving their funds out.',
     wrong: 'After the top-up and Continue Exit, the exit screen never came back', should: 'The exit carries on at the higher fee',
     action: 'Glow team: look into the exit rebuild after a top-up',
+    description: 'After topping up the fee and tapping Continue Exit, the exit screen never comes back. It should carry on at the higher fee. Until it does, someone raising their exit fee cannot finish moving their funds out.',
   }],
   not_tested: [{ key: 'B24', what: 'Withdraw links', why: 'The LNbits demo was down.', fix: 'It comes back by itself.' }],
 };
@@ -44,8 +45,12 @@ assert.match(judged.slack, /_Not checked: Withdraw links\. The LNbits demo was d
 // New today: the full write-up.
 const first = render(run, { bugs });
 assert.match(first.slack, /: 1 new problem\*/);
-assert.match(first.slack, /_Why it matters:_ Someone raising/);
-assert.match(first.slack, /_Expected:_ The exit carries on at the higher fee\./);
+assert.match(first.slack, /_\(High severity, Unilateral exit, Chrome\)_\n {4}After topping up the fee and tapping Continue Exit, the exit screen never comes back\. It should carry on/);
+assert.doesNotMatch(first.slack + first.readme, /Why it matters|What happened/, 'prose, not labels');
+assert.match(first.readme, /### An exit does not carry on after its fee is topped up\n\n.*\n\nAfter topping up the fee/);
+// Without the AI's paragraph, its parts still read as sentences.
+const bare = render(run, { bugs: { bugs: [{ ...bugs.bugs[0], description: undefined }] } });
+assert.match(bare.slack, /After the top-up and Continue Exit, the exit screen never came back\. Expected: The exit carries on at the higher fee\. Someone raising/);
 assert.match(judged.readme, /Not checked: Withdraw links/);
 assert.match(judged.readme, /1 check failed once, then passed on retry/);
 assert.doesNotMatch(judged.slack, /\bI23\b|\bA20\b/, 'no IDs in Slack');

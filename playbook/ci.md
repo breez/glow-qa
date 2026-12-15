@@ -27,8 +27,12 @@ with these differences; everything else in them and in RULES.md holds.
     cannot get in; `medium` when a feature does not work and there is no easy
     way around it; `low` for wording, layout or a workaround that is easy to
     find.
-  - `impact`: one sentence on why it matters to a user: what they cannot do,
-    or what they would wrongly believe. "Someone raising their exit fee cannot
-    finish moving their funds out", not "the tracker does not render".
+  - `description`: the paragraph a teammate reads first, in two to four plain
+    sentences: what a user would see go wrong, what should happen instead,
+    and why it matters to them. Natural prose, no labels: "After topping up
+    the fee and tapping Continue Exit, the exit screen never comes back. It
+    should carry on at the higher fee. Until it does, someone raising their
+    exit fee cannot finish moving their funds out." Keep `wrong` and `should`
+    as well; the description does not replace them.
   - `action`: one short line on the next step and for whom, such as "Glow
     team: look into the exit rebuild after a top-up".

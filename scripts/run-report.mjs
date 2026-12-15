@@ -35,6 +35,11 @@ const day = (iso) =>
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sentence = (text) => (/[.!?)]$/.test(text) ? text : `${text}.`);
+/** A problem in prose: the AI's own paragraph, else its parts joined. An unreviewed failure has only a test error, so none. */
+const prose = (p) =>
+  p.severity === 'unreviewed'
+    ? ''
+    : p.description ?? [p.wrong && sentence(p.wrong), p.should && `Expected: ${sentence(p.should)}`, p.impact && sentence(p.impact)].filter(Boolean).join(' ');
 
 export function render(run, { bugs = null, previous = {}, fixesPr = null } = {}) {
   const today = run.date.slice(0, 10);
@@ -61,7 +66,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
         const ids = b.ids ?? [b.id];
         return {
           key: b.id ?? `area:${b.area}`, ids, title: b.title, severity: SEVERITY[b.severity] ? b.severity : 'medium',
-          impact: b.impact, wrong: b.wrong, should: b.should, action: b.action, flaky: b.flaky, ...where(ids),
+          description: b.description, impact: b.impact, wrong: b.wrong, should: b.should, action: b.action, flaky: b.flaky, ...where(ids),
         };
       })
     : rows.filter((r) => status(r) === 'failed').map((r) => ({
@@ -120,10 +125,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
   if (fresh.length) slack.push('', '*New*');
   for (const p of fresh) {
     slack.push(`• *${p.title}* ${tag(p)}`);
-    if (p.impact) slack.push(`    _Why it matters:_ ${sentence(p.impact)}`);
-    // An unreviewed failure's reason is the test's error, not words for people.
-    if (p.wrong && p.severity !== 'unreviewed') slack.push(`    _What happened:_ ${sentence(p.wrong)}`);
-    if (p.should) slack.push(`    _Expected:_ ${sentence(p.should)}`);
+    if (prose(p)) slack.push(`    ${prose(p)}${p.flaky ? ' It happens some of the time.' : ''}`);
   }
   if (stale.length) slack.push('', '*Still open*', ...stale.map((p) => `• *${p.title}* ${tag(p)}. Since ${day(p.since)}.`));
   if (fixed.length) slack.push('', '*Fixed since the last run*', ...fixed.map((p) => `• ~${p.title}~`));
@@ -144,9 +146,8 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
     for (const p of problems) {
       const s = SEVERITY[p.severity];
       out.push('', `### ${p.title}`, '', `**${s.label}** (${s.means}) · ${seen(p)} · ${sinceText(p)}`, '');
-      if (p.impact) out.push(`**Why it matters.** ${p.impact}`, '');
-      if (p.wrong) out.push(`**What happened.** ${sentence(p.wrong)}${p.flaky ? ' This happens some of the time, not every run.' : ''}`, '');
-      if (p.should) out.push(`**Expected.** ${sentence(p.should)}`, '');
+      if (prose(p)) out.push(`${prose(p)}${p.flaky ? ' This happens some of the time, not every run.' : ''}`, '');
+      else if (p.wrong) out.push(`Test error: \`${md(p.wrong)}\``, '');
       if (p.action) out.push(`**Next step.** ${p.action}`, '');
       if (p.shots.some((x) => x.file)) out.push(p.shots.filter((x) => x.file).map((x) => `<img src="${x.file}" width="240" alt="${x.browser}">`).join(' '), '');
       const traces = p.shots.filter((x) => x.trace && x.trace !== 'too large to publish');
