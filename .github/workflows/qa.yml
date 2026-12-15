@@ -21,6 +21,11 @@ jobs:
     concurrency:
       group: qa-regtest
       cancel-in-progress: false
+    # Test fixes from reading the failures go up as a PR, which starts Check itself.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     env:
       GLOW_SPEED: full
       GLOW_URL: ${{ inputs.url || 'https://glow-app.co' }}
@@ -31,6 +36,8 @@ jobs:
       GLOW_REPORT_DIR: report
       HAS_REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY != '' }}
       HAS_SLACK: ${{ secrets.SLACK_BOT_TOKEN != '' && vars.SLACK_CHANNEL != '' }}
+      HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,11 +62,57 @@ jobs:
           mkdir -p results
           cp reports-repo/where-it-ran.json results/ 2>/dev/null || true
       # No .qa-wallet.json on a fresh runner, so the suite makes and funds a new pair every run.
-      - run: npm run qa:regtest
+      - name: Run the suite
+        id: run
+        run: |
+          mkdir -p "$RUNNER_TEMP/morning"
+          set +e
+          npm run qa:regtest 2>&1 | tee "$RUNNER_TEMP/morning/run.log"
+          code=${PIPESTATUS[0]}
+          echo "$code" > "$RUNNER_TEMP/morning/run-exit.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
           cat report/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "No report: the run stopped before its results." >> "$GITHUB_STEP_SUMMARY"
+      # Part 2 of the morning (playbook/morning/2-results.md): a test that was
+      # wrong is fixed and rerun, a Glow bug is only written up.
+      - name: Read the failures
+        if: ${{ !cancelled() && steps.run.outputs.code != '0' && steps.run.outputs.code != '' && env.HAS_CLAUDE == 'true' }}
+        uses: anthropics/claude-code-action@v1
+        env:
+          # Reruns must not overwrite the run's report.
+          GLOW_REPORT_DIR: ''
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Follow playbook/morning/2-results.md, with the differences in playbook/ci.md.
+            The scratch folder is ${{ runner.temp }}/morning/, with run.log and run-exit.txt. The run's report is in report/.
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 200
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(node scripts/only.mjs --regtest:*),Bash(node scripts/plan-update-fetch.mjs:*),Bash(npx playwright test --list:*)"
+      - name: Propose the test fixes
+        if: ${{ !cancelled() && env.HAS_CLAUDE == 'true' }}
+        run: |
+          set -euo pipefail
+          git add -- tests src docs/test-plan.md README.md
+          if git diff --cached --quiet; then exit 0; fi
+          bad=$(git diff --cached --name-only | grep -E '^src/utils/(safety|places|redact)\.ts$' || true)
+          if [ -n "$bad" ]; then echo "Refusing changes to: $bad"; exit 1; fi
+          branch="qa-fixes/$RUN_FOLDER"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q -b "$branch"
+          git commit -qm "Test fixes from the run of $RUN_FOLDER"
+          git push -q origin "$branch"
+          body="$RUNNER_TEMP/morning/fixes.md"
+          [ -f "$body" ] || echo "Claude listed no fixes." > "$body"
+          url=$(gh pr create --base main --head "$branch" --title "Test fixes, $(date -u +%F)" --body-file "$body")
+          echo "FIXES_PR=$url" >> "$GITHUB_ENV"
+          gh workflow run check.yml --ref "$branch"
       - name: Publish the report
         if: ${{ !cancelled() && env.HAS_REPORTS_KEY == 'true' }}
         working-directory: reports-repo
@@ -91,6 +144,15 @@ jobs:
           f=report/summary.md; [ -f "$f" ] || f="reports-repo/runs/$RUN_FOLDER/summary.md"
           text="$(sed -E 's/^#+ (.*)/*\1*/; s/\*\*([^*]+)\*\*/*\1*/g; s/\[([^]]+)\]\(([^)]+)\)/<\2|\1>/g' "$f" 2>/dev/null \
             || echo "QA run stopped before its results: <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|run log>")"
+          bugs="$RUNNER_TEMP/morning/bugs.json"
+          if [ -f "$bugs" ]; then
+            text+=$'\n\n'"$(jq -r '
+              ([.urgent // empty] | map("*\(.)*")) +
+              (if .regtest_down then ["*Hosted regtest was down, so nothing could be judged.*"] else [] end) +
+              (if (.bugs | length) > 0 then ["*Glow bugs*"] + (.bugs | map("• *\(.title)*\(if .flaky then " (flaky)" else "" end): \(.wrong). Expected: \(.should).")) else ["No Glow bugs: every failure was the test or a service."] end)
+              | join("\n")' "$bugs")"
+          fi
+          [ -z "${FIXES_PR:-}" ] || text+=$'\n'"<$FIXES_PR|Test fixes to review>"
           jq -n --arg channel "$SLACK_CHANNEL" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
             | curl -sS -X POST https://slack.com/api/chat.postMessage \
                 -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @- \

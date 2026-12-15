@@ -2,6 +2,8 @@ name: Check
 
 on:
   pull_request:
+  # The New tests workflow starts it on its PR, which its own token cannot do by opening one.
+  workflow_dispatch:
   push:
     branches: [main]
 

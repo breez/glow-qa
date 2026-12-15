@@ -1,0 +1,16 @@
+{
+  "glow_web": {
+    "since": "2026-12-15T03:01:26.085Z",
+    "last_commit": "43d1ccf3f0a2c6b88910ab1ff6c8691a22d7145c"
+  },
+  "sdk": {
+    "glow_build": {
+      "kind": "npm",
+      "ref": "0.29.0",
+      "extras": []
+    }
+  },
+  "issues_since": "2026-12-15T03:01:26.085Z",
+  "undecided": [],
+  "watch": []
+}
