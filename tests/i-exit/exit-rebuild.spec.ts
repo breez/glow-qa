@@ -76,6 +76,22 @@ async function startUncheckedExit(wallet: ExitWallet): Promise<() => Promise<voi
   };
   try {
     await glow.exit.startExit.click();
+    // Exit Spark quotes again, and with the chain unreadable Glow cannot tell
+    // which steps of the exit's path are already on-chain. When the path
+    // shares steps another regtest exit already sent, the first quote left
+    // them out, and now Glow counts them and asks for more: 2,295 sats paid,
+    // then 8,904 asked (2026-12-07). Paid as a user would, as I23 pays its
+    // top-up, then Exit Spark again.
+    await expect(glow.exit.tracker.or(glow.exit.sendFromAnotherWallet).first()).toBeVisible({ timeout: 5 * 60_000 });
+    if (await glow.exit.sendFromAnotherWallet.isVisible()) {
+      const pending = (await storedExit(glow.page)).pending;
+      if (!pending) throw new Error('Glow asked for more for the exit but saved no exit waiting for it');
+      const asked = await glow.exit.askedSats();
+      console.log(`  asked for ₿${asked} once Exit Spark could not read the chain; paid it`);
+      await fundAddress(pending.fundingAddress, Math.max(asked, FAUCET_MINIMUM));
+      await expect(glow.exit.startExit).toBeEnabled({ timeout: 15 * 60_000 });
+      await glow.exit.startExit.click();
+    }
     await expect(glow.exit.tracker).toBeVisible({ timeout: 5 * 60_000 });
     await expect
       .poll(async () => unverifiedSteps((await storedExit(glow.page)).plan), {

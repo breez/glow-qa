@@ -450,6 +450,37 @@ test.describe('B. Receiving bitcoin', () => {
 
     await glow.backToUsd();
   });
+
+  test('B30 an invoice asked in yen sets its thousands apart with a space', async ({ emptyWallet: glow, view }) => {
+    /*
+     * Glow groups an amount in money by thousands with a space, as it does
+     * sats: ¥2 000, not ¥2000 or ¥2,000 (glow-web #624). The yen reaches a
+     * thousand on an everyday invoice (2 000 yen is about $13); dollars would
+     * need one for over a thousand dollars. An invoice asked in a currency
+     * shows that amount above its sats.
+     */
+    await glow.showOnlyCurrency('JPY');
+
+    await glow.openReceive();
+    await glow.receive.showAmountPanel.click();
+    await expect(glow.receive.invoiceHeading).toBeVisible();
+    await expect(glow.receive.amountUnit).toHaveText('₿', { timeout: 30_000 });
+    await glow.receive.amountUnit.click();
+    await expect(glow.receive.amountUnit).toHaveText('¥');
+
+    await glow.receive.amountInput.pressSequentially('2000', { delay: 150 });
+    await glow.receive.generateInvoice.click();
+    await glow.receive.invoiceText.waitFor({ timeout: 60_000 });
+
+    await expect(
+      topSheet(glow.page).getByText(/^~?\s?¥\s?2\s000$/).first(),
+      'the amount asked, ¥2 000: the thousands set apart by a space, no comma',
+    ).toBeVisible({ timeout: 30_000 });
+    await view.check('invoice, 2 000 yen');
+
+    await glow.goHome();
+    await glow.backToUsd();
+  });
 });
 
 /**
@@ -642,6 +673,35 @@ test.describe('B. Receiving bitcoin: at a Lightning address', { tag: '@mainnet' 
 
     await glow.closeSheet();
     expect(await glow.receive.copyLightningAddress(), 'the address did not change').toBe(before);
+  });
+
+  /*
+   * Some devices hold breez.tips in Glow's saved settings as their address's
+   * domain: developer Settings saved it there before addresses moved to
+   * breez.cash. Glow passes that domain over (#629), so such a device shows
+   * breez.cash on its next opening, with nothing for the user to do. The test
+   * writes what such a device holds, then opens Glow again; the put-back keys
+   * take it away after.
+   */
+  test('B31 an old saved breez.tips domain gives way to breez.cash', async ({ emptyWallet: glow }) => {
+    await glow.page.evaluate(() => {
+      const key = 'user_settings_v1';
+      let saved: Record<string, unknown> = {};
+      try {
+        saved = JSON.parse(localStorage.getItem(key) ?? '{}') ?? {};
+      } catch {
+        saved = {};
+      }
+      // Glow reads its settings only with a claim limit in them; the empty
+      // wallet never holds a deposit, so a limit of nothing changes nothing.
+      if (!saved.depositMaxFee) saved.depositMaxFee = { type: 'fixed', amount: 0 };
+      localStorage.setItem(key, JSON.stringify({ ...saved, lnurlDomain: 'breez.tips' }));
+    });
+    await glow.reopen();
+
+    await glow.openReceive();
+    await expect(glow.receive.lightningAddress).toBeVisible({ timeout: 60_000 });
+    expect(await glow.receive.copyLightningAddress()).toMatch(/^[a-z0-9._-]+@breez\.cash$/i);
   });
 });
 

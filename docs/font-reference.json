@@ -1,7 +1,7 @@
 {
- "recorded": "2026-11-26",
- "commit": "ece1d3e",
- "date": "2026-11-27T12:37:37Z",
+ "recorded": "2026-12-09",
+ "commit": "43d1ccf",
+ "date": "2026-12-10T16:06:01Z",
  "packages": {
   "@fontsource-variable/jetbrains-mono": "^5.3.0",
   "@fontsource-variable/manrope": "^5.3.0",
@@ -41,9 +41,9 @@
    }
   },
   "vars": {
-   "--font-display": "Plus Jakarta Sans, Manrope, system-ui, sans-serif",
-   "--font-sans": "Plus Jakarta Sans, Manrope, system-ui, sans-serif",
-   "--font-mono": "JetBrains Mono, ui-monospace, monospace",
+   "--font-display": "Plus Jakarta Sans, Manrope, Glow Currency Signs, system-ui, sans-serif",
+   "--font-sans": "Plus Jakarta Sans, Manrope, Glow Currency Signs, system-ui, sans-serif",
+   "--font-mono": "JetBrains Mono, Glow Currency Signs, ui-monospace, monospace",
    "--text-display-xl": "4rem",
    "--text-display-xl--line-height": "1.1",
    "--text-display-xl--letter-spacing": "-0.02em",
@@ -65,6 +65,14 @@
     "font-weight": "200 800",
     "src": "plus-jakarta-sans-latin-wght-normal.woff2 format('woff2-variations')",
     "unicode-range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+   },
+   {
+    "file": "src/index.css",
+    "font-family": "'Plus Jakarta Sans'",
+    "font-style": "normal",
+    "font-weight": "200 800",
+    "src": "plus-jakarta-sans-vietnamese-wght-normal.woff2 format('woff2-variations')",
+    "unicode-range": "U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB"
    },
    {
     "file": "src/index.css",
@@ -105,6 +113,14 @@
     "font-weight": "200 800",
     "src": "jetbrains-mono-latin-ext-wght-normal.woff2 format('woff2-variations')",
     "unicode-range": "U+20BF"
+   },
+   {
+    "file": "src/index.css",
+    "font-family": "'Glow Currency Signs'",
+    "font-style": "normal",
+    "font-weight": "100 900",
+    "src": "glow-currency-signs.woff2 format('woff2')",
+    "unicode-range": "U+20C1, U+20C3"
    }
   ]
  },
@@ -205,6 +221,16 @@
    {
     "tag": "div",
     "style": "text-xs"
+   }
+  ],
+  "src/components/FiatAmount.tsx": [
+   {
+    "tag": "span",
+    "style": "font-mono"
+   },
+   {
+    "tag": "span",
+    "style": "font-mono"
    }
   ],
   "src/components/InstallPrompt.tsx": [
@@ -721,15 +747,19 @@
   ],
   "src/features/receive/AmountPanel.tsx": [
    {
-    "tag": "label",
+    "tag": "DialogHeader",
     "style": "font-medium text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-mono"
    },
    {
     "tag": "-",
     "style": "font-medium font-mono text-sm"
    },
    {
-    "tag": "-",
+    "tag": "label",
     "style": "font-medium text-sm"
    }
   ],
@@ -808,7 +838,7 @@
    },
    {
     "tag": "span",
-    "style": "font-medium font-mono"
+    "style": "font-mono"
    }
   ],
   "src/features/send/components/ContactAutocomplete.tsx": [
@@ -891,16 +921,12 @@
   ],
   "src/features/send/steps/AmountStep.tsx": [
    {
-    "tag": "label",
+    "tag": "-",
     "style": "font-medium text-sm"
    },
    {
-    "tag": "div",
-    "style": "font-mono text-sm"
-   },
-   {
-    "tag": "label",
-    "style": "font-medium text-sm"
+    "tag": "-",
+    "style": "font-medium font-mono text-sm"
    },
    {
     "tag": "-",
@@ -919,6 +945,10 @@
    {
     "tag": "span",
     "style": "font-bold font-mono text-4xl"
+   },
+   {
+    "tag": "p",
+    "style": "font-mono text-sm"
    }
   ],
   "src/features/send/steps/InputStep.tsx": [
@@ -1067,8 +1097,16 @@
   ],
   "src/features/send/workflows/LnurlWorkflow.tsx": [
    {
-    "tag": "-",
+    "tag": "p",
+    "style": "font-medium"
+   },
+   {
+    "tag": "label",
     "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-xs"
    },
    {
     "tag": "-",
@@ -1079,8 +1117,12 @@
     "style": "font-medium text-sm"
    },
    {
-    "tag": "-",
+    "tag": "label",
     "style": "font-medium text-sm"
+   },
+   {
+    "tag": "span",
+    "style": "text-xs"
    }
   ],
   "src/features/unilateral-exit/ArchivedExitDialog.tsx": [
@@ -1215,10 +1257,6 @@
    {
     "tag": "-",
     "style": "font-bold text-2xl"
-   },
-   {
-    "tag": "-",
-    "style": "text-xs"
    }
   ],
   "src/pages/BackupPage.tsx": [
@@ -1574,110 +1612,146 @@
    },
    {
     "tag": "-",
-    "style": "font-semibold text-lg"
-   },
-   {
-    "tag": "SlideInPage",
     "style": "font-semibold"
    },
    {
-    "tag": "-",
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "button",
     "style": "font-medium text-sm"
    },
    {
-    "tag": "-",
-    "style": "font-semibold"
+    "tag": "h3",
+    "style": "font-display font-semibold"
    },
    {
-    "tag": "-",
+    "tag": "button",
     "style": "font-medium text-sm"
    },
    {
-    "tag": "-",
-    "style": "font-semibold"
+    "tag": "h3",
+    "style": "font-display font-semibold"
    },
    {
-    "tag": "-",
+    "tag": "button",
     "style": "font-medium text-sm"
    },
    {
-    "tag": "-",
+    "tag": "button",
     "style": "font-medium text-sm"
    },
    {
-    "tag": "-",
+    "tag": "button",
     "style": "font-medium text-sm"
    },
    {
-    "tag": "-",
-    "style": "font-semibold"
+    "tag": "h3",
+    "style": "font-display font-semibold"
    },
    {
-    "tag": "-",
-    "style": "font-semibold"
-   },
-   {
-    "tag": "-",
-    "style": "font-medium text-sm"
-   },
-   {
-    "tag": "-",
-    "style": "font-semibold"
-   },
-   {
-    "tag": "-",
-    "style": "font-medium text-sm"
-   },
-   {
-    "tag": "-",
-    "style": "font-semibold"
-   },
-   {
-    "tag": "-",
-    "style": "font-medium text-sm"
-   },
-   {
-    "tag": "-",
-    "style": "font-semibold"
-   },
-   {
-    "tag": "-",
-    "style": "font-medium text-sm"
-   },
-   {
-    "tag": "-",
-    "style": "font-medium"
-   },
-   {
-    "tag": "-",
-    "style": "font-semibold"
-   },
-   {
-    "tag": "-",
+    "tag": "p",
     "style": "text-sm"
    },
    {
-    "tag": "-",
-    "style": "font-semibold text-sm"
+    "tag": "span",
+    "style": "text-sm"
    },
    {
-    "tag": "-",
-    "style": "font-semibold"
+    "tag": "p",
+    "style": "text-xs"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
    },
    {
     "tag": "-",
     "style": "font-medium text-sm"
    },
    {
-    "tag": "-",
-    "style": "font-semibold"
+    "tag": "p",
+    "style": "text-xs"
    },
    {
-    "tag": "-",
+    "tag": "span",
+    "style": "font-display font-medium"
+   },
+   {
+    "tag": "span",
+    "style": "text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "label",
+    "style": "text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "label",
+    "style": "text-sm"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "p",
+    "style": "text-sm"
+   },
+   {
+    "tag": "button",
     "style": "font-medium text-sm"
    },
    {
-    "tag": "-",
+    "tag": "p",
+    "style": "text-xs"
+   },
+   {
+    "tag": "h3",
+    "style": "font-display font-semibold"
+   },
+   {
+    "tag": "button",
+    "style": "font-medium text-sm"
+   },
+   {
+    "tag": "button",
+    "style": "text-xs"
+   },
+   {
+    "tag": "p",
     "style": "text-xs"
    }
   ],
@@ -1730,15 +1804,27 @@
     "tag": "div",
     "style": "text-sm"
    }
+  ],
+  "src/utils/lockdownStep.ts": [
+   {
+    "tag": "-",
+    "style": "text-sm"
+   },
+   {
+    "tag": "-",
+    "style": "font-semibold"
+   }
   ]
  },
  "live": [
+  "glow-currency-signs",
   "jetbrains-mono-latin-ext-wght-normal",
   "jetbrains-mono-latin-wght-normal",
   "manrope-cyrillic-wght-normal",
   "manrope-greek-wght-normal",
   "plus-jakarta-sans-latin-ext-wght-normal",
-  "plus-jakarta-sans-latin-wght-normal"
+  "plus-jakarta-sans-latin-wght-normal",
+  "plus-jakarta-sans-vietnamese-wght-normal"
  ],
- "updated": "2026-11-30"
+ "updated": "2026-12-15"
 }

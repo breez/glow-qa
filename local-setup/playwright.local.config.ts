@@ -1,3 +1,4 @@
+import { registerHooks } from 'node:module';
 import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config';
 
@@ -17,6 +18,35 @@ import base from './playwright.config';
 // is no window, so every test file fails to load. The app runs in the browser
 // and is untouched by this: the tests' own process just gets an address bar.
 (globalThis as { window?: unknown }).window ??= { location: { search: '?network=regtest' } };
+
+// Since c055f6f (2026-11-30) the same helpers reach src/services/i18n.ts through
+// tokenFormatting.ts. It imports JSON without `with { type: 'json' }` and code
+// that reads Vite's import.meta.env, so Node can't load it. The tests' own
+// process gets an English-only stand-in; the app in the browser keeps the real one.
+const i18nStandIn = 'data:text/javascript,' + encodeURIComponent([
+  "export const FALLBACK_LANGUAGE = 'en';",
+  "export const LANGUAGE_KEY = 'language_v1';",
+  "export const NAMESPACES = ['common', 'critical'];",
+  'export const LOCALES = {};',
+  "export const SHIPPING_LANGUAGES = ['en'];",
+  "export const selectableLanguages = () => ['en'];",
+  "export const translatedLanguages = () => ['en'];",
+  "export const pickLanguage = () => 'en';",
+  "export const resolveLanguage = async () => 'en';",
+  "export const formatLocale = () => 'en';",
+  'export const isRtl = () => false;',
+  'export const isolateAmounts = (t) => t;',
+  'export const amountIsolator = {};',
+  "export const warmupSample = () => '';",
+  "export const initI18n = async () => 'en';",
+  'export const setLanguage = async () => {};',
+].join('\n'));
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const result = nextResolve(specifier, context);
+    return result.url.endsWith('/src/services/i18n.ts') ? { ...result, url: i18nStandIn, format: 'module' } : result;
+  },
+});
 
 export default defineConfig({
   ...base,
