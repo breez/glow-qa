@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures/glow';
 import type { GlowApp } from '../../src/pages/GlowApp';
+import { ensureHistory } from '../../src/utils/history';
 import { AR, backToEnglish, readingOrder } from '../../src/utils/language';
 
 /** Group G: the balance and the payment history. */
@@ -115,14 +116,17 @@ test.describe('G. Balance and payment history', () => {
       await view.check('payment detail');
     });
 
-    test('G4 the header stays usable while the list is scrolled', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('G4 the header stays usable while the list is scrolled', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+      await ensureHistory(glow, payee);
       await expect(glow.wallet.transactions.first()).toBeVisible({ timeout: 90_000 });
 
       // Scrolled the way a finger leaves it: mobile Safari has no mouse wheel.
-      await glow.page.evaluate(() => {
+      const scrolled = await glow.page.evaluate(() => {
         const list = document.querySelector('.grow.overflow-y-auto') as HTMLElement | null;
         list?.scrollBy(0, 600);
+        return list?.scrollTop ?? 0;
       });
+      expect(scrolled, 'the list is long enough to scroll').toBeGreaterThan(0);
       await glow.page.waitForTimeout(1_000);
 
       // The balance may collapse, but it must not disappear or become
@@ -254,14 +258,15 @@ test.describe('G. Balance and payment history', () => {
     test('G16 in yen, the amount under the balance is whole yen', { tag: '@pair' }, async ({ fundedWallet: glow, view }) => {
       /*
        * The yen has no smaller unit, so Glow writes it whole: the sign and the
-       * digits, no point and no decimals (glow-web #591 and 6221659).
+       * digits, no point and no decimals (glow-web #591 and 6221659), grouped
+       * in thousands with a space like every amount (glow-web #624).
        */
       await glow.showOnlyCurrency('JPY');
 
       await expect(
         glow.wallet.fiatAmount,
-        'the yen sign, then whole yen: no point, no decimals',
-      ).toHaveText(/^[^\d.,\s]*¥\s?\d+$/, { timeout: 30_000 });
+        'the yen sign, then whole yen grouped with spaces: no point, no decimals',
+      ).toHaveText(/^[^\d.,\s]*¥\s?\d{1,3}(?: \d{3})*$/, { timeout: 30_000 });
       await view.check('wallet home, in yen');
 
       await glow.backToUsd();
