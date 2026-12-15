@@ -72,10 +72,6 @@ jobs:
           echo "$code" > "$RUNNER_TEMP/morning/run-exit.txt"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
-      - name: Summary
-        if: ${{ !cancelled() }}
-        run: |
-          cat report/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "No report: the run stopped before its results." >> "$GITHUB_STEP_SUMMARY"
       # Part 2 of the morning (playbook/morning/2-results.md): a test that was
       # wrong is fixed and rerun, a Glow bug is only written up.
       - name: Read the failures
@@ -113,12 +109,24 @@ jobs:
           url=$(gh pr create --base main --head "$branch" --title "Test fixes, $(date -u +%F)" --body-file "$body")
           echo "FIXES_PR=$url" >> "$GITHUB_ENV"
           gh workflow run check.yml --ref "$branch"
+      # Again, now with the failures read and the problems still open after the last run.
+      - name: Build the report
+        if: ${{ !cancelled() }}
+        run: |
+          [ -f report/run.json ] || exit 0
+          node scripts/run-report.mjs report "$RUNNER_TEMP/morning/bugs.json" reports-repo/open-problems.json
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          cat report/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "No report: the run stopped before its results." >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the report
         if: ${{ !cancelled() && env.HAS_REPORTS_KEY == 'true' }}
         working-directory: reports-repo
         run: |
           [ -d ../report ] || exit 0
           mkdir -p runs && mv ../report "runs/$RUN_FOLDER"
+          # What the next run compares against: new, still open or fixed.
+          cp "runs/$RUN_FOLDER/open-problems.json" . 2>/dev/null || true
           cp ../results/where-it-ran.json ../results/where-it-ran.md . 2>/dev/null || true
           {
             echo '# Glow QA reports'
@@ -141,18 +149,8 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
         run: |
-          f=report/summary.md; [ -f "$f" ] || f="reports-repo/runs/$RUN_FOLDER/summary.md"
-          text="$(sed -E 's/^#+ (.*)/*\1*/; s/\*\*([^*]+)\*\*/*\1*/g; s/\[([^]]+)\]\(([^)]+)\)/<\2|\1>/g' "$f" 2>/dev/null \
-            || echo "QA run stopped before its results: <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|run log>")"
-          bugs="$RUNNER_TEMP/morning/bugs.json"
-          if [ -f "$bugs" ]; then
-            text+=$'\n\n'"$(jq -r '
-              ([.urgent // empty] | map("*\(.)*")) +
-              (if .regtest_down then ["*Hosted regtest was down, so nothing could be judged.*"] else [] end) +
-              (if (.bugs | length) > 0 then ["*Glow bugs*"] + (.bugs | map("• *\(.title)*\(if .flaky then " (flaky)" else "" end): \(.wrong). Expected: \(.should).")) else ["No Glow bugs: every failure was the test or a service."] end)
-              | join("\n")' "$bugs")"
-          fi
-          [ -z "${FIXES_PR:-}" ] || text+=$'\n'"<$FIXES_PR|Test fixes to review>"
+          f=report/slack.txt; [ -f "$f" ] || f="reports-repo/runs/$RUN_FOLDER/slack.txt"
+          text="$(cat "$f" 2>/dev/null || echo "⚪ *Glow QA stopped before its results.* <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|Run log>")"
           jq -n --arg channel "$SLACK_CHANNEL" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
             | curl -sS -X POST https://slack.com/api/chat.postMessage \
                 -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @- \

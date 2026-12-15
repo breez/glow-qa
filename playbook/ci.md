@@ -21,3 +21,14 @@ with these differences; everything else in them and in RULES.md holds.
 - **Part 2, the fixes.** Also write `$RUNNER_TEMP/morning/fixes.md`: one line per
   test you fixed, its title in words, what was wrong with the test, and whether
   its rerun passed. It becomes the pull request's body.
+- **Part 2, three more fields per bug** in `bugs.json`, because the report
+  leads with them. Plain words, from where a user stands:
+  - `severity`: `high` when money is lost, wrong or out of reach, or a user
+    cannot get in; `medium` when a feature does not work and there is no easy
+    way around it; `low` for wording, layout or a workaround that is easy to
+    find.
+  - `impact`: one sentence on why it matters to a user: what they cannot do,
+    or what they would wrongly believe. "Someone raising their exit fee cannot
+    finish moving their funds out", not "the tracker does not render".
+  - `action`: one short line on the next step and for whom, such as "Glow
+    team: look into the exit rebuild after a top-up".

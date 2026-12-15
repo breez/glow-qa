@@ -27,3 +27,4 @@ jobs:
       - run: npm run check:catalog
       # The scan that stops a mainnet report carrying a phrase still catches one.
       - run: node scripts/phrase-scan.test.mjs
+      - run: node scripts/run-report.test.mjs
