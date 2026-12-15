@@ -30,6 +30,7 @@ jobs:
       BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
       GLOW_REPORT_DIR: report
       HAS_REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY != '' }}
+      HAS_SLACK: ${{ secrets.SLACK_BOT_TOKEN != '' && vars.SLACK_CHANNEL != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,3 +81,17 @@ jobs:
           git add -A
           git commit -qm "Report $RUN_FOLDER"
           git push -q
+      # After publishing, so the report link works. A Slack error leaves a warning, not a failed run.
+      - name: Post to Slack
+        if: ${{ !cancelled() && env.HAS_SLACK == 'true' }}
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+        run: |
+          f=report/summary.md; [ -f "$f" ] || f="reports-repo/runs/$RUN_FOLDER/summary.md"
+          text="$(sed -E 's/^#+ (.*)/*\1*/; s/\*\*([^*]+)\*\*/*\1*/g; s/\[([^]]+)\]\(([^)]+)\)/<\2|\1>/g' "$f" 2>/dev/null \
+            || echo "QA run stopped before its results: <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|run log>")"
+          jq -n --arg channel "$SLACK_CHANNEL" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
+            | curl -sS -X POST https://slack.com/api/chat.postMessage \
+                -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @- \
+            | jq -e .ok > /dev/null || echo '::warning::Slack did not take the report.'
