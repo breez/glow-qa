@@ -1,5 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import type { GlowApp } from '../pages/GlowApp';
+import { stoppedMoving } from '../pages/sheet';
 
 /**
  * Tests that read Glow in another language: where its characters sit on
@@ -33,15 +34,35 @@ export async function readingOrder(amount: Locator): Promise<string> {
 }
 
 /**
+ * From Settings, the Language page, and on it the language named, in view and
+ * standing still: ready to tap.
+ *
+ * The Language row sits below the fold, so the tap first scrolls to it. In
+ * Safari that scroll glides, and a tap made mid-glide opened nothing: Glow
+ * stayed on Settings, in English, until the test gave up (G15, Safari,
+ * 2026-12-10), as I11 found for the exit entry. The language is then waited
+ * for as H44 does: the page slides in, and a tap on it before it arrives is a
+ * tap on nothing. Nobody taps that fast.
+ */
+export async function languageOnItsPage(glow: GlowApp, name: RegExp): Promise<Locator> {
+  await glow.settings.languageRow.scrollIntoViewIfNeeded();
+  await stoppedMoving(glow.settings.languageRow);
+  await glow.settings.languageRow.click();
+  const choice = glow.settings.languageChoice(name);
+  await expect(choice).toBeInViewport({ ratio: 1, timeout: 15_000 });
+  await stoppedMoving(choice);
+  return choice;
+}
+
+/**
  * Glow set to Arabic in Settings, then Settings closed: the wallet's screen,
  * right to left. Starts on the wallet's screen.
  */
 export async function pickArabic(glow: GlowApp): Promise<void> {
   const page = glow.page;
   await glow.openSettings();
-  await glow.settings.languageRow.click();
   // Arabic is the only language Glow ships in Arabic script.
-  await glow.settings.languageChoice(/^[؀-ۿ]/).click();
+  await (await languageOnItsPage(glow, /^[؀-ۿ]/)).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl', { timeout: 15_000 });
   await page.getByRole('button', { name: AR.goBack, exact: true }).click();
   await expect(page.getByRole('heading', { name: AR.settings, level: 1 })).toBeVisible({ timeout: 15_000 });
@@ -53,6 +74,12 @@ export async function pickArabic(glow: GlowApp): Promise<void> {
  * The way back for a test that set Glow to another language: from wherever
  * it stopped, Settings → Language → English, on screen, and Settings closed.
  * Every step is allowed to find itself already done.
+ *
+ * Each tap waits for what it taps to stand still, as GlowApp.openSettings
+ * does. Settings tapped while the side menu slid in, then Sprache tapped
+ * while the menu's layer was still there, and the Language page never
+ * opened: Glow stayed in German (G17, Safari, 2026-12-07). Nobody taps that
+ * fast.
  */
 export async function backToEnglish(glow: GlowApp): Promise<void> {
   const page = glow.page;
@@ -61,12 +88,19 @@ export async function backToEnglish(glow: GlowApp): Promise<void> {
   if (!(await glow.settings.languageChoices.first().isVisible().catch(() => false))) {
     if (!(await inSettings())) {
       await glow.wallet.menuButton.click().catch(() => {});
-      await page.getByRole('navigation').getByRole('button', { name: /^(Settings|الإعدادات|Einstellungen)$/ }).click().catch(() => {});
+      const menuSettings = page.getByRole('navigation').getByRole('button', { name: /^(Settings|الإعدادات|Einstellungen)$/ });
+      await stoppedMoving(menuSettings).catch(() => {});
+      await menuSettings.click().catch(() => {});
       await glow.settings.languageRow.waitFor({ timeout: 15_000 }).catch(() => {});
+      await glow.menu.closed().catch(() => {});
     }
+    await stoppedMoving(glow.settings.languageRow).catch(() => {});
     await glow.settings.languageRow.click().catch(() => {});
   }
-  await glow.settings.languageChoice(/^English/).click().catch(() => {});
+  const english = glow.settings.languageChoice(/^English/);
+  await expect(english).toBeInViewport({ ratio: 1, timeout: 15_000 }).catch(() => {});
+  await stoppedMoving(english).catch(() => {});
+  await english.click().catch(() => {});
   await page.getByRole('button', { name: 'Go back', exact: true }).click({ timeout: 15_000 }).catch(() => {});
   await expect(glow.settings.heading).toBeVisible({ timeout: 15_000 });
   await glow.settings.close();

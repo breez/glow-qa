@@ -134,7 +134,7 @@ Before a run, `scripts/plan.mjs` gives every flow one place and prints the plan.
 
 ### Developer-mode flows
 
-Flows with a `DEV-` prefix run only with `npm run qa:dev`. Those that move no money run on mainnet first (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38). DEV-C80 runs on mainnet first, like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which changes the wallet's Lightning address, stay on regtest.
+Flows with a `DEV-` prefix run only with `npm run qa:dev`. Those that move no money run on mainnet first (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38, DEV-H53). DEV-C80 runs on mainnet first, like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which changes the wallet's Lightning address, stay on regtest.
 
 ## Wallets
 
@@ -161,7 +161,7 @@ The faucet caps one deposit at 50 000 sats, so a top-up arrives as two.
 
 After each test the shared wallet returns to the home screen. Anything still open is closed. If the screen is still not clear, the page reloads, which keeps the wallet. A failed test throws its shared wallet away, with a screenshot, a trace and Glow's own logs attached.
 
-What a test changes is put back when it hands the wallet on. The currencies, the claim fee limit, developer mode and an exit's saved plan are read when the wallet is lent and written back when it returns. On mainnet that also keeps A and B at a claim limit of zero. Every test that changes the currencies (B21, B29, C94, G6, G7, G16, H2, H3, H10, H47, H49, H50) also ends by choosing dollars alone again in Settings. Tests that walk the dollar receive flow reload the page first, because Glow keeps that flow's step in memory on purpose. `src/fixtures/shared-wallets.ts` has the details.
+What a test changes is put back when it hands the wallet on. The currencies, the claim fee limit, developer mode and an exit's saved plan are read when the wallet is lent and written back when it returns. On mainnet that also keeps A and B at a claim limit of zero. Every test that changes the currencies (B21, B29, B30, C94, C96, G6, G7, G16, H2, H3, H10, H47, H49, H50) also ends by choosing dollars alone again in Settings. Tests that walk the dollar receive flow reload the page first, because Glow keeps that flow's step in memory on purpose. `src/fixtures/shared-wallets.ts` has the details.
 
 ### One wallet, four projects
 

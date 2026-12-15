@@ -194,7 +194,7 @@ test.describe('C. Sending bitcoin: a contact added by hand', () => {
   });
 
   for (const [label, name, address, message] of [
-    ['no name', '', 'glowqa@breez.tips', 'Name is required'],
+    ['no name', '', 'glowqa@breez.cash', 'Name is required'],
     ['no address', 'QA test', '', 'Address is required'],
     ['a Bitcoin address instead of a Lightning address', 'QA test', 'own on-chain', 'Invalid Lightning address format'],
     ['a broken Lightning address', 'QA test', 'glowqa@', 'Invalid Lightning address format'],
@@ -240,7 +240,7 @@ test.describe('C. Sending bitcoin: a contact added by hand', () => {
      * a lookup that fails is the end of it. A fresh made-up name each run, so
      * it can never belong to someone.
      */
-    const address = `glowqanobody${Math.random().toString(36).slice(2, 10)}@breez.tips`;
+    const address = `glowqanobody${Math.random().toString(36).slice(2, 10)}@breez.cash`;
 
     await glow.openSend();
     await glow.send.contactsButton.click();

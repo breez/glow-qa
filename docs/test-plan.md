@@ -71,13 +71,13 @@ Every flow belongs to one of nine groups. A new feature goes into one of these. 
 | | Group | Flows |
 |---|---|---|
 | A | Getting in and staying signed in | 51 |
-| B | Receiving bitcoin | 29 |
-| C | Sending bitcoin | 95 |
+| B | Receiving bitcoin | 31 |
+| C | Sending bitcoin | 96 |
 | D | On-chain deposits and refunds | 21 |
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |
 | G | Balance and payment history | 18 |
-| H | Settings, buying bitcoin, error messages | 52 |
+| H | Settings, buying bitcoin, error messages | 53 |
 | I | Unilateral exit | 38 |
 
 ---
@@ -220,6 +220,8 @@ This group covers invoices, Bitcoin addresses, the Lightning address, withdraw l
 | B27 | Withdraws from a link | The amount arrives in full: 4 sats in Chrome, then all LNbits can pay out in Safari | mainnet, paid [7] | mainnet, paid |
 | B28 | Opens a withdraw link (`lnurlw:`) from another app | The withdraw screen with the link's range; nothing withdrawn | — | mainnet + regtest [3] |
 | B29 | With dollars and euros chosen, taps the unit beside the invoice amount until it is back on ₿, then makes an invoice for 5 euros | The unit steps ₿, $, €, ₿; the euro invoice is at the euro's rate, not the dollar's | mainnet + regtest | mainnet + regtest |
+| B30 | Shows the wallet in yen alone, switches the invoice amount to ¥ and makes an invoice for 2 000 | The invoice shows the amount asked as "¥2 000": the thousands set apart by a space, as in sats, no comma. Ends back on dollars | mainnet + regtest | mainnet + regtest |
+| B31 | Opens Glow on a device whose saved settings still hold breez.tips as the address's domain (developer Settings saved it there before addresses moved to breez.cash), then looks at Receive | Their Lightning address on breez.cash, with nothing to do on their side | **mainnet only** | — (needs Glow's saved settings written by hand) |
 
 **Notes**
 
@@ -312,7 +314,7 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C67 | Opens the offer, then cancels | Nothing saved | mainnet, paid | mainnet, paid |
 | C68 | Adds a contact by hand, renames it, deletes it | Each change is there after leaving the list and coming back (played address) | mainnet + regtest | mainnet + regtest [14] |
 | C69 | Adds a contact by hand (Send → Contacts → Add) with no name, no address, a Bitcoin address, or a broken Lightning address | "Name is required" / "Address is required" / "Invalid Lightning address format" (both); nothing saved. Four tests, one per case | mainnet + regtest | mainnet + regtest |
-| C70 | Adds a contact by hand with a well-formed made-up address (`glowqanobody…@breez.tips`, new each run) | Looked up on Save: "Lightning address not found"; nothing saved | mainnet + regtest | mainnet + regtest |
+| C70 | Adds a contact by hand with a well-formed made-up address (`glowqanobody…@breez.cash`, new each run) | Looked up on Save: "Lightning address not found"; nothing saved | mainnet + regtest | mainnet + regtest |
 | C71 | Pastes a regtest or testnet address into Send | "That is a regtest address. Enter a mainnet Bitcoin address." (a testnet address is named "signet": testnet and signet share the tb1 prefix); the amount step is not reached. Two tests | mainnet | mainnet |
 | C72 | Pastes a mainnet address into Send | "That is a mainnet address. Enter a regtest Bitcoin address."; the amount step is not reached | regtest [15] | regtest |
 | C73 | Types a Cash App $cashtag (`$cashapp`, Cash App's own) into Send | The amount screen of its Lightning address, named "Pay to $cashapp"; nothing paid | mainnet | mainnet |
@@ -338,6 +340,7 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C93 | On Send's confirm step for B's invoice, pulls the sheet up by its body, not its handle | The sheet follows the finger and stays up, Send in reach; it doesn't drop back (#573). Send not tapped | — | mainnet + regtest |
 | C94 | Reaches the confirm step for B's invoice for 100 sats, the balance in dollars; separately, in euros alone; separately, with no currency chosen | Dollars: under the total in sats, the same total in dollars, "~$…", at the current rate. Euros: the same in euros, "~€…". No currency: no money line, the total in sats alone. Send not tapped. Three tests | mainnet + regtest, paid [3] | mainnet + regtest, paid |
 | C95 | Sets Glow to Arabic in Settings, then types 50 sats for a Lightning address that takes only 100–200 | The refusal, in Arabic, keeps ₿ in front of its amount: on screen ₿, then 100, not 100₿ (played service). Ends back on English | mainnet + regtest, paid [3] | — [24] |
+| C96 | With dollars and euros chosen and the balance shown in euros, reaches Send's amount step for its own Bitcoin address and taps the unit beside the amount until it is back on ₿ | The unit steps ₿, €, $, ₿, from the currency the balance shows, and the field asks for the amount in EUR, then USD, then sats; nothing sent. Ends back on dollars | mainnet + regtest, paid (on mainnet wallet A, spends nothing) | mainnet + regtest, paid |
 
 Rows with — under Runs on are phone-only; their automation runs from the tester's machine and is not in this repo.
 
@@ -634,6 +637,7 @@ This group covers Settings, Buy, and what the app says when something goes wrong
 | H50 | On the currencies page, drags the first chosen currency by its handle onto the last (in Chrome a touch, in Safari the mouse) | It lands last, and stays there after leaving the page and coming back. Ends back on dollars | mainnet + regtest | mainnet + regtest [17] |
 | H51 | Sets Glow to Arabic in Settings, then opens the side menu | The menu sits on the right of the screen, not the left. Ends back on English | mainnet + regtest | mainnet + regtest |
 | H52 | Taps Support at the foot of the side menu, in English; separately, with Glow set to German in Settings | English: Glow's support page, "Glow Support". German: the support page in German, "Glow-Support", its steps naming Settings as Glow does on screen, "Einstellungen". Ends back on English. Two tests | mainnet + regtest | mainnet + regtest |
+| DEV-H53 | Flips Prefer Spark and saves, leaving Sync interval and Custom domain untouched | Reopened, Sync interval and Custom domain are still empty, Glow's defaults shown in them only as hints (on mainnet the domain hint is breez.cash): only what was changed is kept | mainnet + regtest (developer mode) | mainnet + regtest |
 
 **Notes**
 
@@ -665,7 +669,7 @@ No test lets feedback reach the team: each one is caught in the browser, then an
 
 **Buying.** The purchase itself is MoonPay's flow, not Glow's. Sending a user to the wrong place is Glow's to get wrong, so the test stops there. Cash App is correctly filtered out on anything but mainnet.
 
-**Developer mode** (`DEV-`): DEV-H27 to DEV-H32 turn it on and off; DEV-H33 to DEV-H38 are the developer settings. It sits behind `?dev=true` or five taps on the version row, so a failure there says nothing about what users see. H11, in the normal run, checks that the rows stay hidden from a normal user.
+**Developer mode** (`DEV-`): DEV-H27 to DEV-H32 turn it on and off; DEV-H33 to DEV-H38 and DEV-H53 are the developer settings. It sits behind `?dev=true` or five taps on the version row, so a failure there says nothing about what users see. H11, in the normal run, checks that the rows stay hidden from a normal user.
 
 ---
 

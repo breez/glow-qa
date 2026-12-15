@@ -88,6 +88,30 @@ test.describe('H. Settings, buying bitcoin, error messages: developer options @d
     expect(await glow.settings.maxFeeTypes()).not.toContain('Network + leeway');
   });
 
+  /*
+   * Save keeps only what was changed (#629, #630). Left empty, Sync interval
+   * and Custom domain follow the SDK's defaults, shown only as hints, so a
+   * later change to a default still reaches the device. Prefer Spark is the
+   * one change here; the put-back keys undo it after.
+   */
+  test('DEV-H53 saving one change leaves the other developer settings on their defaults', async ({ emptyWallet: glow }) => {
+    await glow.openSettings();
+
+    const control = glow.settings.preferSpark;
+    await expect(control).toBeVisible();
+    const before = await control.getAttribute('aria-checked');
+    await control.click();
+    await expect(control).not.toHaveAttribute('aria-checked', before ?? '');
+    await glow.settings.saveChanges.click();
+
+    await glow.settings.close();
+    await glow.openSettings();
+    await expect(glow.settings.syncInterval).toHaveValue('');
+    await expect(glow.settings.syncInterval).toHaveAttribute('placeholder', /\S/);
+    await expect(glow.settings.lnurlDomain).toHaveValue('');
+    await expect(glow.settings.lnurlDomain).toHaveAttribute('placeholder', glow.network === 'mainnet' ? 'breez.cash' : /\S/);
+  });
+
 });
 
 /**
