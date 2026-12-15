@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -333,10 +334,25 @@ async function reportLnbits() {
  * screenshot, and summary.md for the public run page, which holds IDs and
  * counts only.
  */
+/** Biggest entries and most-requested addresses of a trace, to see what made it too large. */
+function traceBreakdown(zip) {
+  try {
+    const sh = (cmd) => execFileSync('sh', ['-c', cmd], { encoding: 'utf8', maxBuffer: 1e9 }).trim();
+    const q = `'${zip.replace(/'/g, `'\\''`)}'`;
+    const biggest = sh(`unzip -l ${q} | sort -rn | sed -n 2,11p`);
+    const urls = sh(`unzip -p ${q} '*.network' | grep -o '"url":"[^"?]*' | cut -d'"' -f4 | sed -E 's/[0-9a-f]{64}/<txid>/g' | sort | uniq -c | sort -rn | head -10`);
+    return `${biggest}\n\nRequests:\n${urls}`;
+  } catch (error) {
+    return `could not read it: ${error.message.split('\n')[0]}`;
+  }
+}
+
 async function writeRunReport(dir) {
   await mkdir(path.join(dir, 'files'), { recursive: true });
   const copy = async (from, name) => {
     if (!from) return null;
+    // GitHub refuses any file over 100 MB, which turns away the whole push.
+    if ((await stat(from).catch(() => null))?.size > 95e6) return 'too large to publish';
     const to = `files/${name}`;
     return copyFile(from, path.join(dir, to)).then(() => to, () => null);
   };
@@ -382,7 +398,8 @@ async function writeRunReport(dir) {
         const shot = await copy(c.screenshot, `${row.id}-${p}.png`);
         const trace = await copy(c.trace, `${row.id}-${p}-trace.zip`);
         if (shot) out.push('', `${short(p)}: <img src="${shot}" width="280">`);
-        if (trace) out.push('', `${short(p)} trace: [${trace}](${trace}) (open it in [trace.playwright.dev](https://trace.playwright.dev); the file stays on your machine)`);
+        if (trace === 'too large to publish') out.push('', `${short(p)} trace: too large to publish. What filled it:`, '', '```', traceBreakdown(c.trace), '```');
+        else if (trace) out.push('', `${short(p)} trace: [${trace}](${trace}) (open it in [trace.playwright.dev](https://trace.playwright.dev); the file stays on your machine)`);
       }
       summary.push(`- **${row.id}** on ${places} (${where.map(short).join(', ')})${why ? `, ${why}` : ''}`);
     }
