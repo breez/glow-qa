@@ -84,7 +84,7 @@ test.describe('C. Sending bitcoin: Cash App $cashtags', { tag: '@mainnet' }, () 
 
 /**
  * Paying a $cashtag for real (C76): wallet A pays Cash App's own `$cashapp`
- * 3 sats, Erdem's suggestion and the second exception to the safety lock
+ * 3 sats, the second exception to the safety lock
  * (2026-10-28; src/utils/safety.ts). The money is gone: Cash App's.
  * The confirm step's "To" row names the cashtag, not the address it resolves
  * to (#545); then the payments list and the details name the cashtag too, and

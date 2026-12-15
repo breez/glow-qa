@@ -25,7 +25,7 @@ import type { Network } from '../pages/GlowApp';
  * go: invoices made by the suite's own LNbits demo wallet for B27, each checked
  * against `LNBITS_CAP_SATS` when it is let through (src/utils/lnbits.ts; the tester,
  * 2026-10-15); and Cash App's own account, `$cashapp`, for C76, at most
- * `CASHAPP_CAP_SATS` a payment (2026-10-28, on Erdem's suggestion).
+ * `CASHAPP_CAP_SATS` a payment (2026-10-28).
  */
 
 type Owner = 'mainnet:a' | 'mainnet:b';

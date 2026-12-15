@@ -11,7 +11,7 @@ import { amountUnder, exitLeaf, expectAfterSync, renewedLeaf, setOperators, stor
 /**
  * Case 1, "Operators down when the watchtower moves the leaf", as the guide
  * words it after the fix: every request the page makes, every log line Glow and
- * the SDK write, and Glow's saved exit after each block. Log for Erdem.
+ * the SDK write, and Glow's saved exit after each block.
  */
 const FULL = '../results/case-1-checks-full.log';
 const UPDATE_CARD = 'Some of your funds were moved on-chain to keep them safe.';

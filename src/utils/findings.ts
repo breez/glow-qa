@@ -5,8 +5,7 @@ import { test } from '@playwright/test';
 import { maskedScreenshot } from './redact';
 
 /**
- * Something a passing test saw that the team should hear about (Roy and
- * Erdem, 2026-10-28: a finding goes with a screenshot). Noted on the test, so
+ * Something a passing test saw that the team should hear about. Noted on the test, so
  * the run's report lists it, with a screenshot of the page as it was, saved
  * in GLOW_FINDINGS_DIR (artifacts/findings by default). A test that passes saves nothing else.
  */
