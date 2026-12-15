@@ -17,10 +17,10 @@ import { fileURLToPath } from 'node:url';
  */
 
 const SEVERITY = {
-  high: { rank: 0, dot: '🔴', label: 'High', means: 'money or access at risk' },
-  medium: { rank: 1, dot: '🟠', label: 'Medium', means: 'a feature does not work' },
-  low: { rank: 2, dot: '🟡', label: 'Low', means: 'wording or layout' },
-  unreviewed: { rank: 3, dot: '⚪', label: 'Not reviewed', means: 'a failure nobody has judged yet' },
+  high: { rank: 0, label: 'High severity', means: 'money or access at risk' },
+  medium: { rank: 1, label: 'Medium severity', means: 'a feature does not work' },
+  low: { rank: 2, label: 'Low severity', means: 'wording or layout' },
+  unreviewed: { rank: 3, label: 'Not reviewed', means: 'a failure nobody has judged yet' },
 };
 const NETWORK = { regtest: 'test network', mainnet: 'mainnet', local: 'local test network' };
 const BROWSER = (project) => (/safari/.test(project) ? 'Safari' : 'Chrome');
@@ -87,14 +87,14 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
   const urgent = bugs?.urgent || (bugs?.regtest_down ? 'The test network was down for the whole run, so nothing could be judged' : null);
   const serious = problems.filter((p) => p.severity === 'high' || p.severity === 'medium').length;
   const verdict = urgent
-    ? { dot: '⚪', text: urgent, short: 'nothing could be judged' }
+    ? { text: urgent, short: 'nothing could be judged' }
     : serious
-      ? { dot: '🔴', text: `Action needed: ${plural(serious, 'problem')} in Glow`, short: `${plural(serious, 'problem')} to fix` }
+      ? { text: `Action needed: ${plural(serious, 'problem')} in Glow`, short: `${plural(serious, 'problem')} to fix` }
       : problems.some((p) => p.severity === 'unreviewed')
-        ? { dot: '⚪', text: `${plural(problems.length, 'failure')} not reviewed yet`, short: `${plural(problems.length, 'failure')} to review` }
+        ? { text: `${plural(problems.length, 'failure')} not reviewed yet`, short: `${plural(problems.length, 'failure')} to review` }
         : problems.length
-          ? { dot: '🟡', text: `${plural(problems.length, 'minor problem')} in Glow`, short: plural(problems.length, 'minor problem') }
-          : { dot: '🟢', text: 'All clear: no problems in Glow', short: 'no problems' };
+          ? { text: `${plural(problems.length, 'minor problem')} in Glow`, short: plural(problems.length, 'minor problem') }
+          : { text: 'All clear: no problems in Glow', short: 'no problems' };
   const scope = `${passed} of ${counted.length} checks passed (${rate}%) · ${run.app.replace(/^https?:\/\//, '')} · ${list([...new Set(Object.values(run.places).map((p) => NETWORK[p] ?? p))])}`;
   const sinceText = (p) => (p.since === today ? 'New today' : `Open since ${day(p.since)}`);
   const seen = (p) => [p.area, list(p.browsers), list(p.networks)].filter(Boolean).join(' · ');
@@ -115,25 +115,25 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
       : unreviewed
         ? verdict.short
         : [fresh.length && `${fresh.length} new ${fresh.length === 1 ? 'problem' : 'problems'}`, stale.length && `${stale.length} still open`].filter(Boolean).join(', ');
-  const slack = [`${verdict.dot} *Glow QA · ${day(run.date)}: ${headline}*`, scope];
-  const tag = (p) => `_(${[p.area, list(p.browsers)].filter(Boolean).join(', ')}${p.flaky ? ', some of the time' : ''})_`;
+  const slack = [`*Glow QA · ${day(run.date)}: ${headline}*`, scope];
+  const tag = (p) => `_(${[SEVERITY[p.severity].label, p.area, list(p.browsers)].filter(Boolean).join(', ')}${p.flaky ? ', some of the time' : ''})_`;
   if (fresh.length) slack.push('', '*New*');
   for (const p of fresh) {
-    slack.push(`• ${SEVERITY[p.severity].dot} *${p.title}* ${tag(p)}`);
+    slack.push(`• *${p.title}* ${tag(p)}`);
     if (p.impact) slack.push(`    _Why it matters:_ ${sentence(p.impact)}`);
     // An unreviewed failure's reason is the test's error, not words for people.
     if (p.wrong && p.severity !== 'unreviewed') slack.push(`    _What happened:_ ${sentence(p.wrong)}`);
     if (p.should) slack.push(`    _Expected:_ ${sentence(p.should)}`);
   }
-  if (stale.length) slack.push('', '*Still open*', ...stale.map((p) => `• ${SEVERITY[p.severity].dot} *${p.title}* ${tag(p)}. Since ${day(p.since)}.`));
-  if (fixed.length) slack.push('', '*Fixed since the last run*', ...fixed.map((p) => `• 🟢 ~${p.title}~`));
+  if (stale.length) slack.push('', '*Still open*', ...stale.map((p) => `• *${p.title}* ${tag(p)}. Since ${day(p.since)}.`));
+  if (fixed.length) slack.push('', '*Fixed since the last run*', ...fixed.map((p) => `• ~${p.title}~`));
   if (noAction.length) slack.push('', ...noAction.map((n) => `_${sentence(n)}_`));
   const links = [fixesPr && `<${fixesPr}|Test fixes to review>`, run.reportUrl && `<${run.reportUrl}|Full report>`].filter(Boolean);
   if (links.length) slack.push('', links.join(' · '));
 
   // README
   const md = (t) => String(t ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
-  const out = [`# Glow QA · ${day(run.date)}`, '', `## ${verdict.dot} ${verdict.text}`, '', scope, ''];
+  const out = [`# Glow QA · ${day(run.date)}`, '', `## ${verdict.text}`, '', scope, ''];
   out.push(
     '| Problems in Glow | Fixed since last run | No action needed | Observations |',
     '|:-:|:-:|:-:|:-:|',
@@ -143,7 +143,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
     out.push('', '## Problems in Glow');
     for (const p of problems) {
       const s = SEVERITY[p.severity];
-      out.push('', `### ${s.dot} ${p.title}`, '', `**${s.label}** (${s.means}) · ${seen(p)} · ${sinceText(p)}`, '');
+      out.push('', `### ${p.title}`, '', `**${s.label}** (${s.means}) · ${seen(p)} · ${sinceText(p)}`, '');
       if (p.impact) out.push(`**Why it matters.** ${p.impact}`, '');
       if (p.wrong) out.push(`**What happened.** ${sentence(p.wrong)}${p.flaky ? ' This happens some of the time, not every run.' : ''}`, '');
       if (p.should) out.push(`**Expected.** ${sentence(p.should)}`, '');
@@ -154,7 +154,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
       if (traces.length) out.push(`<sub>Traces: ${traces.map((x) => `[${x.browser}](${x.trace})`).join(', ')}, open in [trace.playwright.dev](https://trace.playwright.dev). Checks: ${p.ids.join(', ')}</sub>`, '');
     }
   }
-  if (fixed.length) out.push('', '## 🟢 Fixed since the last run', '', ...fixed.map((p) => `- ~~${p.title}~~ (open since ${day(p.since)})`));
+  if (fixed.length) out.push('', '## Fixed since the last run', '', ...fixed.map((p) => `- ~~${p.title}~~ (open since ${day(p.since)})`));
   if (noAction.length) out.push('', '## No action for the Glow team', '', ...noAction.map((n) => `- ${n}${fixesPr && n.includes('because of the test') ? ` ([review the fixes](${fixesPr}))` : ''}`));
   if (run.findings.length) {
     out.push('', '## Worth a look', '', 'Things passing checks noticed. Not failures.');
@@ -168,8 +168,8 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
     const open = problems.filter((p) => p.area === area);
     const failed = cells.some((c) => c.status === 'failed');
     const state = open.length
-      ? open.map((p) => SEVERITY[p.severity].dot).join('') + ` ${plural(open.length, 'problem')}`
-      : failed ? '⚪ Failures, none in Glow' : '🟢 OK';
+      ? `${plural(open.length, 'problem')} (${list([...new Set(open.map((p) => SEVERITY[p.severity].label))])})`
+      : failed ? 'Failures, none in Glow' : 'OK';
     out.push(`| ${area} | ${cells.filter((c) => c.status !== 'failed').length} of ${cells.length} | ${state} |`);
   }
 
@@ -181,7 +181,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
   out.push('', '</details>', '', `<sub>${[`App: ${run.app}`, run.sha && `suite ${run.sha.slice(0, 7)}`, run.runUrl && `[run log](${run.runUrl})`].filter(Boolean).join(' · ')}</sub>`);
 
   // Public: counts only, the problems stay in the private report.
-  const summary = [`### ${verdict.dot} Glow QA · ${day(run.date)}: ${verdict.text}`, '', scope];
+  const summary = [`### Glow QA · ${day(run.date)}: ${verdict.text}`, '', scope];
   if (run.reportUrl) summary.push('', `[Full report](${run.reportUrl}) (Breez members only)`);
 
   const open = Object.fromEntries(problems.map((p) => [p.key, { title: p.title, ids: p.ids, since: p.since, severity: p.severity }]));

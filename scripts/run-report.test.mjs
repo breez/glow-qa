@@ -35,9 +35,9 @@ const previous = {
 };
 
 const judged = render(run, { bugs, previous, fixesPr: 'https://github.com/breez/glow-qa/pull/12' });
-assert.match(judged.slack, /^🔴 \*Glow QA · Tuesday 15 Dec: 1 still open\*/);
-assert.match(judged.slack, /\*Still open\*\n• 🔴 \*An exit does not carry on after its fee is topped up\* _\(Unilateral exit, Chrome\)_\. Since Monday 14 Dec\./);
-assert.match(judged.slack, /🟢 ~Yen amounts are not grouped~/, 'G16 passed, so it is fixed');
+assert.match(judged.slack, /^\*Glow QA · Tuesday 15 Dec: 1 still open\*/);
+assert.match(judged.slack, /\*Still open\*\n• \*An exit does not carry on after its fee is topped up\* _\(High severity, Unilateral exit, Chrome\)_\. Since Monday 14 Dec\./);
+assert.match(judged.slack, /• ~Yen amounts are not grouped~/, 'G16 passed, so it is fixed');
 assert.match(judged.readme, /~~Yen amounts are not grouped~~/);
 assert.match(judged.readme, /1 check failed because of the test, not Glow/, 'A20: failed, not a bug, not a service');
 assert.match(judged.slack, /_Not checked: Withdraw links\. The LNbits demo was down\._/);
@@ -56,14 +56,15 @@ assert.equal(judged.open.I23.since, '2026-12-14');
 
 // Nobody read the failures: each one shows, unjudged.
 const raw = render(run);
-assert.match(raw.slack, /⚪ \*Glow QA · Tuesday 15 Dec: 3 failures to review\*/);
+assert.match(raw.slack, /\*Glow QA · Tuesday 15 Dec: 3 failures to review\*/);
 assert.match(raw.slack, /Once topped up, the exit carries on at the higher fee/);
 assert.match(raw.readme, /\*\*Next step.\*\* QA: decide whether this is Glow or the test/);
 
 // Everything passed.
 const clear = render({ ...run, rows: run.rows.filter((r) => r.id === 'G16') });
-assert.match(clear.slack, /🟢 \*Glow QA · Tuesday 15 Dec: no problems\*/);
+assert.match(clear.slack, /\*Glow QA · Tuesday 15 Dec: no problems\*/);
 assert.match(clear.slack, /2 of 2 checks passed/);
 
+assert.doesNotMatch(first.slack + judged.slack + judged.readme + raw.slack + clear.slack + judged.summary, /[\u{1F300}-\u{1FAFF}\u26AA]/u, 'no emojis');
 if (process.argv.includes('--show')) console.log(first.slack, '\n-----\n', judged.slack, '\n-----\n', raw.slack, '\n-----\n', clear.slack);
 console.log('run-report: ok');
