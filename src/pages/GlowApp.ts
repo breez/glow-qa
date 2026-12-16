@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { LandingPage } from './LandingPage';
 import { GeneratePage } from './GeneratePage';
 import { RestorePage } from './RestorePage';
@@ -191,6 +191,10 @@ export class GlowApp {
     await this.menu.settings.click();
     await this.settings.heading.waitFor();
     await this.menu.closed();
+    // Settings is in the page before it slides in, and on Safari it has sat
+    // off screen for seconds before moving (H49, 2026-12-16): a check made
+    // then finds the whole page left of the screen.
+    await expect(this.settings.heading).toBeInViewport({ ratio: 1, timeout: 10_000 });
   }
 
   /**

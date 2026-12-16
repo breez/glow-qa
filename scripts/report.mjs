@@ -81,7 +81,11 @@ const projects = ORDER.filter((p) => tests.some((t) => t.project === p));
 const byId = new Map();
 for (const t of tests) {
   const row = byId.get(t.id) ?? { id: t.id, title: t.title, group: t.group ?? groupOf(t.id), cells: {} };
-  row.cells[t.project] = t;
+  // Some IDs hold two tests (H49: riyals, then dirhams). A failure wins the
+  // cell and names the row, so it is neither hidden nor put under the other's title.
+  const held = row.cells[t.project];
+  if (!held || held.status !== 'failed') row.cells[t.project] = t;
+  if (t.status === 'failed') row.title = t.title;
   byId.set(t.id, row);
 }
 
