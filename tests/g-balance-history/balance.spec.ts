@@ -121,9 +121,12 @@ test.describe('G. Balance and payment history', () => {
       await expect(glow.wallet.transactions.first()).toBeVisible({ timeout: 90_000 });
 
       // Scrolled the way a finger leaves it: mobile Safari has no mouse wheel.
+      // Glow scrolls its lists smoothly (`.overflow-y-auto` has
+      // scroll-behavior: smooth), so scrollTop read straight after scrollBy is
+      // still 0: the jump is made instant here.
       const scrolled = await glow.page.evaluate(() => {
         const list = document.querySelector('.grow.overflow-y-auto') as HTMLElement | null;
-        list?.scrollBy(0, 600);
+        list?.scrollBy({ top: 600, behavior: 'instant' });
         return list?.scrollTop ?? 0;
       });
       expect(scrolled, 'the list is long enough to scroll').toBeGreaterThan(0);
