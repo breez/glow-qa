@@ -21,7 +21,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer options @d
     await glow.reopen({ dev: true });
   });
 
-  test('DEV-H33 a changed sync interval is kept', async ({ emptyWallet: glow }) => {
+  test('DEV-H33 a changed sync interval is kept', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
 
     await expect(glow.settings.syncInterval).toBeVisible();
@@ -33,7 +33,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer options @d
     await expect(glow.settings.syncInterval).toHaveValue('120');
   });
 
-  test('DEV-H35 the database exports as a file', async ({ emptyWallet: glow }) => {
+  test('DEV-H35 the database exports as a file', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
 
     await expect(glow.settings.exportDatabase).toBeVisible();
@@ -58,7 +58,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer options @d
 
   // Receive USD and Priority deposit claim were here too, until Glow removed
   // both switches (gone from glow-web main by 2026-10-12).
-  test('DEV-H37 the Prefer Spark switch holds what it is set to', async ({ emptyWallet: glow }) => {
+  test('DEV-H37 the Prefer Spark switch holds what it is set to', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
 
     const control = glow.settings.preferSpark;
@@ -75,7 +75,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer options @d
     await expect(glow.settings.preferSpark).not.toHaveAttribute('aria-checked', before ?? '');
   });
 
-  test('DEV-H38 the network-aware fee type is developer only', async ({ emptyWallet: glow }) => {
+  test('DEV-H38 the network-aware fee type is developer only', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     // Three fee types in developer mode, two without it: "Network + leeway"
     // is gated, so a normal user is never offered it.
     await glow.openSettings();
@@ -94,7 +94,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer options @d
    * later change to a default still reaches the device. Prefer Spark is the
    * one change here; the put-back keys undo it after.
    */
-  test('DEV-H53 saving one change leaves the other developer settings on their defaults', async ({ emptyWallet: glow }) => {
+  test('DEV-H53 saving one change leaves the other developer settings on their defaults', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
 
     const control = glow.settings.preferSpark;

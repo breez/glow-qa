@@ -67,6 +67,16 @@ const TARGETS = {
   all: { places: 'mainnet,regtest', groups: [...REGTEST_FAST, ...MAINNET_FAST, [REPORT], ...REGTEST_CHAIN, ...MAINNET_CHAIN] },
   regtest: { places: 'regtest', groups: REGTEST },
   mainnet: { places: 'mainnet', groups: MAINNET },
+  // GitHub Actions (.github/workflows/run.yml): one browser per job, each on
+  // its own CI wallet set, so the two run side by side. No on-chain run.
+  'ci-mainnet-chrome': {
+    places: 'mainnet',
+    groups: [['mainnet-pair-chrome:convert'], ['chrome-phone-mainnet', 'mainnet-pair-chrome'], ['mainnet-end']],
+  },
+  'ci-mainnet-safari': {
+    places: 'mainnet',
+    groups: [['mainnet-pair-safari:convert'], ['safari-phone-mainnet', 'mainnet-pair-safari'], ['mainnet-end']],
+  },
   chrome: { places: 'regtest', groups: [['chrome-phone']] },
   safari: { places: 'regtest', groups: [['safari-phone']] },
   pair: { places: 'regtest', groups: [['pair-chrome'], ['pair-safari'], ['pair-top-up'], ['chain']] },

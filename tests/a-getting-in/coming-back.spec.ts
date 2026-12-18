@@ -7,7 +7,7 @@ import { syncedBalance } from '../../src/utils/mainnet';
 /** Group A: coming back later, and staying signed in. */
 
 test.describe('A. Getting in and staying signed in: coming back', () => {
-  test('A19 a refresh keeps the wallet signed in @smoke', async ({ glow }) => {
+  test('A19 a refresh keeps the wallet signed in @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
     await glow.open();
     await glow.createWallet();
 
@@ -17,7 +17,7 @@ test.describe('A. Getting in and staying signed in: coming back', () => {
     await expect(glow.landing.createWallet).toBeHidden();
   });
 
-  test('A20 leaving and coming back keeps the wallet signed in', async ({ glow }) => {
+  test('A20 leaving and coming back keeps the wallet signed in', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
     await glow.open();
     await glow.createWallet();
 
@@ -51,7 +51,7 @@ test.describe('A. Getting in and staying signed in: coming back', () => {
     expect(await glow.walletIdentity()).toBe(before);
   });
 
-  test('A22 two tabs show the same wallet', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+  test('A22 two tabs show the same wallet', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
     // Read once synced: mid-sync the balance can show only part of the
     // wallet for a moment (₿151 746 of ₿155 608 once, 2026-10-22).
     const balance = await syncedBalance(glow);
@@ -73,7 +73,7 @@ test.describe('A. Getting in and staying signed in: coming back', () => {
     await second.close();
   });
 
-  test('A23 logging out in one tab signs the other out too', async ({ glow }) => {
+  test('A23 logging out in one tab signs the other out too', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
     test.slow();
     await glow.open();
     await glow.createWallet();

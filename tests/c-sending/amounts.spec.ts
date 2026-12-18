@@ -1,5 +1,6 @@
 import { test, expect, sideBySide, labelPair } from '../../src/fixtures/glow';
 import { playLightningAddress, PLAYED_LIGHTNING_ADDRESS } from '../../src/utils/lnurl';
+import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
  * Group C: choosing how much to send.
@@ -28,7 +29,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     ['letters', 'abc', '', false],
     ['a decimal', '12.5', '125', true],
   ] as [string, string, string, boolean][]) {
-    test(`C49 typing ${label} as the amount`, { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test(`C49 typing ${label} as the amount`, regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       const address = await payee.receiveAddress();
 
       await glow.openSend();
@@ -43,7 +44,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     });
   }
 
-  test('C50 the quick amounts fit inside the balance @smoke', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+  test('C50 the quick amounts fit inside the balance @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
     const balance = await glow.wallet.balanceSats();
 
     await sideBySide(glow, payee);
@@ -78,7 +79,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     expect([...amounts].sort((a, b) => a - b)).toEqual(amounts);
   });
 
-  test('C51 a quick amount fills the field with exactly that amount', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+  test('C51 a quick amount fills the field with exactly that amount', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
     await sideBySide(glow, payee);
     const address = await payee.receiveAddress();
 
@@ -95,7 +96,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     expect(Number(entered)).toBe(first);
   });
 
-  test('C52 the quick amounts grow with the balance', { tag: '@pair' }, async ({ emptyWallet, fundedWallet, fundedPeer: payee }) => {
+  test('C52 the quick amounts grow with the balance', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ emptyWallet, fundedWallet, fundedPeer: payee }) => {
     // A near-empty wallet and a funded one, asked for quick amounts on the
     // same kind of destination. The funded one must be offered more.
     await sideBySide(fundedWallet, payee);
@@ -117,7 +118,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     }
   });
 
-  test('C53 paying a Lightning address, the quick amounts stay inside its limits', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+  test('C53 paying a Lightning address, the quick amounts stay inside its limits', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
     // A played service, answered inside the browser: looked up, never paid.
     // It takes 1 500 to 2 500 sats, under the wallet's balance, so its own
     // limits are what bind.
@@ -140,7 +141,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     }
   });
 
-  test('C54 Send All is offered when there is a balance, and not when there is not', { tag: '@pair' }, async ({
+  test('C54 Send All is offered when there is a balance, and not when there is not', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({
     emptyWallet,
     fundedWallet,
     fundedPeer: payee,
@@ -158,7 +159,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     await expect(fundedWallet.send.sendAll).toBeVisible();
   });
 
-  test('C55 Send All fills in an amount the wallet can actually pay', { tag: '@pair' }, async ({
+  test('C55 Send All fills in an amount the wallet can actually pay', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({
     fundedWallet: glow,
     fundedPeer: payee,
     view,
@@ -205,7 +206,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     await view.check('send all, confirm');
   });
 
-  test('C56 an amount larger than the balance is refused', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+  test('C56 an amount larger than the balance is refused', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
     const balance = await glow.wallet.balanceSats();
 
     await sideBySide(glow, payee);

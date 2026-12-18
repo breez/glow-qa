@@ -48,7 +48,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     await glow.openSend();
   });
 
-  test('F15 the field says it takes dollar addresses @smoke', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+  test('F15 the field says it takes dollar addresses @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
     // The app advertises what it accepts. If the placeholder promises USDC and
     // USDT, the field has to take them.
     await expect(glow.send.destinationInput).toHaveAttribute(
@@ -64,7 +64,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     ['F16', 'Ethereum', ETHEREUM],
     ['F17', 'Solana', SOLANA],
   ] as const) {
-    test(`${id} ${chain === 'Ethereum' ? 'an' : 'a'} ${chain} address reaches the dollar amount screen @smoke`, { tag: '@pair', annotation: needsOwn(chain) }, async ({ fundedWallet: glow, view }) => {
+    test(`${id} ${chain === 'Ethereum' ? 'an' : 'a'} ${chain} address reaches the dollar amount screen @smoke`, { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[needsOwn(chain)].flat()] }, async ({ fundedWallet: glow, view }) => {
       await glow.send.enterDestination(glow.network === 'mainnet' ? dollarAddress(glow, chain) : address);
 
       await expect(glow.send.usdHeading).toBeVisible({ timeout: 45_000 });
@@ -74,7 +74,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     });
   }
 
-  test('F18 the dollar presets fill the amount', { tag: '@pair', annotation: needsOwn('Ethereum') }, async ({ fundedWallet: glow }) => {
+  test('F18 the dollar presets fill the amount', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[needsOwn('Ethereum')].flat()] }, async ({ fundedWallet: glow }) => {
     await glow.send.enterDestination(dollarAddress(glow, 'Ethereum'));
     await expect(glow.send.amountInput).toBeVisible({ timeout: 45_000 });
 
@@ -88,7 +88,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     }
   });
 
-  test('F19 Send All is offered for dollars too', { tag: '@pair', annotation: needsOwn('Ethereum') }, async ({ fundedWallet: glow }) => {
+  test('F19 Send All is offered for dollars too', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[needsOwn('Ethereum')].flat()] }, async ({ fundedWallet: glow }) => {
     await glow.send.enterDestination(dollarAddress(glow, 'Ethereum'));
     await expect(glow.send.amountInput).toBeVisible({ timeout: 45_000 });
 
@@ -156,7 +156,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     ['zero dollars', '0', '0'],
     ['letters', 'abc', ''],
   ] as const) {
-    test(`F22 sending ${label} cannot go on`, { tag: '@pair', annotation: needsOwn('Ethereum') }, async ({ fundedWallet: glow }) => {
+    test(`F22 sending ${label} cannot go on`, { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[needsOwn('Ethereum')].flat()] }, async ({ fundedWallet: glow }) => {
       await glow.send.enterDestination(dollarAddress(glow, 'Ethereum'));
       await expect(glow.send.amountInput).toBeVisible({ timeout: 45_000 });
       await glow.send.amountInput.fill(amount);
@@ -173,7 +173,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     });
   }
 
-  test('F23 a minus sign is dropped rather than sending backwards', { tag: '@pair', annotation: needsOwn('Ethereum') }, async ({ fundedWallet: glow }) => {
+  test('F23 a minus sign is dropped rather than sending backwards', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[needsOwn('Ethereum')].flat()] }, async ({ fundedWallet: glow }) => {
     await glow.send.enterDestination(dollarAddress(glow, 'Ethereum'));
     await expect(glow.send.amountInput).toBeVisible({ timeout: 45_000 });
 
@@ -186,7 +186,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     await expect(glow.send.usdContinue).toBeEnabled();
   });
 
-  test('F24 more dollars than the wallet holds are refused', { tag: '@pair', annotation: needsOwn('Ethereum') }, async ({ fundedWallet: glow }) => {
+  test('F24 more dollars than the wallet holds are refused', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[needsOwn('Ethereum')].flat()] }, async ({ fundedWallet: glow }) => {
     await glow.send.enterDestination(dollarAddress(glow, 'Ethereum'));
     await expect(glow.send.amountInput).toBeVisible({ timeout: 45_000 });
 
@@ -196,7 +196,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     await expect(glow.send.usdContinue).toBeDisabled();
   });
 
-  test('F25 backing out of a dollar send starts nothing', { tag: '@pair', annotation: needsOwn('Ethereum') }, async ({ fundedWallet: glow }) => {
+  test('F25 backing out of a dollar send starts nothing', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[needsOwn('Ethereum')].flat()] }, async ({ fundedWallet: glow }) => {
     const before = await glow.wallet.balanceSats();
 
     await glow.send.enterDestination(dollarAddress(glow, 'Ethereum'));

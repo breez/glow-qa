@@ -9,6 +9,7 @@ artifacts/
 
 # The mainnet wallets. Real money: never anywhere but this machine.
 .qa-mainnet.json
+.qa-ci-*.json
 
 # Where each flow last ran, kept from run to run.
 results/

@@ -20,7 +20,7 @@ How to run, fund, operate and troubleshoot the suite. For what each test checks,
 
 ## Mainnet safety
 
-Mainnet is real money; hosted regtest is fake money. GitHub Actions runs hosted regtest only.
+Mainnet is real money; hosted regtest is fake money. GitHub Actions runs hosted regtest, and mainnet only on its own CI wallets (`run.yml`).
 
 ### Keeping the phrase out of what a run leaves
 
@@ -264,6 +264,22 @@ Classify the failure: a real Glow bug, or a test needing an update because the a
 - **Slack:** each run posts the short version of its report to Slack. It needs the `SLACK_BOT_TOKEN` secret (a bot with `chat:write`, invited to the channel) and the `SLACK_CHANNEL` variable (the channel ID). Without them the step is skipped. A trace over 95 MB stays out of the report, because GitHub turns away any file over 100 MB; the report lists what filled it instead.
 - **A red run** means at least one test failed, not that the setup broke. Read the failures before treating it as an outage.
 
+### Any SDK and Glow version: `run.yml`
+
+`run.yml` builds Glow from glow-web with the Breez SDK under test, serves it in place of glow-app.co (`GLOW_BUILD_DIR`), and runs the suite in parallel jobs. Results are counts and failing titles in the job summary; no screenshots or traces.
+
+| How it starts | Network | SDK |
+|---|---|---|
+| spark-sdk pull request that touches the SDK, or a push to its `main` (spark-sdk's `glow-qa.yml`) | regtest | that commit |
+| A comment on a spark-sdk pull request by an organization member, in plain words: `@glow-qa run mainnet tests for this feature but refuse and stop if fees exceed 5000 sats` (`glow-qa-mention.yml`). The network and a fee cap are read as written; Claude picks the flows that fit from this catalog and the pull request's changes, and a comment says what was picked before anything runs | regtest unless it says mainnet | the pull request's |
+| Actions > Run > Run workflow, here | as chosen | `sdk_ref`, `main` by default; empty means what glow-web pins |
+| `repository_dispatch` of type `glow-qa-run` (for a Slack bot) | `client_payload.network` | `client_payload.sdk_ref` |
+
+- **Regtest** runs in 8 jobs: the flows without money in 2 shards per browser, the pair flows in 4, each shard on a fresh pair from the faucet, started 20 seconds apart. Not on-chain, not the exit: those stay in `qa.yml`.
+- **Mainnet** runs only here, in 2 jobs, Chrome on CI wallet set 1 and Safari on set 2, never a tester's wallets. The phrases are the `GLOW_QA_MAINNET_1` and `GLOW_QA_MAINNET_2` secrets of the `mainnet` environment (limit it to `main`). Make a set with `npm run ci:wallets -- 1`: it makes the wallets in Glow, names their Lightning addresses `glowqa-a1`, `glowqa-b1` and `glowqa-empty1`, and prints what to fund and how to store it. Fund A only. The budget per run is the `budget` input (a comment's fee cap), else the `GLOW_QA_MAINNET_BUDGET` variable, else 300 sats. A flow that could take the fees past it is left out before anything is paid; the on-chain run stays off.
+- **Secrets in spark-sdk:** `FAUCET_USERNAME`, `FAUCET_PASSWORD` and `BREEZ_API_KEY` (all there already). A comment asking for mainnet also needs `GLOW_QA_DISPATCH_TOKEN`, a fine-grained token that may start workflows in this repo.
+- **A tester's own runs** are unchanged: `npm run qa:*` and the `mainnet:` commands work as before, on `.qa-mainnet.json`.
+
 Local setup for a regtest run:
 
 ```
@@ -279,7 +295,7 @@ Node 24 is used.
 
 These parts still run from the tester's own machine:
 
-- **Mainnet runs**, and all `mainnet:` commands.
+- **Mainnet runs on the tester's wallets**, and all `mainnet:` commands. (CI has its own wallets: see `run.yml` above.)
 - **The phone**, over USB.
 - **The local setup** (I26–I34), on Docker.
 - **The font check**, which needs a GitHub token.
