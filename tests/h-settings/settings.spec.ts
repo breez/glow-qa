@@ -1,5 +1,6 @@
 import type { GlowApp } from '../../src/pages/GlowApp';
 import { test, expect } from '../../src/fixtures/glow';
+import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
  * Group H: changing settings.
@@ -30,7 +31,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     return glow.fiat.selectedOrder();
   }
 
-  test('H1 Settings shows the sections a normal user gets @smoke', async ({ emptyWallet: glow, view }) => {
+  test('H1 Settings shows the sections a normal user gets @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.openSettings();
 
     for (const section of ['Backup', 'Display', 'Automatic Claims', 'Diagnostics', 'Account']) {
@@ -51,7 +52,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await view.check('settings');
   });
 
-  test('H2 the currency order sticks', async ({ emptyWallet: glow }) => {
+  test('H2 the currency order sticks', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
     await glow.settings.fiatCurrencies.click();
     await expect(glow.fiat.heading).toBeVisible();
@@ -77,7 +78,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await glow.backToUsd();
   });
 
-  test('H3 deselecting every currency does not break the balance', async ({ emptyWallet: glow }) => {
+  test('H3 deselecting every currency does not break the balance', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
     await glow.settings.fiatCurrencies.click();
     await expect(glow.fiat.heading).toBeVisible();
@@ -93,7 +94,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await glow.backToUsd();
   });
 
-  test('H4 a changed fee limit is kept', async ({ emptyWallet: glow }) => {
+  test('H4 a changed fee limit is kept', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
 
     const limit = glow.settings.maxFeeValue;
@@ -107,7 +108,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await expect(glow.settings.maxFeeValue).toHaveValue(next);
   });
 
-  test('H5 each fee limit type offers its own input', async ({ emptyWallet: glow }) => {
+  test('H5 each fee limit type offers its own input', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
     await expect(glow.settings.maxFeeType).toBeVisible();
 
@@ -122,7 +123,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     }
   });
 
-  test('H6 logs download as a file', async ({ emptyWallet: glow }) => {
+  test('H6 logs download as a file', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
 
     const download = glow.page.waitForEvent('download', { timeout: 60_000 });
@@ -132,13 +133,13 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     expect(file.suggestedFilename()).toBeTruthy();
   });
 
-  test('H7 the version is on screen', async ({ emptyWallet: glow }) => {
+  test('H7 the version is on screen', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
     await expect(glow.settings.version).toBeVisible();
     await expect(glow.settings.version).toHaveText(/^Glow v\d+\.\d+/);
   });
 
-  test('H8 the account deletion guide opens', async ({ emptyWallet: glow }) => {
+  test('H8 the account deletion guide opens', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
     await expect(glow.settings.deleteAccountGuide).toBeVisible();
 
@@ -172,7 +173,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await expect(glow.buy.mainnetOnly).toHaveCount(glow.network === 'mainnet' ? 0 : 1);
   });
 
-  test('H10 several currencies can be chosen at once', async ({ emptyWallet: glow, view }) => {
+  test('H10 several currencies can be chosen at once', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.openSettings();
     await glow.settings.fiatCurrencies.click();
     await expect(glow.fiat.heading).toBeVisible();
@@ -205,7 +206,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await glow.backToUsd();
   });
 
-  test('H11 a normal user never sees the developer rows @smoke', async ({ emptyWallet: glow }) => {
+  test('H11 a normal user never sees the developer rows @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
 
     // Behind the five-tap dev unlock: Database, Network, Sync Settings, LNURL
@@ -222,7 +223,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await expect(glow.settings.unilateralExit).toBeVisible();
   });
 
-  test('H47 the currencies row in Settings carries the sign of the currency in use', async ({ emptyWallet: glow }) => {
+  test('H47 the currencies row in Settings carries the sign of the currency in use', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     // Euros alone: the balance is in euros, and so is the row's sign
     // (glow-web #587; H1 has it in dollars).
     await glow.showOnlyCurrency('EUR');
@@ -275,7 +276,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     });
   }
 
-  test('H50 a currency dragged by its handle stays where it was dropped', async ({ emptyWallet: glow }) => {
+  test('H50 a currency dragged by its handle stays where it was dropped', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * The Fiat Currencies page reorders the chosen currencies with the arrows
      * (H2) or by dragging a row's handle, on a touch screen too (glow-web
@@ -307,7 +308,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await glow.backToUsd();
   });
 
-  test('H12 closing the share sheet on a backup is the end of it', async ({ emptyWallet: glow }) => {
+  test('H12 closing the share sheet on a backup is the end of it', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     test.slow();
     /*
      * #455. Cancelling the share sheet on an exit backup or a log export used
@@ -360,7 +361,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
       ['a negative fee limit', '-100'],
       ['letters', 'abc'],
     ] as const) {
-      test(`H13 ${label} is not kept`, async ({ emptyWallet: glow }) => {
+      test(`H13 ${label} is not kept`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         /*
          * The limit is an `<input type="number">`, so `fill()` with anything
          * non-numeric throws before the app is involved — that was the suite

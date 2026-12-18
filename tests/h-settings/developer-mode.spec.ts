@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/glow';
+import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
  * Group H: turning developer mode on and off.
@@ -20,7 +21,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer mode @dev'
 
   // Won't fix (#556, 2026-11-04): the countdown sits half under the Save Changes
   // bar; that is accepted, so only that it shows is checked.
-  test('DEV-H27 tapping the version counts down to developer mode @wontfix-556', async ({ emptyWallet: glow, view }) => {
+  test('DEV-H27 tapping the version counts down to developer mode @wontfix-556', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.settings.version.click();
     await glow.settings.version.click();
 
@@ -31,7 +32,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer mode @dev'
     await view.check('settings, dev mode countdown');
   });
 
-  test('DEV-H28 five taps turn developer mode on', async ({ emptyWallet: glow }) => {
+  test('DEV-H28 five taps turn developer mode on', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     for (let i = 0; i < 5; i++) await glow.settings.version.click();
 
     await expect(glow.settings.version).toHaveText(/\(dev\)/);
@@ -39,7 +40,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer mode @dev'
     await expect(glow.settings.exportDatabase).toBeVisible();
   });
 
-  test('DEV-H29 developer mode turned on by tapping is remembered', async ({ emptyWallet: glow }) => {
+  test('DEV-H29 developer mode turned on by tapping is remembered', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     for (let i = 0; i < 5; i++) await glow.settings.version.click();
     await expect(glow.settings.version).toHaveText(/\(dev\)/);
 
@@ -53,7 +54,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer mode @dev'
 
   // Won't fix (#555, 2026-11-04): after a network switch, developer mode comes
   // back on when Settings reopens; that is accepted, so no network switch here.
-  test('DEV-H30 five more taps turn it off again @wontfix-555', async ({ emptyWallet: glow }) => {
+  test('DEV-H30 five more taps turn it off again @wontfix-555', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     for (let i = 0; i < 5; i++) await glow.settings.version.click();
     await expect(glow.settings.version).toHaveText(/\(dev\)/);
 
@@ -63,7 +64,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer mode @dev'
     await expect(glow.settings.exportDatabase).toBeHidden();
   });
 
-  test('DEV-H31 taps stop counting if they are too slow', async ({ emptyWallet: glow }) => {
+  test('DEV-H31 taps stop counting if they are too slow', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.settings.version.click();
     await glow.settings.version.click();
     // The counter resets after a couple of seconds, so a stray tap today and
@@ -75,7 +76,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer mode @dev'
     await expect(glow.settings.exportDatabase).toBeHidden();
   });
 
-  test('DEV-H32 ?dev=true works but is deliberately forgotten', async ({ emptyWallet: glow }) => {
+  test('DEV-H32 ?dev=true works but is deliberately forgotten', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.page.goto(glow.url({ dev: true }), { waitUntil: 'domcontentloaded' });
     await expect(glow.wallet.balance).toBeVisible({ timeout: 90_000 });
     await glow.openSettings();

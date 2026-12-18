@@ -33,6 +33,7 @@ export const NOT_ON_MAINNET = {
   crossChainOff: 'about cross-chain being switched off, as it is everywhere but mainnet',
   devMode: 'a developer option on a passkey wallet, which every mainnet run would make anew, kept to regtest',
   lnurlDomain: "a developer option that changes the wallet's Lightning address, kept to regtest",
+  catalogSplit: 'mainnet adds nothing here, so it runs on regtest only (catalog split, 2026-12-18)',
 } as const;
 
 export function regtestOnly(why: string, ...tags: string[]) {

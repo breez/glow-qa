@@ -1,7 +1,7 @@
 import { test, expect, sideBySide, labelPair } from '../../src/fixtures/glow';
 import type { GlowApp } from '../../src/pages/GlowApp';
 import { topSheet } from '../../src/pages/sheet';
-import { costs, LIGHTNING_FEE_CAP, LIGHTNING_SATS, lightningCost, mainnetNeeds } from '../../src/utils/places';
+import { costs, LIGHTNING_FEE_CAP, LIGHTNING_SATS, lightningCost, mainnetNeeds, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 import { satsPerUsd } from '../../src/utils/rate';
 import { invoiceFromAddress, playWithdrawLink } from '../../src/utils/lnurl';
 import {
@@ -35,7 +35,7 @@ import { OWN_LN_MISSING, ownLightningAddress, syncedBalance } from '../../src/ut
  * money stays in the pair.
  */
 test.describe('B. Receiving bitcoin', () => {
-  test('B1 Receive offers both ways bitcoin can arrive @smoke', async ({ emptyWallet: glow, view }) => {
+  test('B1 Receive offers both ways bitcoin can arrive @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.openReceive();
 
     await expect(glow.receive.heading).toBeVisible();
@@ -60,7 +60,7 @@ test.describe('B. Receiving bitcoin', () => {
     expect(invoice.length).toBeGreaterThan(100);
   });
 
-  test('B3 the preset amounts fill the field', async ({ emptyWallet: glow, view }) => {
+  test('B3 the preset amounts fill the field', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.openReceive();
     await glow.receive.showAmountPanel.click();
     await expect(glow.receive.invoiceHeading).toBeVisible();
@@ -75,7 +75,7 @@ test.describe('B. Receiving bitcoin', () => {
     await view.check('receive, create invoice');
   });
 
-  test('B4 an invoice needs an amount before it can be made', async ({ emptyWallet: glow }) => {
+  test('B4 an invoice needs an amount before it can be made', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openReceive();
     await glow.receive.showAmountPanel.click();
 
@@ -99,7 +99,7 @@ test.describe('B. Receiving bitcoin', () => {
     await view.check('receive, bitcoin address');
   });
 
-  test('B6 what is copied matches what is shown', async ({ emptyWallet: glow }) => {
+  test('B6 what is copied matches what is shown', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openReceive();
     await glow.receive.bitcoinTab.click();
     await expect(glow.receive.bitcoinAddress).toBeVisible();
@@ -113,7 +113,7 @@ test.describe('B. Receiving bitcoin', () => {
     expect(copied.endsWith((tail ?? '').trim())).toBe(true);
   });
 
-  test('B7 two invoices are never the same invoice', async ({ emptyWallet: glow }) => {
+  test('B7 two invoices are never the same invoice', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openReceive();
     const first = await glow.receive.createInvoice(1_000);
     await glow.closeSheet();
@@ -123,7 +123,7 @@ test.describe('B. Receiving bitcoin', () => {
     expect(first).not.toBe(second);
   });
 
-  test('B8 both kinds of destination stay reachable', async ({ emptyWallet: glow }) => {
+  test('B8 both kinds of destination stay reachable', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openReceive();
     await glow.receive.bitcoinTab.click();
     await expect(glow.receive.bitcoinAddress).toBeVisible();
@@ -169,7 +169,7 @@ test.describe('B. Receiving bitcoin', () => {
     });
   });
 
-  test('B10 being paid is celebrated, and the celebration goes away', { tag: '@pair', annotation: lightningCost() }, async ({
+  test('B10 being paid is celebrated, and the celebration goes away', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[lightningCost()].flat()] }, async ({
     fundedPeer: glow,
     fundedWallet: payer,
   }) => {
@@ -191,7 +191,7 @@ test.describe('B. Receiving bitcoin', () => {
     await expect(glow.wallet.receiveButton).toBeEnabled();
   });
 
-  test('B11 the switch says which way bitcoin would arrive', async ({ emptyWallet: glow }) => {
+  test('B11 the switch says which way bitcoin would arrive', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openReceive();
 
     // The switch names the other option, like the balance pill: reading it the
@@ -202,7 +202,7 @@ test.describe('B. Receiving bitcoin', () => {
     await expect.poll(() => glow.receive.receiveMethod()).not.toBe(before);
   });
 
-  test('B12 the receive presets are the round amounts nearest $10, $50 and $200', async ({
+  test('B12 the receive presets are the round amounts nearest $10, $50 and $200', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({
     emptyWallet: glow,
   }) => {
     test.slow();
@@ -235,7 +235,7 @@ test.describe('B. Receiving bitcoin', () => {
     expect(fits(rate) || fits(1000), `presets ${presets.join(', ')} at ${Math.round(rate)} sats a dollar`).toBe(true);
   });
 
-  test('B13 rapid taps on Generate Invoice make one invoice, not several', async ({ emptyWallet: glow }) => {
+  test('B13 rapid taps on Generate Invoice make one invoice, not several', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     test.slow();
     await glow.openReceive();
     await glow.receive.showAmountPanel.click();
@@ -253,7 +253,7 @@ test.describe('B. Receiving bitcoin', () => {
 
   // Won't fix (#554, 2026-11-04): the raw error text after "Failed to generate
   // invoice" is accepted, so only the start of the message is checked.
-  test('B14 generating an invoice while offline says so @wontfix-554', async ({ emptyWallet: glow }) => {
+  test('B14 generating an invoice while offline says so @wontfix-554', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     test.slow();
     await glow.page.context().setOffline(true);
     try {
@@ -307,7 +307,7 @@ test.describe('B. Receiving bitcoin', () => {
       ['letters', 'abcdef', '', null],
       ['an amount beyond what can be counted', '99999999999999999999', '99999999999999999999', 'Invalid amount'],
     ] as [string, string, string, string | null][]) {
-      test(`B15 an invoice for ${label} is refused`, async ({ emptyWallet: glow }) => {
+      test(`B15 an invoice for ${label} is refused`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         await glow.receive.amountInput.pressSequentially(amount, { delay: 50 });
 
         await expect(glow.receive.amountInput).toHaveValue(kept);
@@ -317,7 +317,7 @@ test.describe('B. Receiving bitcoin', () => {
       });
     }
 
-    test('B16 a point typed into sats is ignored, and the invoice matches the field', async ({ emptyWallet: glow }) => {
+    test('B16 a point typed into sats is ignored, and the invoice matches the field', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       // Typed key by key, as a user does on a computer keyboard; a phone's
       // number pad has no point. Not pasted.
       await glow.receive.amountInput.pressSequentially('10.5', { delay: 150 });
@@ -334,7 +334,7 @@ test.describe('B. Receiving bitcoin', () => {
       expect(invoice, 'the invoice asks for what the field showed').toMatch(/^ln(bc|bcrt)1050n1/);
     });
 
-    test('B17 a very long description does not break the invoice', async ({ emptyWallet: glow }) => {
+    test('B17 a very long description does not break the invoice', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       await glow.receive.amountInput.fill('1000');
       await glow.receive.descriptionInput.fill('a'.repeat(600));
       await glow.page.waitForTimeout(500);
@@ -347,7 +347,7 @@ test.describe('B. Receiving bitcoin', () => {
     });
   });
 
-  test('B20 a created invoice replaces the tabs with the back arrow', async ({ emptyWallet: glow }) => {
+  test('B20 a created invoice replaces the tabs with the back arrow', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     // #497: the tabs are for choosing what to receive. Once an invoice is
     // made a stray tap on one would throw it away, so they give way to the
     // header arrow, which is the only way back.
@@ -366,7 +366,7 @@ test.describe('B. Receiving bitcoin', () => {
     await expect(glow.receive.btcTab).toBeVisible();
   });
 
-  test('B21 an amount in a currency worth under 1 sat is refused', async ({ emptyWallet: glow, view }) => {
+  test('B21 an amount in a currency worth under 1 sat is refused', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     /*
      * Dollars can't reach this: one cent is about 9 sats. A Vietnamese dong is
      * a small fraction of a sat (about 0.04 at $110 000 a bitcoin, and under
@@ -393,7 +393,7 @@ test.describe('B. Receiving bitcoin', () => {
     await glow.backToUsd();
   });
 
-  test('B29 the invoice amount steps through every chosen currency', async ({ emptyWallet: glow, view }) => {
+  test('B29 the invoice amount steps through every chosen currency', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     /*
      * The unit beside the amount goes ₿, the balance's currency, each other
      * one chosen, then ₿ again (#546). Dollars first, so the balance shows
@@ -451,7 +451,7 @@ test.describe('B. Receiving bitcoin', () => {
     await glow.backToUsd();
   });
 
-  test('B30 an invoice asked in yen sets its thousands apart with a space', async ({ emptyWallet: glow, view }) => {
+  test('B30 an invoice asked in yen sets its thousands apart with a space', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     /*
      * Glow groups an amount in money by thousands with a space, as it does
      * sats: ¥2 000, not ¥2000 or ¥2,000 (glow-web #624). The yen reaches a
@@ -490,7 +490,7 @@ test.describe('B. Receiving bitcoin', () => {
  * pay. What LNbits cannot be made to do is played inside the browser.
  */
 test.describe('B. Receiving bitcoin: from a withdraw link', () => {
-  test('B24 a withdraw link refuses an amount outside its range', async ({ emptyWallet: glow, view }) => {
+  test('B24 a withdraw link refuses an amount outside its range', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     if (!(await lnbitsUp())) {
       await noteDown('B24');
       test.skip(true, LNBITS_DOWN);
@@ -518,7 +518,7 @@ test.describe('B. Receiving bitcoin: from a withdraw link', () => {
     await expect(glow.send.withdrawReceive).toBeEnabled();
   });
 
-  test('B25 a withdraw link no whole sat fits says so', async ({ emptyWallet: glow }) => {
+  test('B25 a withdraw link no whole sat fits says so', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     // 1.5 to 1.9 sats: no whole sat between. No real service offers that, so
     // it is played.
     const played = await playWithdrawLink(glow.page, { minMsat: 1_500, maxMsat: 1_900 });
@@ -532,7 +532,7 @@ test.describe('B. Receiving bitcoin: from a withdraw link', () => {
     }
   });
 
-  test('B26 a withdraw service that never pays, or refuses, is reported', async ({ emptyWallet: glow }) => {
+  test('B26 a withdraw service that never pays, or refuses, is reported', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     test.setTimeout(300_000);
     const before = await glow.wallet.balanceSats();
 

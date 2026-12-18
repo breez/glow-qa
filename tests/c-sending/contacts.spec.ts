@@ -1,7 +1,7 @@
 import { test, expect } from '../../src/fixtures/glow';
 import type { GlowApp } from '../../src/pages/GlowApp';
 import { topSheet } from '../../src/pages/sheet';
-import { LIGHTNING_SATS, lightningCost } from '../../src/utils/places';
+import { LIGHTNING_SATS, lightningCost, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 import { sameBreezAccount } from '../../src/utils/safety';
 import { playLightningAddress, PLAYED_LIGHTNING_ADDRESS } from '../../src/utils/lnurl';
 
@@ -140,7 +140,7 @@ test.describe('C. Sending bitcoin: contacts', { tag: ['@mainnet', '@pair'] }, ()
  * names the case.
  */
 test.describe('C. Sending bitcoin: a contact added by hand', () => {
-  test('C68 a contact added by hand can be edited and deleted', async ({ emptyWallet: glow }) => {
+  test('C68 a contact added by hand can be edited and deleted', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * At the played address (src/utils/lnurl.ts), which Glow looks up on Save
      * like any other and which belongs to nobody. Each change is checked
@@ -199,7 +199,7 @@ test.describe('C. Sending bitcoin: a contact added by hand', () => {
     ['a Bitcoin address instead of a Lightning address', 'QA test', 'own on-chain', 'Invalid Lightning address format'],
     ['a broken Lightning address', 'QA test', 'glowqa@', 'Invalid Lightning address format'],
   ] as [string, string, string, string][]) {
-    test(`C69 ${label} is refused`, async ({ emptyWallet: glow }) => {
+    test(`C69 ${label} is refused`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       // The wallet's own address, so no stranger's is ever typed.
       const typed = address === 'own on-chain' ? await glow.receiveAddress() : address;
 

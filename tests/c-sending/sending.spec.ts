@@ -1,5 +1,5 @@
 import { test, expect, sideBySide, labelPair } from '../../src/fixtures/glow';
-import { costs, LIGHTNING_FEE_CAP, LIGHTNING_SATS, lightningCost, ONCHAIN_SATS } from '../../src/utils/places';
+import { costs, LIGHTNING_FEE_CAP, LIGHTNING_SATS, lightningCost, NOT_ON_MAINNET, ONCHAIN_SATS, regtestOnly } from '../../src/utils/places';
 import { ownBc1qAddress, ownLightningAddress, OWN_BC1Q_MISSING, OWN_LN_MISSING, storedMainnetPhrase } from '../../src/utils/mainnet';
 import { lnurlFor, lnurlOf, playLightningAddress, playLoginSite, PLAYED_LIGHTNING_ADDRESS, type PlayedPayment } from '../../src/utils/lnurl';
 import { reading, settle } from '../../src/utils/conservation';
@@ -51,7 +51,7 @@ test.describe('C. Sending bitcoin', () => {
       await emptyWallet.openSend();
     });
 
-    test('C1 every way of entering a destination is offered @smoke', async ({ emptyWallet: glow, view }) => {
+    test('C1 every way of entering a destination is offered @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
       await expect(glow.send.heading).toBeVisible();
       await expect(glow.send.destinationInput).toBeVisible();
       await expect(glow.send.pasteButton).toBeVisible();
@@ -69,7 +69,7 @@ test.describe('C. Sending bitcoin', () => {
       // The same refusal, and Glow must not freeze on an input this long.
       ['5 000 characters of nonsense', 'x'.repeat(5_000)],
     ] as [string, string][]) {
-      test(`C2 ${label} is rejected on Continue`, async ({ emptyWallet: glow }) => {
+      test(`C2 ${label} is rejected on Continue`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         await glow.send.enterDestination(destination);
 
         await expect(glow.send.errorBanner).toBeVisible({ timeout: 30_000 });
@@ -79,14 +79,14 @@ test.describe('C. Sending bitcoin', () => {
       });
     }
 
-    test('C3 Continue waits for a destination', async ({ emptyWallet: glow }) => {
+    test('C3 Continue waits for a destination', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       await glow.send.destinationInput.fill('anything');
       await expect(glow.send.continueButton).toBeEnabled();
       await glow.send.destinationInput.fill('');
       await expect(glow.send.continueButton).toBeDisabled();
     });
 
-    test('C4 a rejected destination can be corrected in place', async ({ emptyWallet: glow }) => {
+    test('C4 a rejected destination can be corrected in place', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       await glow.send.enterDestination('definitely-not-a-destination');
       await expect(glow.send.errorBanner).toBeVisible();
 
@@ -94,7 +94,7 @@ test.describe('C. Sending bitcoin', () => {
       await expect(glow.send.continueButton).toBeDisabled();
     });
 
-    test('C5 the scanner says so when there is no camera', async ({ emptyWallet: glow, view }) => {
+    test('C5 the scanner says so when there is no camera', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
       await glow.closeSheet();
       await glow.wallet.scanButton.click();
 
@@ -104,7 +104,7 @@ test.describe('C. Sending bitcoin', () => {
       await view.check('scan, no camera');
     });
 
-    test('C15 a Silent Payment address is refused, not taken for a Spark one', async ({ emptyWallet: glow }) => {
+    test('C15 a Silent Payment address is refused, not taken for a Spark one', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       // Spark addresses once began sp1 too; a Silent Payment address does
       // now, and Glow pays neither kind to it (#510).
       await glow.send.enterDestination(SILENT_PAYMENT_ADDRESS);
@@ -120,7 +120,7 @@ test.describe('C. Sending bitcoin', () => {
       ['with no dot in the domain', 'glowqa@breezcash'],
       ['with a space in it', 'glow qa@breez.cash'],
     ] as [string, string][]) {
-      test(`C22 a Lightning address ${label} is refused`, async ({ emptyWallet: glow }) => {
+      test(`C22 a Lightning address ${label} is refused`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         await glow.send.enterDestination(address);
 
         await expect(glow.send.errorBanner).toHaveText('Invalid payment destination', { timeout: 30_000 });
@@ -148,7 +148,7 @@ test.describe('C. Sending bitcoin', () => {
       ['cut short', lnurlOf('https://lnurl.example.com/.well-known/lnurlp/played').slice(0, -10)],
       ['pointing to an unencrypted http:// address', lnurlOf('http://lnurl.example.com/.well-known/lnurlp/played')],
     ] as [string, string][]) {
-      test(`C24 an LNURL ${label} is refused`, async ({ emptyWallet: glow }) => {
+      test(`C24 an LNURL ${label} is refused`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         await glow.send.enterDestination(lnurl);
 
         await expect(glow.send.errorBanner).toHaveText('Invalid payment destination', { timeout: 30_000 });
@@ -156,7 +156,7 @@ test.describe('C. Sending bitcoin', () => {
       });
     }
 
-    test('C25 an LNURL pointing to a website with no Lightning service is refused', async ({ emptyWallet: glow }) => {
+    test('C25 an LNURL pointing to a website with no Lightning service is refused', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       // Built correctly, so Glow asks the site, and gets a web page back.
       await glow.send.enterDestination(lnurlOf('https://breez.technology/'));
 
@@ -164,7 +164,7 @@ test.describe('C. Sending bitcoin', () => {
       await expect(glow.send.lnurlAmountInput).toHaveCount(0);
     });
 
-    test('C31 a broken login code is refused', async ({ emptyWallet: glow }) => {
+    test('C31 a broken login code is refused', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       /*
        * Sites like Stacker News sign people in with their Lightning wallet: a
        * login code, read in Send. A fresh one comes from Stacker News with its
@@ -188,7 +188,7 @@ test.describe('C. Sending bitcoin', () => {
      * (src/utils/lnurl.ts): its login code is real and fresh, and the site
      * answers as told. Signing moves no money.
      */
-    test('C32 a site that refuses the login says why, and Log In stays offered', async ({ emptyWallet: glow }) => {
+    test('C32 a site that refuses the login says why, and Log In stays offered', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       const site = await playLoginSite(glow.page, { error: 'Glow QA played refusal' });
       try {
         await glow.send.enterDestination(site.code);
@@ -206,7 +206,7 @@ test.describe('C. Sending bitcoin', () => {
       }
     });
 
-    test('C32 cancelling a login sends the site nothing', async ({ emptyWallet: glow }) => {
+    test('C32 cancelling a login sends the site nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       const site = await playLoginSite(glow.page, 'OK');
       try {
         await glow.send.enterDestination(site.code);
@@ -221,7 +221,7 @@ test.describe('C. Sending bitcoin', () => {
       }
     });
 
-    test('C33 a site that accepts the login says so', async ({ emptyWallet: glow }) => {
+    test('C33 a site that accepts the login says so', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       const site = await playLoginSite(glow.page, 'OK');
       try {
         await glow.send.enterDestination(site.code);
@@ -235,7 +235,7 @@ test.describe('C. Sending bitcoin', () => {
       }
     });
 
-    test('C78 a login code from a very long domain shows the whole domain, on screen', async ({ emptyWallet: glow }) => {
+    test('C78 a login code from a very long domain shows the whole domain, on screen', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       /*
        * Glow shrinks the domain to fit one line, never below the size of the
        * line under it (14 px), then wraps it at the dots (#504). Played site,
@@ -267,7 +267,7 @@ test.describe('C. Sending bitcoin', () => {
       }
     });
 
-    test('C36 an empty wallet cannot send @smoke', { tag: '@pair' }, async ({ emptyWallet: glow, fundedPeer: payee, view }) => {
+    test('C36 an empty wallet cannot send @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ emptyWallet: glow, fundedPeer: payee, view }) => {
       await payee.openReceive();
       const invoice = await payee.receive.createInvoice(1_000);
       await payee.closeSheet();
@@ -282,7 +282,7 @@ test.describe('C. Sending bitcoin', () => {
     });
   });
 
-  test('C6 a QR code picked from the gallery is read', async ({ emptyWallet: glow, view }) => {
+  test('C6 a QR code picked from the gallery is read', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     test.slow();
     // The app's own receive QR, captured as an image and kept in memory: a
     // real code, no fixture to keep in step with the address format.
@@ -306,7 +306,7 @@ test.describe('C. Sending bitcoin', () => {
     await view.check('qr from the gallery, read');
   });
 
-  test('C7 an image with no QR code says so', async ({ emptyWallet: glow }) => {
+  test('C7 an image with no QR code says so', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     // A picture of the balance, kept in memory: an image with no code in it.
     const picture = await glow.wallet.balance.screenshot();
 
@@ -338,7 +338,7 @@ test.describe('C. Sending bitcoin', () => {
       ['with one character changed', (invoice: string) => typo(invoice, 20)],
       ['cut short', (invoice: string) => invoice.slice(0, -20)],
     ] as [string, (invoice: string) => string][]) {
-      test(`C10 an invoice ${label} is refused`, async ({ emptyWallet: glow }) => {
+      test(`C10 an invoice ${label} is refused`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         const invoice = spoil(await ownInvoice(glow));
 
         await glow.openSend();
@@ -376,7 +376,7 @@ test.describe('C. Sending bitcoin', () => {
       ['in capitals', (invoice: string) => invoice.toUpperCase()],
       ['in capitals with LIGHTNING: in front', (invoice: string) => `LIGHTNING:${invoice.toUpperCase()}`],
     ] as [string, (invoice: string) => string][]) {
-      test(`C12 an invoice ${label} is understood`, async ({ emptyWallet: glow }) => {
+      test(`C12 an invoice ${label} is understood`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         // QR codes often carry an invoice in capitals: it packs smaller.
         const invoice = dress(await ownInvoice(glow));
 
@@ -394,7 +394,7 @@ test.describe('C. Sending bitcoin', () => {
       ['with one character changed', (address: string) => typo(address, 5)],
       ['in mixed case', (address: string) => `${address.slice(0, 20).toUpperCase()}${address.slice(20)}`],
     ] as [string, (address: string) => string][]) {
-      test(`C13 a Bitcoin address ${label} is refused`, async ({ emptyWallet: glow }) => {
+      test(`C13 a Bitcoin address ${label} is refused`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         const address = spoil(await glow.receiveAddress());
 
         await glow.openSend();
@@ -405,7 +405,7 @@ test.describe('C. Sending bitcoin', () => {
       });
     }
 
-    test('C14 a Bitcoin address in all capitals is understood', async ({ emptyWallet: glow }) => {
+    test('C14 a Bitcoin address in all capitals is understood', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       const address = (await glow.receiveAddress()).toUpperCase();
 
       await glow.openSend();
@@ -420,7 +420,7 @@ test.describe('C. Sending bitcoin', () => {
       ['letters', 'abc'],
       ['a minus', '-0.0001'],
     ] as [string, string][]) {
-      test(`C16 a bitcoin: link with ${label} for its amount is refused`, async ({ emptyWallet: glow }) => {
+      test(`C16 a bitcoin: link with ${label} for its amount is refused`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
         const link = `bitcoin:${await glow.receiveAddress()}?amount=${amount}`;
 
         await glow.openSend();
@@ -431,7 +431,7 @@ test.describe('C. Sending bitcoin', () => {
       });
     }
 
-    test('C16 a bitcoin: link with zero for its amount asks how much', async ({ emptyWallet: glow }) => {
+    test('C16 a bitcoin: link with zero for its amount asks how much', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       const link = `bitcoin:${await glow.receiveAddress()}?amount=0`;
 
       await glow.openSend();
@@ -473,7 +473,7 @@ test.describe('C. Sending bitcoin', () => {
       await expect(glow.send.amountInput).toHaveCount(0);
     });
 
-    test('C16 a bitcoin: link asking for more than 21 million bitcoin cannot be sent', async ({ emptyWallet: glow }) => {
+    test('C16 a bitcoin: link asking for more than 21 million bitcoin cannot be sent', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       const link = `bitcoin:${await glow.receiveAddress()}?amount=21000001`;
 
       await glow.openSend();
@@ -507,7 +507,7 @@ test.describe('C. Sending bitcoin', () => {
       await glow.openSend();
     });
 
-    test('C8 an invoice with stray whitespace is still understood', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test('C8 an invoice with stray whitespace is still understood', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       await payee.openReceive();
       const invoice = await payee.receive.createInvoice(1_000);
 
@@ -518,7 +518,7 @@ test.describe('C. Sending bitcoin', () => {
       await expect(glow.send.errorBanner).toHaveCount(0);
     });
 
-    test('C9 a lightning: link is understood', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test('C9 a lightning: link is understood', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       await payee.openReceive();
       const invoice = await payee.receive.createInvoice(1_000);
 
@@ -529,7 +529,7 @@ test.describe('C. Sending bitcoin', () => {
       await expect(glow.send.errorBanner).toHaveCount(0);
     });
 
-    test('C17 a pasted bitcoin: link carrying an amount goes straight to the delivery speeds', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test('C17 a pasted bitcoin: link carrying an amount goes straight to the delivery speeds', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       const sats = ONCHAIN_SATS;
       const link = `bitcoin:${await payee.receiveAddress()}?amount=${(sats / 1e8).toFixed(8)}`;
 
@@ -543,7 +543,7 @@ test.describe('C. Sending bitcoin', () => {
       await glow.closeSheet();
     });
 
-    test('C19 a lightning address that cannot be reached says so', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('C19 a lightning address that cannot be reached says so', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
       // Well formed, but the domain does not exist. The app resolves lightning
       // addresses by fetching them, so this is a failed fetch rather than a
       // malformed input, and the message should not blame the user's typing.
@@ -647,7 +647,7 @@ test.describe('C. Sending bitcoin', () => {
       ['an error of its own', { error: 'Glow QA played outage' }, /Failed to prepare LNURL Pay: .*Glow QA played outage/],
       ['something that is not an answer', 'broken', /Failed to prepare LNURL Pay: /],
     ] as [string, PlayedPayment, RegExp][]) {
-      test(`C27 a service answering with ${label} is reported`, { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+      test(`C27 a service answering with ${label} is reported`, regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
         const stop = await playLightningAddress(glow.page, PLAYED_LIGHTNING_ADDRESS, { minSats: 1, maxSats: 1_000_000, payment });
         try {
           await openPlayed(glow);
@@ -667,7 +667,7 @@ test.describe('C. Sending bitcoin', () => {
       ['under', 50, 'Amount must be at least ₿100'],
       ['over', 500, 'Amount must be at most ₿200'],
     ] as [string, number, string][]) {
-      test(`C28 an amount ${label} the service's limits is refused`, { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+      test(`C28 an amount ${label} the service's limits is refused`, regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
         const stop = await playLightningAddress(glow.page, PLAYED_LIGHTNING_ADDRESS, { minSats: 100, maxSats: 200 });
         try {
           await openPlayed(glow);
@@ -683,7 +683,7 @@ test.describe('C. Sending bitcoin', () => {
       });
     }
 
-    test('C95 in Arabic, the amount in a refusal keeps ₿ in front of its digits', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('C95 in Arabic, the amount in a refusal keeps ₿ in front of its digits', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
       /*
        * After Arabic letters the digits of "₿100" would run right to left
        * with the sentence and leave the sign behind them, "100₿"; Glow holds
@@ -722,7 +722,7 @@ test.describe('C. Sending bitcoin', () => {
       }
     });
 
-    test('C29 a service invoice for another amount is refused', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test('C29 a service invoice for another amount is refused', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       // The service hands back wallet B's invoice for one sat more than was
       // asked: the one way a service could take more than agreed. Never paid.
       const asked = LIGHTNING_SATS;
@@ -744,7 +744,7 @@ test.describe('C. Sending bitcoin', () => {
       }
     });
 
-    test('C30 a comment stops at the length the service allows', async ({ emptyWallet: glow }) => {
+    test('C30 a comment stops at the length the service allows', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       const stop = await playLightningAddress(glow.page, PLAYED_LIGHTNING_ADDRESS, { minSats: 1, maxSats: 1_000, commentAllowed: 10 });
       try {
         await openPlayed(glow);
@@ -765,7 +765,7 @@ test.describe('C. Sending bitcoin', () => {
    * wipes it from the address bar.
    */
   test.describe('a payment link', () => {
-    test('C34 a payment link opens Send on its confirm step', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test('C34 a payment link opens Send on its confirm step', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       await payee.openReceive();
       const invoice = await payee.receive.createInvoice(LIGHTNING_SATS);
       await payee.closeSheet();
@@ -784,7 +784,7 @@ test.describe('C. Sending bitcoin', () => {
       expect(await glow.wallet.balanceSats(), 'nothing was sent, so nothing may leave').toBe(before);
     });
 
-    test('C35 a payment link with nonsense is refused, and a reload does not bring it back', async ({ emptyWallet: glow }) => {
+    test('C35 a payment link with nonsense is refused, and a reload does not bring it back', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       await glow.reopen({ pay: 'definitely-not-a-destination' });
 
       await expect(glow.send.errorBanner).toHaveText('Invalid payment destination', { timeout: 60_000 });
@@ -829,10 +829,8 @@ test.describe('C. Sending bitcoin', () => {
      * (2026-10-19). It is paid, 5 sats, like any payment between A and B:
      * the 5 arriving is also the proof the invoice was the paid wallet's.
      */
-    test('C38 an invoice with no amount asks how much, and the payment arrives', {
-      tag: '@pair',
-      annotation: [...lightningCost(), { type: 'needs', description: 'BREEZ_API_KEY' }],
-    }, async ({ fundedWallet: glow, fundedPeer: payee }, testInfo) => {
+    test('C38 an invoice with no amount asks how much, and the payment arrives', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[[...lightningCost(), { type: 'needs', description: 'BREEZ_API_KEY' }],
+   ].flat()] }, async ({ fundedWallet: glow, fundedPeer: payee }, testInfo) => {
       test.skip(!process.env.BREEZ_API_KEY, BREEZ_KEY_MISSING);
       // The paid wallet: B on mainnet; on regtest whichever of the pair is in the other browser.
       const phrase = glow.network === 'mainnet'
@@ -984,7 +982,7 @@ test.describe('C. Sending bitcoin', () => {
       await view.check('send, fee breakdown');
     });
 
-    test('C43 a payment that cannot be made is refused, not swallowed', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('C43 a payment that cannot be made is refused, not swallowed', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
       const before = await glow.wallet.balanceSats();
 
       await glow.openSend();
@@ -997,7 +995,7 @@ test.describe('C. Sending bitcoin', () => {
       expect(await glow.wallet.balanceSats()).toBe(before);
     });
 
-    test('C48 backing out at the last step sends nothing', { tag: '@pair' }, async ({
+    test('C48 backing out at the last step sends nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({
       fundedWallet: glow,
       fundedPeer: payee,
     }) => {
@@ -1035,8 +1033,12 @@ test.describe('C. Sending bitcoin', () => {
       ['on the confirm step, before Send', LIGHTNING_SATS],
     ] as [string, number | undefined][]) {
       test(`C79 an invoice that expires ${label} is refused, and nothing is paid`, {
-        tag: '@pair',
-        annotation: [...(amountSats ? lightningCost() : []), { type: 'needs', description: 'BREEZ_API_KEY' }],
+        tag: ['@regtest', '@pair'],
+        annotation: [
+          regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation,
+          ...(amountSats ? lightningCost() : []),
+          { type: 'needs', description: 'BREEZ_API_KEY' },
+        ],
       }, async ({ fundedWallet: glow, fundedPeer: payee }, testInfo) => {
         test.skip(!process.env.BREEZ_API_KEY, BREEZ_KEY_MISSING);
         test.slow();
@@ -1081,7 +1083,7 @@ test.describe('C. Sending bitcoin', () => {
     }
   });
 
-  test('C45 a QR carrying an invoice is paid over Lightning', { tag: '@pair', annotation: lightningCost() }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+  test('C45 a QR carrying an invoice is paid over Lightning', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[lightningCost()].flat()] }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
     test.slow();
     const amount = LIGHTNING_SATS;
     /*
@@ -1116,7 +1118,7 @@ test.describe('C. Sending bitcoin', () => {
       .toBe(received + amount);
   });
 
-  test('C46 a sheet step goes back through the header arrow', { tag: '@pair' }, async ({
+  test('C46 a sheet step goes back through the header arrow', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({
     fundedWallet: glow,
     fundedPeer: payee,
     view,
@@ -1173,7 +1175,7 @@ test.describe('C. Sending bitcoin', () => {
       await expect(glow.send.totalRow).toBeVisible();
     }
 
-    test('C94 in dollars, the total also reads in dollars, at the current rate', { tag: '@pair' }, async ({
+    test('C94 in dollars, the total also reads in dollars, at the current rate', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({
       fundedWallet: glow,
       fundedPeer: payee,
       view,
@@ -1198,7 +1200,7 @@ test.describe('C. Sending bitcoin', () => {
       await glow.closeSheet();
     });
 
-    test('C94 in euros, the total also reads in euros', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test('C94 in euros, the total also reads in euros', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       await glow.showOnlyCurrency('EUR');
       await onConfirmStep(glow, payee);
 
@@ -1207,7 +1209,7 @@ test.describe('C. Sending bitcoin', () => {
       await glow.backToUsd();
     });
 
-    test('C94 with no currency chosen, the total reads in sats alone', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test('C94 with no currency chosen, the total reads in sats alone', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       await glow.openSettings();
       await glow.settings.fiatCurrencies.click();
       await glow.fiat.heading.waitFor();
@@ -1225,7 +1227,7 @@ test.describe('C. Sending bitcoin', () => {
     });
   });
 
-  test('C96 the send amount steps through every chosen currency, from the one the balance shows', { tag: '@pair' }, async ({ fundedWallet: glow, view }) => {
+  test('C96 the send amount steps through every chosen currency, from the one the balance shows', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, view }) => {
     /*
      * A Bitcoin or Lightning send starts in sats; the unit beside the amount
      * then goes to the currency the balance shows, each other one chosen, and
@@ -1317,7 +1319,7 @@ test.describe('C. Sending bitcoin: beyond the pair', { tag: ['@mainnet', '@pair'
  * on the regtest pair when mainnet cannot have it.
  */
 test.describe('C. Sending bitcoin: developer options @dev', () => {
-  test('DEV-C80 with Prefer Spark on, paying your own invoice is refused', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+  test('DEV-C80 with Prefer Spark on, paying your own invoice is refused', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
     /*
      * Prefer Spark puts the wallet's own Spark address in the invoices it
      * makes and pays over Spark when it can, and the SDK refuses a Spark

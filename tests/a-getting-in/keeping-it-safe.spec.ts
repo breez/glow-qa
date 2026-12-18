@@ -27,7 +27,7 @@ test.describe('A. Getting in and staying signed in: keeping the wallet safe', ()
     await view.check('settings, recovery phrase', { skip: ['readable-contrast'] });
   });
 
-  test('A25 logging out warns before it destroys anything @smoke', async ({ glow, view }) => {
+  test('A25 logging out warns before it destroys anything @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow, view }) => {
     await glow.open();
     await glow.createWallet();
     await glow.openMenu();
@@ -40,7 +40,7 @@ test.describe('A. Getting in and staying signed in: keeping the wallet safe', ()
     await view.check('logout warning');
   });
 
-  test('A26 cancelling the logout changes nothing', async ({ glow }) => {
+  test('A26 cancelling the logout changes nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
     await glow.open();
     await glow.createWallet();
     await glow.openMenu();
@@ -52,7 +52,7 @@ test.describe('A. Getting in and staying signed in: keeping the wallet safe', ()
     await expect(glow.wallet.balance).toBeVisible();
   });
 
-  test('A27 logging out really does erase the wallet @smoke', async ({ glow }) => {
+  test('A27 logging out really does erase the wallet @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
     await glow.open();
     await glow.createWallet();
     await glow.logOut();

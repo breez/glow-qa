@@ -2,6 +2,7 @@ import { test, expect } from '../../src/fixtures/glow';
 import type { GlowApp } from '../../src/pages/GlowApp';
 import { ensureHistory } from '../../src/utils/history';
 import { AR, backToEnglish, languageOnItsPage, readingOrder } from '../../src/utils/language';
+import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /** Group G: the balance and the payment history. */
 
@@ -78,7 +79,7 @@ async function chooseSeveralCurrencies(glow: GlowApp): Promise<string[]> {
 const DE = { settings: 'Einstellungen', language: 'Sprache', goBack: 'Zurück' };
 
 test.describe('G. Balance and payment history', () => {
-  test('G1 after a reload the syncing label gives way to the balance, and the payments fill in', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+  test('G1 after a reload the syncing label gives way to the balance, and the payments fill in', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
     // Wallet A, which has history. A reload makes Glow sync again, as after
     // logging in, without taking A out of the other tests' hands.
     await glow.reopen();
@@ -97,7 +98,7 @@ test.describe('G. Balance and payment history', () => {
   test.describe('with history', () => {
     test.slow();
 
-    test('G2 payments are listed, newest first @smoke', { tag: '@pair' }, async ({ fundedWallet: glow, view }) => {
+    test('G2 payments are listed, newest first @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, view }) => {
       await expect(glow.wallet.transactions.first()).toBeVisible({ timeout: 90_000 });
       await expect(glow.wallet.emptyState).toBeHidden();
 
@@ -107,7 +108,7 @@ test.describe('G. Balance and payment history', () => {
       await view.check('wallet home, with history');
     });
 
-    test('G3 opening a payment shows what happened', { tag: '@pair' }, async ({ fundedWallet: glow, view }) => {
+    test('G3 opening a payment shows what happened', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, view }) => {
       await expect(glow.wallet.transactions.first()).toBeVisible({ timeout: 90_000 });
       await glow.wallet.transactions.first().click();
 
@@ -116,7 +117,7 @@ test.describe('G. Balance and payment history', () => {
       await view.check('payment detail');
     });
 
-    test('G4 the header stays usable while the list is scrolled', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    test('G4 the header stays usable while the list is scrolled', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       await ensureHistory(glow, payee);
       await expect(glow.wallet.transactions.first()).toBeVisible({ timeout: 90_000 });
 
@@ -138,7 +139,7 @@ test.describe('G. Balance and payment history', () => {
       await expect(glow.wallet.menuButton).toBeVisible();
     });
 
-    test('G5 a balance renders as a readable, grouped number', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('G5 a balance renders as a readable, grouped number', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
       const text = await glow.wallet.balance.innerText();
 
       // The app groups digits with spaces and never with commas, because the
@@ -147,7 +148,7 @@ test.describe('G. Balance and payment history', () => {
       expect(await glow.wallet.balanceSats()).toBeGreaterThan(0);
     });
 
-    test('G15 in Arabic, the amounts in the payment list still read left to right', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('G15 in Arabic, the amounts in the payment list still read left to right', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
       const page = glow.page;
       await expect(glow.wallet.transactions.first()).toBeVisible({ timeout: 90_000 });
 
@@ -179,7 +180,7 @@ test.describe('G. Balance and payment history', () => {
    * borrow the funded wallet; what they choose is put back afterwards.
    */
   test.describe('in the chosen currencies', () => {
-    test('G6 the balance screen cycles through the chosen currencies', { tag: '@pair' }, async ({ fundedWallet: glow, view }) => {
+    test('G6 the balance screen cycles through the chosen currencies', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, view }) => {
       /*
        * The fiat line only exists when there is a fiat value to show
        * (`hasSecondaryLine = !stableBalanceLoading && !!currentFiat`), so an
@@ -226,7 +227,7 @@ test.describe('G. Balance and payment history', () => {
       await glow.backToUsd();
     });
 
-    test('G7 the first chosen currency is the one shown first', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('G7 the first chosen currency is the one shown first', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
       /*
        * The fiat line only exists when there is a fiat value to show
        * (`hasSecondaryLine = !stableBalanceLoading && !!currentFiat`), so an
@@ -257,7 +258,7 @@ test.describe('G. Balance and payment history', () => {
       await glow.backToUsd();
     });
 
-    test('G16 in yen, the amount under the balance is whole yen', { tag: '@pair' }, async ({ fundedWallet: glow, view }) => {
+    test('G16 in yen, the amount under the balance is whole yen', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, view }) => {
       /*
        * The yen has no smaller unit, so Glow writes it whole: the sign and the
        * digits, no point and no decimals (glow-web #591 and 6221659). From a
@@ -275,7 +276,7 @@ test.describe('G. Balance and payment history', () => {
       await glow.backToUsd();
     });
 
-    test('G17 in German, the dollar sign follows the amount under the balance', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('G17 in German, the dollar sign follows the amount under the balance', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
       /*
        * Glow places the currency sign where the reader's language puts it:
        * after the amount in German, with a space, as `0.90 $` (glow-web #602).
@@ -304,7 +305,7 @@ test.describe('G. Balance and payment history', () => {
       }
     });
 
-    test('G18 in Arabic, the dollar sign sits on the left of the amount under the balance', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+    test('G18 in Arabic, the dollar sign sits on the left of the amount under the balance', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
       /*
        * Glow sets amounts left to right in Arabic and Hebrew, so the currency
        * sign leads, on the left, where their readers expect it: `$0.90`
@@ -337,7 +338,7 @@ test.describe('G. Balance and payment history', () => {
     });
   });
 
-  test('G8 pulling down on the payments list refreshes it', async ({ emptyWallet: glow, view }) => {
+  test('G8 pulling down on the payments list refreshes it', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     test.slow();
     test.skip(!touch(), 'A pull can only be made in Chrome: Safari\'s engine will not let a test build a touch.');
 
@@ -358,7 +359,7 @@ test.describe('G. Balance and payment history', () => {
     ).toHaveCount(0, { timeout: 60_000 });
   });
 
-  test('G9 a refresh that cannot finish still lets go of the spinner', async ({ emptyWallet: glow }) => {
+  test('G9 a refresh that cannot finish still lets go of the spinner', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     test.slow();
     test.skip(!touch(), 'A pull can only be made in Chrome: Safari\'s engine will not let a test build a touch.');
 
