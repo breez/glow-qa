@@ -24,7 +24,8 @@ import type { GlowApp } from '../pages/GlowApp';
  * holds regtest phrases only. Both are gitignored and written owner-only.
  */
 
-const MAINNET_FILE = '.qa-mainnet.json';
+/** GLOW_MAINNET_FILE points elsewhere: the CI wallet sets (scripts/ci-wallets.mjs). */
+const MAINNET_FILE = process.env.GLOW_MAINNET_FILE || '.qa-mainnet.json';
 
 export type MainnetKey = 'mainnet:a' | 'mainnet:b' | 'mainnet:empty';
 
