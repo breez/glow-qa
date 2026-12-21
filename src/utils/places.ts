@@ -66,6 +66,30 @@ export function costs(uses: number, spends: number) {
   ];
 }
 
+/**
+ * A cost in dollars that leaves the pair (a dollar send): the plan books it in
+ * sats at the day's bitcoin price, and books `fallbackSats` when it can't read
+ * the price.
+ */
+export function costsUsd(usd: number, fallbackSats: number) {
+  return [...costs(0, fallbackSats), { type: 'spends usd', description: String(usd) }];
+}
+
+/**
+ * A flow that pays nothing but needs wallet A to hold a dollar amount (a
+ * dollar quote): the plan checks it in sats at the day's bitcoin price, and
+ * checks `fallbackSats` when it can't read the price.
+ */
+export function holdsUsd(usd: number, fallbackSats: number) {
+  return [
+    { type: 'holds', description: String(fallbackSats) },
+    { type: 'holds usd', description: String(usd) },
+  ];
+}
+
+/** A @pair flow that runs once a run, in one browser, so the plan books it once. */
+export const ONCE = { type: 'once', description: 'once a run' };
+
 /** The cost of `payments` Lightning payments from A to B on mainnet, 5 sats each. */
 export function lightningCost(payments = 1) {
   return costs(payments * LIGHTNING_SATS, payments * LIGHTNING_FEE_CAP);

@@ -179,8 +179,9 @@ export class SharedWallets {
       await ensureWorkingBalance(reused, { holdsDeposits: this.holdsDeposits });
     }
     // Lent only once its balance can be believed: a test's first reading is
-    // otherwise the 0 or stale number Glow shows before it syncs.
-    if (kind !== 'empty') await glow.wallet.balanceSats();
+    // otherwise the 0 or stale number Glow shows before it syncs. Noted, so
+    // a reload soon after money moved waits for the wallet (GlowApp SETTLE_MS).
+    if (kind !== 'empty') glow.noteBalance(await glow.wallet.balanceSats());
     const session = this.open.get(kind);
     if (session) session.setup = await readSetup(glow);
     return glow;

@@ -42,6 +42,8 @@ test.describe('E. Stable balance', () => {
 
     await glow.stable.enable.click();
     await expect(glow.stable.feeLine, 'Enable leads to the fee').toBeVisible({ timeout: 90_000 });
+    // The switch to USD spends sats, so its fee is shown in sats (glow-web #635).
+    await expect(glow.stable.feeLine, 'the fee to switch to USD is in sats').toContainText('₿');
     await expect(glow.stable.confirm).toBeVisible();
     const fee = (await glow.stable.feeLine.boundingBox())!;
     const confirm = (await glow.stable.confirm.boundingBox())!;
@@ -288,21 +290,19 @@ test.describe('E. Stable balance: an empty wallet', { tag: '@mainnet' }, () => {
 });
 
 /**
- * Under the conversion minimum. Glow's conversion provider (Flashnet) takes no
- * less than its minimum in sats, 800 on 2026-10-27, read live here; below it
- * the SDK refuses ("less than minimum required") and Glow says the balance is
- * too low. On wallet B while it holds a few hundred sats, as it does early in
- * a run that starts with B empty; skipped otherwise. Nothing is converted.
+ * Under the conversion minimum. Glow asks the SDK for the conversion service's
+ * minimum (Flashnet's Orchestra, glow-web #635): about $0.82, some 1 870 sats
+ * on 2026-12-16. Below it Glow says the balance is too low and quotes no fee.
+ * The minimum moves with the price, so it is not read here: 500 sats is well
+ * under it. On wallet B, which starts a run with about 100 sats; skipped
+ * otherwise. Nothing is converted.
  */
+const UNDER_MINIMUM = 500;
+
 test.describe('E. Stable balance: under the conversion minimum', { tag: ['@mainnet', '@pair'] }, () => {
   test('E9 a balance under the conversion minimum is told it is too low', async ({ fundedPeer: glow }) => {
-    const minimum = await fetch('https://api.flashnet.xyz/v1/config/min-amounts', { signal: AbortSignal.timeout(15_000) })
-      .then((r) => r.json() as Promise<{ asset_identifier: string; min_amount: number }[]>)
-      .then((rows) => rows.find((r) => /^(02)+$/.test(r.asset_identifier))?.min_amount ?? null)
-      .catch(() => null);
-    test.skip(minimum === null, "The conversion provider's minimum could not be read.");
     const held = await glow.wallet.balanceSats();
-    test.skip(held === 0 || held >= minimum!, `Wallet B holds ${held} sats; this needs 1 to ${minimum! - 1} (E8 covers an empty wallet).`);
+    test.skip(held === 0 || held > UNDER_MINIMUM, `Wallet B holds ${held} sats; this needs 1 to ${UNDER_MINIMUM} (E8 covers an empty wallet).`);
 
     await glow.stable.acceptExplanation();
     await glow.reopen();
@@ -321,41 +321,40 @@ test.describe('E. Stable balance: under the conversion minimum', { tag: ['@mainn
  * so Glow only learns of a failure from the SDK's event, and says so: in the
  * switch's own dialog (E10), and under the balance until the retry (E11).
  *
- * Forced on mainnet by blocking the conversion provider (Flashnet,
- * api.flashnet.xyz) in this browser, where the SDK runs. The SDK prices a
- * conversion with the provider before it sends anything (flashnet's
- * `convert`: the price, then the swap), so it fails at the price and no money
- * moves. The fee is quoted first, while the provider still answers. The
- * switch back to bitcoin needs no provider (nothing was converted), so it is
- * made before the provider is let through again: the SDK's retry never runs.
- * On wallet A, in bitcoin, holding at least the provider's minimum: below it
- * the SDK does not try at all (E9).
+ * Forced on mainnet by blocking the conversion provider (Flashnet's
+ * Orchestra, orchestration.flashnet.xyz) in this browser, where the SDK runs. The SDK
+ * asks the provider for a quote before it sends anything, so it fails there
+ * and no money moves. The fee is quoted first, while the provider still
+ * answers. The switch back to bitcoin needs no provider (nothing was
+ * converted), so it is made before the provider is let through again: the
+ * SDK's retry never runs. On wallet A, in bitcoin, holding at least the
+ * minimum: when Glow says the balance is too low instead of quoting a fee,
+ * the test is skipped (E9).
  */
 test.describe('E. Stable balance: a conversion that fails', { tag: ['@mainnet', '@pair'] }, () => {
   test.slow();
 
-  const PROVIDER = 'https://api.flashnet.xyz/**';
+  const PROVIDER = 'https://orchestration.flashnet.xyz/**';
   const cost = { annotation: [{ type: 'uses', description: '0' }, { type: 'spends', description: '0' }] };
 
   /** Wallet A, in bitcoin, switched to USD with the provider blocked between the fee and Confirm. */
   async function switchWithProviderBlocked(glow: GlowApp): Promise<void> {
     expect(await glow.stable.currentUnit(), 'wallet A should start in bitcoin').toBe('SATS');
-    const minimum = await fetch('https://api.flashnet.xyz/v1/config/min-amounts', { signal: AbortSignal.timeout(15_000) })
-      .then((r) => r.json() as Promise<{ asset_identifier: string; min_amount: number }[]>)
-      .then((rows) => rows.find((r) => /^(02)+$/.test(r.asset_identifier))?.min_amount ?? null)
-      .catch(() => null);
-    test.skip(minimum === null, "The conversion provider's minimum could not be read.");
     const held = await glow.wallet.balanceSats();
-    test.skip(held < minimum!, `Wallet A holds ${held} sats; the SDK only tries a conversion from ${minimum}.`);
 
     await glow.stable.acceptExplanation();
     await glow.reopen();
     await glow.stable.toggle.click();
-    await expect(glow.stable.feeLine, 'the fee is quoted while the provider answers').toBeVisible({ timeout: 90_000 });
+    await glow.stable.feeLine.or(glow.stable.tooLow).first().waitFor({ timeout: 90_000 });
+    if (await glow.stable.tooLow.isVisible()) {
+      await glow.stable.cancelButton.click();
+      test.skip(true, `Wallet A holds ${held} sats, under the conversion minimum: there is nothing to convert.`);
+    }
+    await expect(glow.stable.feeLine, 'the fee is quoted while the provider answers').toBeVisible();
 
     await glow.page.route(PROVIDER, (route) => route.abort('connectionrefused'));
     const reaches = await glow.page.evaluate(() =>
-      fetch('https://api.flashnet.xyz/v1/config/min-amounts', { cache: 'no-store' }).then(() => true, () => false)
+      fetch('https://orchestration.flashnet.xyz/v1/orchestration/limits?sourceChain=spark', { cache: 'no-store' }).then(() => true, () => false)
     );
     expect(reaches, 'the provider is blocked before Confirm').toBe(false);
     await glow.stable.confirm.click();
@@ -389,9 +388,10 @@ test.describe('E. Stable balance: a conversion that fails', { tag: ['@mainnet', 
   test('E10 a switch to USD whose conversion fails says the balance has not converted yet', cost, async ({ fundedWallet: glow, view }) => {
     try {
       await switchWithProviderBlocked(glow);
+      // Glow waits up to 90 s for the conversion before saying so (glow-web #635).
       await expect(
         glow.page.getByText("Switched to USD, but your balance hasn't converted yet. Glow will retry automatically.")
-      ).toBeVisible({ timeout: 60_000 });
+      ).toBeVisible({ timeout: 120_000 });
       await expect(glow.page.getByRole('button', { name: 'OK', exact: true })).toBeVisible();
       await view.check('stable balance, not converted');
     } finally {
@@ -403,7 +403,7 @@ test.describe('E. Stable balance: a conversion that fails', { tag: ['@mainnet', 
     try {
       await switchWithProviderBlocked(glow);
       const ok = glow.page.getByRole('button', { name: 'OK', exact: true });
-      await ok.click({ timeout: 60_000 });
+      await ok.click({ timeout: 120_000 });
 
       const notConverted = glow.page.getByRole('button', { name: /Not converted/ });
       await expect(notConverted).toBeVisible({ timeout: 60_000 });

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Locator, Page } from '@playwright/test';
+import { test, type Locator, type Page } from '@playwright/test';
 import { LandingPage } from './LandingPage';
 import { GeneratePage } from './GeneratePage';
 import { RestorePage } from './RestorePage';
@@ -23,6 +23,18 @@ import { closeTopSheet, closeAllSheets, stoppedMoving } from './sheet';
 import { openMainnetWallet } from '../utils/mainnet';
 
 export type Network = 'mainnet' | 'regtest';
+
+/**
+ * How long a wallet whose balance moved is left alone before its page is
+ * loaded again. After money moves, the SDK swaps the wallet's coins with the
+ * service in the background ("leaf optimization", up to about 40 s). A reload
+ * in the middle cuts the swap off, and for the next 5 minutes the wallet
+ * counts those coins as taken: a payment made with them does not show (the
+ * double tap on Send, 18 Dec). Glow's live site writes nothing about the swap
+ * where a test could watch it, so a fixed minute, as Roei's Roxy advised
+ * (#qa-testing, 2026-12-20).
+ */
+const SETTLE_MS = 60_000;
 
 export interface OpenOptions {
   /**
@@ -68,6 +80,13 @@ export class GlowApp {
    * (src/utils/safety.ts).
    */
   walletKey: string | null = null;
+  /**
+   * The balance last seen on this page and when it last moved, for the
+   * shared wallets that hold money (src/fixtures/shared-wallets.ts). Null:
+   * not watched, and never kept waiting.
+   */
+  private knownSats: number | null = null;
+  private movedAt = 0;
 
   constructor(
     readonly page: Page,
@@ -118,8 +137,42 @@ export class GlowApp {
    * while its sheet is closed, on purpose).
    */
   async reopen(options: OpenOptions = {}): Promise<void> {
+    await this.letCoinsSettle();
     await this.page.goto(this.url(options), { waitUntil: 'domcontentloaded' });
     await this.wallet.balance.waitFor({ timeout: 90_000 });
+  }
+
+  /**
+   * Note the balance a shared wallet shows. A change from the last one
+   * noted, or the first one, starts the wait of SETTLE_MS before a reload.
+   */
+  noteBalance(sats: number): void {
+    if (sats !== this.knownSats) this.movedAt = Date.now();
+    this.knownSats = sats;
+  }
+
+  /**
+   * Before a reload: if the balance moved, wait until SETTLE_MS has passed
+   * since it was seen to. The wait is added to the test's time limit, so it
+   * never makes a test run out of time.
+   */
+  private async letCoinsSettle(): Promise<void> {
+    if (this.knownSats === null) return;
+    const shown = await this.wallet.balance
+      .innerText({ timeout: 2_000 })
+      .then((text) => Number(text.replace(/[^\d]/g, '') || '0'))
+      .catch(() => null);
+    // Not on screen: it may have moved.
+    if (shown === null) this.movedAt = Date.now();
+    else this.noteBalance(shown);
+    const wait = this.movedAt + SETTLE_MS - Date.now();
+    if (wait <= 0) return;
+    try {
+      test.info().setTimeout(test.info().timeout + wait);
+    } catch {
+      // Outside a test: no limit to stretch.
+    }
+    await this.page.waitForTimeout(wait);
   }
 
   /**
@@ -331,6 +384,7 @@ export class GlowApp {
 
     if (this.onPlainUrl()) await closeAllSheets(this.page).catch(() => {});
     if (!this.onPlainUrl() || !(await this.atHome())) {
+      await this.letCoinsSettle();
       await this.page.goto(this.url(), { waitUntil: 'domcontentloaded' });
     }
     await this.wallet.balance.waitFor({ timeout: 90_000 });
