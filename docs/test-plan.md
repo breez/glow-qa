@@ -16,7 +16,7 @@ Every flow the suite checks, written from the user's point of view: what they do
 
 | Marker | Meaning |
 |---|---|
-| `mainnet + regtest` | Mainnet when the run includes it, otherwise hosted regtest. Kept for flows that regtest turns off or does another way |
+| `mainnet + regtest` | Mainnet when the run includes it, otherwise hosted regtest. In the third cycle (a run on both networks), regtest. Kept for flows that regtest turns off or does another way |
 | `mainnet` | Mainnet only |
 | `regtest` | Hosted regtest only. Every flow that mainnet adds nothing to runs here, so a run with mainnet stays small |
 | `local` | The local setup only (Docker on the tester's machine) |
@@ -31,7 +31,7 @@ Every flow the suite checks, written from the user's point of view: what they do
 | `with tester` | The tester must be at the phone (fingerprint, real passkeys, camera) |
 | `Chrome only` | Not run in Safari |
 
-**One place per flow (2026-12-18).** A flow runs on mainnet only when regtest turns its feature off or does it another way: Lightning address and LNURL lookups, network-specific invoices and addresses, real fees, payments and their interruptions, dollars, Cash App and the security rules. Everything else runs on regtest. The on-chain run stays whole on either network, because its flows share their transactions. See [decisions](decisions.md).
+**One place per flow (2026-12-18).** A flow runs on mainnet only when regtest turns its feature off or does it another way: Lightning address and LNURL lookups, network-specific invoices and addresses, real fees, payments and their interruptions, dollars, Cash App and the security rules. Everything else runs on regtest. The on-chain run stays whole on either network, because its flows share their transactions. In the third cycle, a run on both networks, the `mainnet + regtest` flows stay on regtest too, so mainnet gets only what regtest can't test, about 50 flows (2026-12-21; see the [runbook](runbook.md#the-third-cycle-regtest-first-then-what-only-mainnet-can-test)). See [decisions](decisions.md).
 
 A number in brackets, such as `regtest [3]`, points to the group's notes under its table. Flows run in Chrome and Safari unless marked `Chrome only`.
 
@@ -400,7 +400,7 @@ This group covers bitcoin arriving and leaving on-chain: deposits, what the clai
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| D1 | Sends bitcoin to a Bitcoin address, opens the payment | Its details show the address it went to; while in flight the send carries the pending dot, gone once Spark takes it | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
+| D1 | Sends bitcoin to a Bitcoin address, opens the payment | Its details show the address it went to; while in flight the send carries the pending dot, gone once the network has confirmed it. Two tests: the dot going is checked after D7, three blocks on | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
 | D2 | Is sent bitcoin on-chain | The deposit appears before the network confirms it (#438): on mainnet mempool.space still has it unconfirmed; on regtest it shows within 70 seconds, before a block | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
 | D3 | Looks at the deposit while it confirms | It shows "Confirming" (#433), under the "Pending Confirmation" heading | mainnet, on-chain run [1] | mainnet, on-chain run [1] |
 | D4 | Opens the confirming deposit, with Lightspark's price answer held back 4 seconds | "Checking delivery options" with the Claim button below; when the two speeds land, Claim hasn't moved. No early delivery offered fails it (the screen shrinks) | mainnet, on-chain run [1] | — [3] |
@@ -419,7 +419,7 @@ This group covers bitcoin arriving and leaving on-chain: deposits, what the clai
 | D17 | Refunds to an address from another network | "That is a regtest address. Enter a mainnet Bitcoin address." (on regtest, the mainnet one); nothing sent | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
 | D18 | Refunds to a valid address | "Refund Sent!" with a transaction ID | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
 | D19 | Sends everything to a Bitcoin address, Chrome to Safari and back (on mainnet, B to A only) | The wallet is emptied and the other receives it, minus fees, never more | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] [4] |
-| D20 | Leaves the claim limit at Glow's default (500 sats) and receives a deposit | It claims itself, early or Standard, whichever Lightspark offers within the limit; nothing reports a failure, and no toast announces it | mainnet + regtest, on-chain run [5] | mainnet + regtest, paid [2] |
+| D20 | Leaves the claim limit at Glow's default (500 sats) and receives a deposit | It claims itself, early or Standard, whichever Lightspark offers within the limit; nothing reports a failure, and no toast announces it. Skipped when the network's fees make every held deposit unclaimable: a claim over 500 sats, or less than dust left after it | mainnet + regtest, on-chain run [5] | mainnet + regtest, paid [2] |
 | D21 | Has never rejected a deposit | No "Get Refund" anywhere | mainnet + regtest | mainnet + regtest [6] |
 
 **Notes**
@@ -445,7 +445,7 @@ The pill beside the balance converts the wallet between bitcoin and a USD-pegged
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| E1 | Taps the pill the first time, taps Enable, cancels, taps it again | First the "Stable Balance" explanation with Enable and Cancel; then "Convert to USD" with "Conversion fee: …" above Confirm; the second tap goes straight to the fee; nothing moves | mainnet, paid [1] [2] | mainnet, paid |
+| E1 | Taps the pill the first time, taps Enable, cancels, taps it again | First the "Stable Balance" explanation with Enable and Cancel; then "Convert to USD" with "Conversion fee: ₿ …", in sats, above Confirm; the second tap goes straight to the fee; nothing moves | mainnet, paid [1] [2] | mainnet, paid |
 | E2 | Backs out | The balance is untouched | mainnet + regtest, paid | mainnet + regtest, paid |
 | E3 | Converts to USD | The wallet holds dollars, and a new conversion is listed, done (its pending moment is noted when seen: on mainnet it can finish within a second) | mainnet, paid [3] | mainnet, paid |
 | E4 | In USD, is paid 5 sats by B (the amount switched to ₿ first) | The 5 sats stay bitcoin: "₿ … change" under the balance, at least 5, and the dollar amount unchanged | mainnet, paid [4] | mainnet, paid |
@@ -453,7 +453,7 @@ The pill beside the balance converts the wallet between bitcoin and a USD-pegged
 | E6 | Converts back | The wallet holds bitcoin again: the sats come back, not only the switch | mainnet, paid [3] | mainnet, paid |
 | E7 | Looks at the pill | It names which way it would convert | mainnet + regtest, paid | mainnet + regtest, paid |
 | E8 | Taps the pill on the empty wallet | "Balance too low to convert: it will remain as change"; Cancel leaves it in bitcoin | mainnet [1] | mainnet [5] |
-| E9 | Taps the pill on a wallet holding fewer sats than the conversion minimum (800, read live from the provider) | "Balance too low to convert: it will remain as change", no fee quoted; Cancel leaves it in bitcoin, the balance unchanged | mainnet [6] | mainnet [6] |
+| E9 | Taps the pill on a wallet holding fewer sats than the conversion minimum (about $0.82, some 1 870 sats on 2026-12-16) | "Balance too low to convert: it will remain as change", no fee quoted; Cancel leaves it in bitcoin, the balance unchanged | mainnet [6] | mainnet [6] |
 | E10 | Switches to USD while the conversion provider can't be reached | "Switched to USD, but your balance hasn't converted yet. Glow will retry automatically." with OK; then back to bitcoin, nothing converted | mainnet, paid [7] [8] | — [9] |
 | E11 | The same, then taps "Not converted" under the balance | "Balance to Convert": the amount, the next attempt, and "This amount hasn't converted to USD yet. Glow will retry automatically."; then back to bitcoin | mainnet, paid [7] [8] | — [9] |
 
@@ -461,11 +461,11 @@ The pill beside the balance converts the wallet between bitcoin and a USD-pegged
 
 1. Regtest has no USD token, so this flow runs on mainnet only.
 2. On regtest, after Enable, E1 would say "Couldn't estimate fee".
-3. The conversion fee is capped at $0.50.
+3. The conversion fee is capped: E3 at 400 sats, E6 at $0.50.
 4. B pays A 5 sats, within the pair.
 5. On the phone, E8 runs while phone wallet A is empty.
-6. Runs on a wallet holding 1–799 sats: wallet B on the laptop, phone wallet A on the phone. Skipped otherwise.
-7. Needs wallet A holding at least the conversion minimum.
+6. Runs on a wallet holding 1–500 sats: wallet B on the laptop, phone wallet A on the phone. Skipped otherwise.
+7. Needs wallet A holding at least the conversion minimum. Skipped when Glow says the balance is too low.
 8. Spends nothing: the provider is blocked in the browser, so the conversion fails at its price, before anything is sent.
 9. Needs the provider blocked in the browser, which the phone cannot do.
 
@@ -502,8 +502,8 @@ This group covers dollars arriving from another chain (F1 to F14) and leaving to
 | F17 | Pastes a Solana address | It reaches the dollar amount screen | regtest, paid [2] | mainnet + regtest, paid |
 | F18 | Taps each dollar preset offered (they follow the balance) | It fills the amount | regtest, paid [1] | mainnet + regtest, paid |
 | F19 | Looks for Send All | Offered for dollars too | regtest, paid [1] | mainnet + regtest, paid |
-| F20 | Sends $5 to an Ethereum address ($3 if A holds too little; the route minimum was under $1) and continues | The quote: what arrives, the chain, the provider, the address and the fee, Send ready; never tapped | mainnet, paid [3] [1] | mainnet, paid |
-| F21 | Closes that quoted send | No money moved | mainnet, paid [3] [1] | mainnet, paid |
+| F20 | Sends $5 to an Ethereum address ($3 if A holds too little; the route minimum was under $1) and continues | The quote: what arrives, the chain, the provider, the address and the fee, Send ready; never tapped | mainnet, paid [3] [9] [1] | mainnet, paid |
+| F21 | Closes that quoted send | No money moved | mainnet, paid [3] [9] [1] | mainnet, paid |
 | F22 | Enters zero dollars, then letters | Neither can go on | regtest, paid [1] | mainnet + regtest, paid |
 | F23 | Types a minus sign | Dropped, rather than sending backwards | regtest, paid [1] | mainnet + regtest, paid |
 | F24 | Types $1,000,000 to send | "Amount exceeds available balance", Continue off | regtest, paid [3] [1] | mainnet + regtest, paid |
@@ -524,8 +524,9 @@ This group covers dollars arriving from another chain (F1 to F14) and leaving to
 4. The tester sends from their own wallet. See "Still by hand, and why" below.
 5. Manual, on the laptop.
 6. This flow is about cross-chain being switched off, as it is everywhere but mainnet.
-7. Runs once, only on the tester's yes for the run (`GLOW_CROSS_CHAIN_OK=1`). It sends to their own Ethereum address, at most $2 plus a fee under $3.
+7. Runs once, only on the tester's yes for the run (`GLOW_CROSS_CHAIN_OK=1`). It sends to their own Ethereum address, at most $2 plus a fee under $0.50, set aside at the day's bitcoin price; a higher fee skips it.
 8. Also needs the tester's own yes for Send All (`GLOW_CROSS_CHAIN_SEND_ALL_OK=1`). It empties wallet A.
+9. Needs wallet A holding at least $3.50, about 8 000 sats at the day's price. Skipped below it.
 
 F27 stays manual: it needs a real USDT or USDC payment to have landed.
 
@@ -709,7 +710,7 @@ The exit is in Settings for every user, developer mode or not, and these tests o
 | I20 | Closes the sheet and comes back | The exit carries on: "Transactions in progress" in the list, the same exit on the progress screen (#434) | regtest, needs yes [12] | regtest, needs yes [13] |
 | I21 | Opens Advanced on the running exit, taps Save exit data | A backup file downloads, holding the copy the exit was built from | regtest, needs yes [12] | regtest, needs yes [13] |
 | I22 | On a running exit, taps Rebuild at a higher fee | Slow is offered above the rate the exit runs at | regtest [14] | regtest, needs yes [15] |
-| I23 | Takes Slow, Get Quote, Continue; when "The exit needs more", tops up from the faucet and taps Continue Exit | The progress screen again, the exit running at a higher rate than it started at | regtest [14] | regtest, needs yes [15] |
+| I23 | Takes Slow, Get Quote, Continue; when "The exit needs more", tops up from the faucet (again if the amount asked goes up) and taps nothing | Once the top-up confirms, the exit carries on by itself: the progress screen again, with no tap on Continue Exit, running at a higher rate than it started at | regtest [14] | regtest, needs yes [15] |
 | I24 | Waits it out | The exit listed as finished, its details adding up to what it received: Balance Exited, Exit Fee Paid, Network Fees and any Unspent Exit Fee, down to Received; the date, the recipient, the exit fee address and every transaction that paid it; those transactions confirmed on-chain; the money back in the wallet as a deposit | regtest, needs yes [16] | regtest, needs yes [17] |
 | I25 | Opens a wallet with nothing outside its balance (the empty wallet), developer mode off | No Recoverable Funds row and no Recovery group: the list says "No payments yet" | regtest [1] | — [18] |
 | I26 | Has a leaf the watchtower moves on-chain while their exit runs | It comes back inside the exit, co-signed, never as Recoverable Funds; with the operators down, nothing is dropped and the row keeps its amount until they return. Two tests | local | — [19] |

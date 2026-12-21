@@ -1,6 +1,7 @@
 import { test, expect } from '../../src/fixtures/glow';
 import { topSheet } from '../../src/pages/sheet';
 import { costs, LIGHTNING_FEE_CAP } from '../../src/utils/places';
+import { cashAppViaFinland } from '../../src/utils/finland';
 import { allowCashApp, CASHAPP_CAP_SATS } from '../../src/utils/safety';
 
 /**
@@ -15,7 +16,18 @@ import { allowCashApp, CASHAPP_CAP_SATS } from '../../src/utils/safety';
  */
 const CASHTAG = '$cashapp';
 
+/** Cash App refuses some countries: in the third cycle these can reach it through a tunnel (src/utils/finland.ts). */
+let undoFinland: (() => Promise<void>) | undefined;
+test.afterEach(async () => {
+  await undoFinland?.();
+  undoFinland = undefined;
+});
+
 test.describe('C. Sending bitcoin: Cash App $cashtags', { tag: '@mainnet' }, () => {
+  test.beforeEach(async ({ emptyWallet: glow }) => {
+    undoFinland = await cashAppViaFinland(glow.page);
+  });
+
   test('C73 a $cashtag typed into Send opens its amount screen', async ({ emptyWallet: glow }) => {
     await glow.openSend();
     await glow.send.enterDestination(CASHTAG);
@@ -93,6 +105,10 @@ test.describe('C. Sending bitcoin: Cash App $cashtags', { tag: '@mainnet' }, () 
 const CASHAPP_SATS = 3;
 
 test.describe('C. Sending bitcoin: paying a $cashtag', { tag: ['@mainnet', '@pair'] }, () => {
+  test.beforeEach(async ({ fundedWallet: glow }) => {
+    undoFinland = await cashAppViaFinland(glow.page);
+  });
+
   test('C76 paying $cashapp names the cashtag in the list and the details', { annotation: costs(0, CASHAPP_SATS + LIGHTNING_FEE_CAP) }, async ({ fundedWallet: glow }) => {
     expect(CASHAPP_SATS).toBeLessThanOrEqual(CASHAPP_CAP_SATS);
     allowCashApp(CASHAPP_SATS);

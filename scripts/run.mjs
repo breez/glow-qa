@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawn } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { printMoneyDestinations } from './money-destinations.mjs';
@@ -62,19 +63,35 @@ const MAINNET_FAST = [
 const MAINNET_CHAIN = [['mainnet-chain'], ['mainnet-end']];
 const MAINNET = [...MAINNET_FAST, [REPORT], ...MAINNET_CHAIN];
 
+/**
+ * The third cycle (2026-12-17): the whole regtest run, then on mainnet
+ * only what regtest cannot do, with no on-chain run there (scripts/plan.mjs,
+ * GLOW_THIRD). Cash App refuses some countries, Bulgaria among them; when
+ * GLOW_CASHAPP_SSH_HOST is set, its flows reach Cash App through that server
+ * (src/utils/finland.ts).
+ */
+const THIRD = [...REGTEST_FAST, ...REGTEST_CHAIN, ...MAINNET_FAST, ['mainnet-end']];
+const CASHAPP_FLOWS = ['C73', 'C74', 'C75', 'C76'];
+
+const CI_MAINNET_PLACES = process.env.GLOW_THIRD === '1' ? 'mainnet,regtest' : 'mainnet';
+
 /** What each command runs, and which places it plans for. */
 const TARGETS = {
   all: { places: 'mainnet,regtest', groups: [...REGTEST_FAST, ...MAINNET_FAST, [REPORT], ...REGTEST_CHAIN, ...MAINNET_CHAIN] },
   regtest: { places: 'regtest', groups: REGTEST },
   mainnet: { places: 'mainnet', groups: MAINNET },
+  third: { places: 'mainnet,regtest', groups: THIRD, planEnv: { GLOW_THIRD: '1' }, finland: true },
   // GitHub Actions (.github/workflows/run.yml): one browser per job, each on
   // its own CI wallet set, so the two run side by side. No on-chain run.
+  // With GLOW_THIRD=1 (a run on both networks) the plan follows the third
+  // cycle: mainnet gets only what regtest can't do, the rest is left to the
+  // regtest jobs.
   'ci-mainnet-chrome': {
-    places: 'mainnet',
+    places: CI_MAINNET_PLACES,
     groups: [['mainnet-pair-chrome:convert'], ['chrome-phone-mainnet', 'mainnet-pair-chrome'], ['mainnet-end']],
   },
   'ci-mainnet-safari': {
-    places: 'mainnet',
+    places: CI_MAINNET_PLACES,
     groups: [['mainnet-pair-safari:convert'], ['safari-phone-mainnet', 'mainnet-pair-safari'], ['mainnet-end']],
   },
   chrome: { places: 'regtest', groups: [['chrome-phone']] },
@@ -131,7 +148,7 @@ await rm(process.env.GLOW_RESULTS ?? path.join(os.homedir(), '.cache', 'glow-qa'
 });
 
 if (chosen.places.includes('mainnet')) printMoneyDestinations();
-const planned = await run('node', ['scripts/plan.mjs', chosen.places]);
+const planned = await run('node', ['scripts/plan.mjs', chosen.places], chosen.planEnv);
 // 3: the plan stopped to ask the tester about network fees, and has said so.
 if (planned === 3) process.exit(3);
 if (planned !== 0) {
@@ -144,6 +161,9 @@ const groups = (unattended && name === 'all' ? UNATTENDED : chosen.groups)
   .map((group) => group.filter((project) => project === REPORT || needed(project, plan)))
   .filter((group) => group.length);
 
+let finland = chosen.finland && CASHAPP_FLOWS.some((id) => (plan.places.mainnet ?? []).includes(id));
+let tunnel = null;
+
 let failed = 0;
 let stopped = null;
 for (const group of groups) {
@@ -151,6 +171,11 @@ for (const group of groups) {
   // (src/utils/stop.ts): no further projects, then the report so far.
   stopped = await stopReason();
   if (stopped) break;
+  // Opened when mainnet starts, not hours earlier with the regtest run.
+  if (finland && group.some((p) => p.startsWith('mainnet'))) {
+    finland = false;
+    tunnel = await openFinland();
+  }
   // Everything but the on-chain run is done: report it now rather than after
   // the hours the on-chain run can take.
   if (group.includes(REPORT)) {
@@ -163,6 +188,8 @@ for (const group of groups) {
   const codes = await Promise.all(group.map(project));
   failed += codes.filter((c) => c !== 0).length;
 }
+
+tunnel?.kill();
 
 // Every project has finished, so the whole run can finally be read as a grid.
 await run('node', ['scripts/report.mjs']);
@@ -290,6 +317,53 @@ async function mainnetStep(step) {
   return run('npx', ['playwright', 'test', '--project=mainnet-check', '--reporter=line'], {
     GLOW_PROJECT: 'mainnet-check',
     GLOW_SPEED: 'full',
+  });
+}
+
+/**
+ * An SSH tunnel through GLOW_CASHAPP_SSH_HOST, a server in a country Cash App
+ * serves (the tester's is in Finland), for the Cash App flows alone:
+ * GLOW_FINLAND_SOCKS tells them where it listens, and nothing else uses it.
+ * Stopped by its own process, never by name. Not set, or when it cannot
+ * open, those flows reach Cash App directly.
+ */
+async function openFinland() {
+  const host = process.env.GLOW_CASHAPP_SSH_HOST;
+  if (!host) return null;
+  const port = await new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.on('error', reject).listen(0, '127.0.0.1', () => {
+      const { port: free } = probe.address();
+      probe.close(() => resolve(free));
+    });
+  });
+  const ssh = spawn(
+    'ssh',
+    ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=30', '-N', '-D', `127.0.0.1:${port}`, host],
+    { stdio: ['ignore', 'ignore', 'inherit'] },
+  );
+  process.on('exit', () => ssh.kill());
+  for (let i = 0; i < 40 && ssh.exitCode === null; i++) {
+    if (await listening(port)) {
+      process.env.GLOW_FINLAND_SOCKS = `127.0.0.1:${port}`;
+      console.log(`\nThe Cash App flows reach Cash App through ${host}.`);
+      return ssh;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  ssh.kill();
+  console.error('\nThe tunnel to GLOW_CASHAPP_SSH_HOST did not open: the Cash App flows run from here, where Cash App refuses them.');
+  return null;
+}
+
+function listening(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect(port, '127.0.0.1');
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => resolve(false));
   });
 }
 

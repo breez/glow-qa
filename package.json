@@ -8,6 +8,7 @@
     "qa": "node scripts/run.mjs all",
     "qa:regtest": "node scripts/run.mjs regtest",
     "qa:mainnet": "node scripts/run.mjs mainnet",
+    "qa:third": "node scripts/run.mjs third",
     "qa:chrome": "node scripts/run.mjs chrome",
     "qa:safari": "node scripts/run.mjs safari",
     "qa:pair": "node scripts/run.mjs pair",

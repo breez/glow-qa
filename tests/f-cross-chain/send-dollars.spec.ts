@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/glow';
 import type { GlowApp } from '../../src/pages/GlowApp';
-import { costs, mainnetNeeds, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
+import { costs, costsUsd, holdsUsd, mainnetNeeds, NOT_ON_MAINNET, ONCE, regtestOnly } from '../../src/utils/places';
 import { OWN_USD_ADDRESS, ownUsdAddress } from '../../src/utils/mainnet';
 import { tokenBalance } from '../../src/utils/ethereum';
 
@@ -101,6 +101,9 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
    * network steps appear only when there is a choice to make. Never sent:
    * their dollar addresses are typed, never paid.
    */
+  /** What A must hold to reach the quote: the $3 send and a fee of up to $0.50 (2026-12-17). */
+  const QUOTE_HOLDS = holdsUsd(3.5, 8_000);
+
   async function toDollarQuote(glow: GlowApp): Promise<void> {
     await glow.send.enterDestination(dollarAddress(glow, 'Ethereum'));
     await expect(glow.send.amountInput).toBeVisible({ timeout: 45_000 });
@@ -129,7 +132,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     await expect(glow.page.getByText("You're sending")).toBeVisible({ timeout: 90_000 });
   }
 
-  test('F20 a dollar send shows its quote before anything is sent', { tag: ['@mainnet', '@pair'], annotation: needsOwn('Ethereum') }, async ({ fundedWallet: glow, view }) => {
+  test('F20 a dollar send shows its quote before anything is sent', { tag: ['@mainnet', '@pair'], annotation: [needsOwn('Ethereum'), ...QUOTE_HOLDS] }, async ({ fundedWallet: glow, view }) => {
     await toDollarQuote(glow);
 
     const sheet = glow.page.locator('[data-sheet-state="open"]').last();
@@ -142,7 +145,7 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars', () => {
     await glow.closeSheet();
   });
 
-  test('F21 closing a quoted dollar send moves no money', { tag: ['@mainnet', '@pair'], annotation: needsOwn('Ethereum') }, async ({ fundedWallet: glow }) => {
+  test('F21 closing a quoted dollar send moves no money', { tag: ['@mainnet', '@pair'], annotation: [needsOwn('Ethereum'), ...QUOTE_HOLDS] }, async ({ fundedWallet: glow }) => {
     const before = await glow.wallet.balanceSats();
     await toDollarQuote(glow);
 
@@ -257,8 +260,8 @@ test.describe('F. Cross-chain USDC/USDT: under the route minimum', { tag: ['@mai
     annotation: [...costs(0, 0), mainnetNeeds('GLOW_OWN_USD_ETHEREUM')],
   }, async ({ fundedWallet: glow }) => {
     /*
-     * The routes have a minimum of their own, apart from the 800-sat one for
-     * converting the balance (E10). It moves with the fee on Ethereum: on
+     * The routes have a minimum of their own, apart from the one for
+     * converting the balance (E9). It moves with the fee on Ethereum: on
      * 2026-10-27 $0.50 was refused and $1 quoted. $0.10 stays well under it.
      * Typed to the tester's own address, never sent.
      */
@@ -312,6 +315,8 @@ test.describe('F. Cross-chain USDC/USDT: switched off, sending', () => {
  */
 const SEND_USD = 2;
 const FEE_CAP_USD = 3;
+/** The most a $2 send's fee may be; above it the send is skipped, not made. The plan books $2 plus this. */
+const SEND_FEE_CAP_USD = 0.5;
 /** Stop at the quote and say what it would cost: nothing is sent (for the tester to decide). */
 const QUOTE_ONLY = process.env.GLOW_CROSS_CHAIN_QUOTE_ONLY === '1';
 
@@ -378,11 +383,11 @@ test.describe('F. Cross-chain USDC/USDT: sending dollars for real', { tag: ['@ma
   }
 
   for (const [id, coin] of [['F30', 'USDC'], ['F31', 'USDT']] as const) {
-    test(`${id} $${SEND_USD} in ${coin} to an Ethereum address arrives there`, { annotation: costs(0, 7_500) }, async ({ fundedWallet: glow }) => {
+    test(`${id} $${SEND_USD} in ${coin} to an Ethereum address arrives there`, { annotation: [...costsUsd(SEND_USD + SEND_FEE_CAP_USD, 7_500), ONCE] }, async ({ fundedWallet: glow }) => {
       test.setTimeout(40 * 60_000);
       const { receiving, fee } = await quote(glow, coin, SEND_USD);
       test.skip(QUOTE_ONLY, `Quote only: $${SEND_USD} in ${coin} would cost a $${fee} fee; nothing was sent.`);
-      test.skip(fee > FEE_CAP_USD, `The fee is $${fee}, above the $${FEE_CAP_USD} this run allows: not sent.`);
+      test.skip(fee > SEND_FEE_CAP_USD, `The fee is $${fee}, above the $${SEND_FEE_CAP_USD} this run allows: not sent.`);
       await sendAndFollow(glow, coin, SEND_USD, receiving);
     });
   }

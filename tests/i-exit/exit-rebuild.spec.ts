@@ -153,14 +153,26 @@ test.describe('I. Unilateral exit, rebuilt at a higher fee', regtestOnly(NOT_ON_
     await glow.exit.topUp.click();
 
     // Paid as a user would: what the screen asks, then again if it asks for
-    // more. Glow works the top-up out afresh whenever the coins at the fee
-    // address change (glow-web #465), and the exit's own first transactions
-    // confirming in the meantime is such a change: one run was asked ₿9 795,
-    // paid it, and was then asked ₿4 153 more.
+    // more. Whenever coins reach the fee address Glow builds again by itself,
+    // behind the top-up screen (glow-web #642): a build still short updates
+    // the amount in place, and one that is paid for carries the exit on, with
+    // no tap on Continue Exit. The exit's own first transactions confirming in
+    // the meantime can raise the amount: one run was asked ₿9 795, paid it,
+    // and was then asked ₿4 153 more. Continue Exit is never tapped here.
     const paid: number[] = [];
     const deadline = Date.now() + 20 * 60_000;
-    while (!(await glow.exit.build.isEnabled().catch(() => false))) {
-      if (Date.now() > deadline) throw new Error(`Continue Exit never came on; paid ${paid.join(' + ')} sats`);
+    while (!(await glow.exit.tracker.isVisible().catch(() => false))) {
+      if (await glow.exit.buildError.isVisible().catch(() => false)) {
+        throw new Error(`Glow could not carry the exit on: ${(await glow.exit.buildError.innerText()).trim()}`);
+      }
+      if (Date.now() > deadline) {
+        const waits = await glow.exit.build.isEnabled().catch(() => false);
+        throw new Error(
+          waits
+            ? `Continue Exit came on, but the exit did not carry on by itself; paid ${paid.join(' + ')} sats`
+            : `The exit never carried on; paid ${paid.join(' + ')} sats`
+        );
+      }
       const asked = await glow.exit.askedSats('Send to Continue Exit').catch(() => 0);
       if (asked > 0 && asked !== paid.at(-1)) {
         expect(paid.length, `asked a fourth time, after ${paid.join(' + ')} sats`).toBeLessThan(3);
@@ -173,8 +185,6 @@ test.describe('I. Unilateral exit, rebuilt at a higher fee', regtestOnly(NOT_ON_
       await glow.page.waitForTimeout(10_000);
     }
     expect(paid.length, 'something was paid to continue').toBeGreaterThan(0);
-    await glow.exit.build.click();
-    await expect(glow.exit.tracker).toBeVisible({ timeout: 5 * 60_000 });
     const plan = (await storedExit(glow.page)).plan;
     expect(plan?.status.type, 'the exit is running').toBe('running');
     expect(plan?.feeRateSatPerVbyte, 'the rate it now runs at').toBeGreaterThan(startedAt);

@@ -1,6 +1,7 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { test, expect, sideBySide, labelPair } from '../../src/fixtures/glow';
 import type { GlowApp } from '../../src/pages/GlowApp';
+import { satsShown } from '../../src/pages/Deposits';
 import { topSheet } from '../../src/pages/sheet';
 import { OTHER_NETWORK_ADDRESS, OTHER_NETWORK_MESSAGE, typo } from '../../src/utils/addresses';
 import { playLightningAddress, PLAYED_LIGHTNING_ADDRESS } from '../../src/utils/lnurl';
@@ -201,6 +202,34 @@ async function openDeposit(glow: GlowApp, sats: number): Promise<void> {
   await glow.deposits.openRow(sats);
 }
 
+/**
+ * Why the network's fees, not Glow, keep every deposit held on `glow`, or
+ * null if any one of them could have been claimed within Glow's default.
+ * Each held deposit's panel is read for its claim fee: over the default, or
+ * leaving less than dust after it (the SDK's DepositTooSmall, which clears
+ * once fees fall), nothing could claim it. 2026-12-16: fees went from 1 to
+ * 6 sat/vB during the run and left D19's 805 sats too small to claim.
+ */
+async function heldByNetworkFees(glow: GlowApp): Promise<string | null> {
+  const held = glow.deposits.unsettled.filter({ hasText: 'Tap to claim' });
+  const reasons: string[] = [];
+  for (let i = 0; i < (await held.count()); i++) {
+    const amount = satsShown(await held.nth(i).getByTestId('transaction-amount').innerText());
+    await held.nth(i).click();
+    const fee = await glow.deposits.networkFee().catch(() => null);
+    await glow.closeSheet().catch(() => {});
+    if (amount === null || fee === null) return null;
+    if (fee > GLOW_DEFAULT_CLAIM_LIMIT) {
+      reasons.push(`the ${amount}-sat deposit costs ${fee} sats to claim, over Glow's ${GLOW_DEFAULT_CLAIM_LIMIT}-sat default`);
+    } else if (amount - fee < DUST_SATS) {
+      reasons.push(`the ${amount}-sat deposit would leave ${amount - fee} sats after its ${fee}-sat claim fee, under the ${DUST_SATS}-sat dust limit`);
+    } else {
+      return null;
+    }
+  }
+  return reasons.length ? `Held by the network's fees, not Glow: ${reasons.join('; ')}.` : null;
+}
+
 /** Where Glow keeps the deposits this browser refused: glow-web src/services/depositState.ts. */
 const REJECTED_KEY = 'rejected_deposits_v1';
 
@@ -284,19 +313,16 @@ test.describe('D. On-chain deposits and refunds: the on-chain run', { tag: ['@ch
       .toBe(true);
     await expect(a.paymentDetails.amount).toBeVisible();
 
-    // While it was in flight the send carried the pending dot, and once Spark
-    // took it, the dot went.
+    // While it was in flight the send carried the pending dot. It keeps it
+    // until the network confirms the send, which at the slowest speed can
+    // take an hour or more (half an hour on 2026-12-16), so the dot going is
+    // checked after D7, three blocks on. Waiting for it here held up D2 to
+    // D5, which need B's deposit still unconfirmed.
     expect(
       (await rowsSeen(a)).some((row) => /BTC Transfer/.test(row.text) && row.pending),
       'the send should show as pending while in flight'
     ).toBe(true);
     await a.closeSheet().catch(() => {});
-    // The two sends, by their amounts: a deposit held on A from an earlier
-    // run sits above them with a dot of its own.
-    const sends = a.wallet.transactions.filter({
-      has: a.page.getByTestId('transaction-amount').filter({ hasText: /^[-−]₿\s*3\s?00[01]$/ }),
-    });
-    await expect(sends.locator('.bg-spark-warning.animate-pulse')).toHaveCount(0, { timeout: 10 * 60_000 });
     await appeared;
   });
 
@@ -426,6 +452,21 @@ test.describe('D. On-chain deposits and refunds: the on-chain run', { tag: ['@ch
     expect(await syncedBalance(b), 'nothing should have been claimed').toBe(s.bBefore);
     await expect(b.page.getByText('Pending Approval', { exact: true }), 'listed under its own heading').toBeVisible();
     await view.check('deposit, claim blocked', { of: b });
+  });
+
+  test('D1 a confirmed on-chain send no longer shows as pending', async ({ fundedWallet: a }) => {
+    test.skip(!(await state()).sent?.approve, NOTHING_SENT);
+    // After D7: B's deposit has three blocks, so A's sends have confirmed.
+    // The two sends, by their amounts: a deposit held on A from an earlier
+    // run sits above them with a dot of its own.
+    const sends = a.wallet.transactions.filter({
+      has: a.page.getByTestId('transaction-amount').filter({ hasText: /^[-−]₿\s*3\s?00[01]$/ }),
+    });
+    await expect(sends.first()).toBeVisible({ timeout: 60_000 });
+    await expect(
+      sends.locator('.bg-spark-warning.animate-pulse'),
+      'a send the network has confirmed should no longer show as pending'
+    ).toHaveCount(0, { timeout: 10 * 60_000 });
   });
 
   test('D8 a held deposit shows its amount, its transaction and Tap to claim', async ({ fundedPeer: b, view }) => {
@@ -690,6 +731,9 @@ test.describe('D. On-chain deposits and refunds: the on-chain run', { tag: ['@ch
         // sync, so a hold only counts once that has had time to happen.
         const settledIn = Date.now() - saved > 5 * 60_000;
         if (settledIn && (await a.deposits.unsettled.filter({ hasText: 'Tap to claim' }).count()) > 0) {
+          // Glow is right to hold what the network's fees make unclaimable.
+          const byFees = await heldByNetworkFees(a);
+          test.skip(byFees !== null, byFees ?? '');
           throw new Error(
             `A deposit was held for approval instead of claimed: the claim cost more than Glow's ${GLOW_DEFAULT_CLAIM_LIMIT}-sat default by then.`
           );

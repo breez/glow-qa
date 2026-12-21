@@ -1,7 +1,7 @@
 {
  "recorded": "2026-12-09",
- "commit": "43d1ccf",
- "date": "2026-12-10T16:06:01Z",
+ "commit": "8e45234",
+ "date": "2026-12-18T15:08:08Z",
  "packages": {
   "@fontsource-variable/jetbrains-mono": "^5.3.0",
   "@fontsource-variable/manrope": "^5.3.0",
@@ -1826,5 +1826,5 @@
   "plus-jakarta-sans-latin-wght-normal",
   "plus-jakarta-sans-vietnamese-wght-normal"
  ],
- "updated": "2026-12-15"
+ "updated": "2026-12-21"
 }

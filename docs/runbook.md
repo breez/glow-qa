@@ -276,7 +276,8 @@ Classify the failure: a real Glow bug, or a test needing an update because the a
 | `repository_dispatch` of type `glow-qa-run` (for a Slack bot) | `client_payload.network` | `client_payload.sdk_ref` |
 
 - **Regtest** runs in 8 jobs: the flows without money in 2 shards per browser, the pair flows in 4, each shard on a fresh pair from the faucet, started 20 seconds apart. Not on-chain, not the exit: those stay in `qa.yml`.
-- **Mainnet** runs only here, in 2 jobs, Chrome on CI wallet set 1 and Safari on set 2, never a tester's wallets. The phrases are the `GLOW_QA_MAINNET_1` and `GLOW_QA_MAINNET_2` secrets of the `mainnet` environment (limit it to `main`). Make a set with `npm run ci:wallets -- 1`: it makes the wallets in Glow, names their Lightning addresses `glowqa-a1`, `glowqa-b1` and `glowqa-empty1`, and prints what to fund and how to store it. Fund A only. The budget per run is the `budget` input (a comment's fee cap), else the `GLOW_QA_MAINNET_BUDGET` variable, else 300 sats. A flow that could take the fees past it is left out before anything is paid; the on-chain run stays off.
+- **Mainnet** runs only here, in 2 jobs, Chrome on CI wallet set 1 and Safari on set 2, never a tester's wallets. The phrases are the `GLOW_QA_MAINNET_1` and `GLOW_QA_MAINNET_2` secrets of the `mainnet` environment (limit it to `main`). Make a set with `npm run ci:wallets -- 1`: it makes the wallets in Glow, names their Lightning addresses `glowqa-a1`, `glowqa-b1` and `glowqa-empty1`, and prints what to fund and how to store it. Fund A with about 10 000 sats: the dollar quotes F20 and F21 need $3.50 there and skip below it, and 10 000 lasts several runs. The budget per run is the `budget` input (a comment's fee cap), else the `GLOW_QA_MAINNET_BUDGET` variable, else 2 000 sats. A flow that could take the fees past it is left out before anything is paid; the on-chain run stays off.
+- **Both networks** follow the third cycle (below): regtest runs everything, mainnet only what regtest can't test, about 50 flows. A comment that asks for both runs regtest in spark-sdk and asks this repo for that mainnet part (`regtest_covered`). Mainnet alone runs every flow that can run there.
 - **Secrets in spark-sdk:** `FAUCET_USERNAME`, `FAUCET_PASSWORD` and `BREEZ_API_KEY` (all there already). A comment asking for mainnet also needs `GLOW_QA_DISPATCH_TOKEN`, a fine-grained token that may start workflows in this repo.
 - **A tester's own runs** are unchanged: `npm run qa:*` and the `mainnet:` commands work as before, on `.qa-mainnet.json`.
 
@@ -290,6 +291,15 @@ npm run qa:regtest
 ```
 
 Node 24 is used.
+
+## The third cycle: regtest first, then what only mainnet can test
+
+`npm run qa:third` is one run in two parts: every flow that can run on regtest runs there, on-chain included, then on mainnet only the flows regtest can't do. Regtest has no USD token, no dollar routes, no Cash App, no MoonPay and no Lightning addresses on breez.cash, so without the mainnet part those features go untested. `run.yml` uses the same rule when a run covers both networks (`GLOW_THIRD=1`).
+
+- **On mainnet:** the flows tagged `@mainnet`, except the on-chain D3–D6 and the dollar sends F30–F32, plus H49's riyal half (regtest's currency list has no riyal). That is Stable Balance (E1, E3–E6, E8–E11), receiving dollars (F7–F14), dollar quotes that send nothing (F3, F20, F21, F26, F28), Lightning addresses (B18, B19, B22, B23, B31, C47), contacts (C64–C67), Cash App (C73–C77, H22, H23), MoonPay up to its page (H14–H16, H24–H26), and B27, C11, C18, C71, H49.
+- **Money:** A needs about 8 000 sats ($3.50) for F20 and F21, 5 000 for the rest; B about 100. A run sets aside at most about 1 750 sats and spends about 250.
+- **Cash App outside the US:** Cash App refuses some countries. `GLOW_CASHAPP_SSH_HOST` (see `.env.example`) sends the Cash App flows, and nothing else, through an SSH tunnel to a server where it works. GitHub's runners don't need it.
+- **Still in the full mainnet run** (`npm run qa:mainnet`): D3–D6 and F30–F32.
 
 ## Runs on the tester's machine (not in CI)
 

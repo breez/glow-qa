@@ -67,6 +67,10 @@ on:
       budget:
         description: 'Mainnet: the most this run may lose to fees, in sats. A flow that could go over it is left out before anything is paid.'
         default: ''
+      regtest_covered:
+        description: 'Mainnet: regtest runs elsewhere, so run only what regtest cannot test'
+        type: boolean
+        default: false
   repository_dispatch:
     types: [glow-qa-run]
 
@@ -90,6 +94,7 @@ jobs:
       mainnet: ${{ steps.matrix.outputs.mainnet }}
       grep: ${{ steps.in.outputs.grep }}
       budget: ${{ steps.in.outputs.budget }}
+      third: ${{ steps.in.outputs.third }}
     steps:
       - name: Read the inputs
         id: in
@@ -104,6 +109,7 @@ jobs:
           NETWORK: ${{ github.repository != 'breez/glow-qa' && 'regtest' || inputs.network || github.event.client_payload.network || 'regtest' }}
           IDS: ${{ inputs.ids || github.event.client_payload.ids }}
           BUDGET: ${{ inputs.budget || github.event.client_payload.budget }}
+          REGTEST_COVERED: ${{ inputs.regtest_covered || github.event.client_payload.regtest_covered || false }}
         run: |
           [[ -z "$BUDGET" || "$BUDGET" =~ ^[0-9]+$ ]] || { echo "::error::budget must be whole sats"; exit 1; }
           case "$NETWORK" in regtest|mainnet|both) ;; *) echo "::error::network must be regtest, mainnet or both"; exit 1;; esac
@@ -124,6 +130,8 @@ jobs:
             echo "network=$NETWORK"
             echo "grep=$grep"
             echo "budget=$BUDGET"
+            # The third cycle: when regtest runs too, mainnet gets only what regtest can't test.
+            if [ "$NETWORK" = both ] || [ "$REGTEST_COVERED" = true ]; then echo "third=1"; else echo "third="; fi
           } >> "$GITHUB_OUTPUT"
       - name: Split the run into jobs
         id: matrix
@@ -294,9 +302,15 @@ jobs:
       GLOW_SPEED: full
       GLOW_BUILD_DIR: ${{ github.workspace }}/glow-build
       BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
-      # What one run may lose to fees, in sats. The on-chain run stays off.
-      GLOW_BUDGET: ${{ needs.setup.outputs.budget || vars.GLOW_QA_MAINNET_BUDGET || '300' }}
+      # What one run may set aside for fees and small payments, in sats. A run
+      # on both networks sets aside about 1 750 and spends about 250. The
+      # on-chain run stays off.
+      GLOW_BUDGET: ${{ needs.setup.outputs.budget || vars.GLOW_QA_MAINNET_BUDGET || '2000' }}
       GLOW_ONCHAIN: 'off'
+      # When regtest runs too (here or in the caller), mainnet gets only what
+      # regtest can't test: the third cycle. Mainnet alone runs every flow
+      # that can run there.
+      GLOW_THIRD: ${{ needs.setup.outputs.third }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
