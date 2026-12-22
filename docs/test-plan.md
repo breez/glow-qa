@@ -16,9 +16,9 @@ Every flow the suite checks, written from the user's point of view: what they do
 
 | Marker | Meaning |
 |---|---|
-| `mainnet + regtest` | Mainnet when the run includes it, otherwise hosted regtest |
+| `mainnet + regtest` | Mainnet when the run includes it, otherwise hosted regtest. In the third cycle (a run on both networks), regtest. Kept for flows that regtest turns off or does another way |
 | `mainnet` | Mainnet only |
-| `regtest` | Hosted regtest only |
+| `regtest` | Hosted regtest only. Every flow that mainnet adds nothing to runs here, so a run with mainnet stays small |
 | `local` | The local setup only (Docker on the tester's machine) |
 | `manual` | Done by hand, not automated |
 | `—` | Not run there. Under Runs on, the flow is phone-only, and its automation is not in this repo. |
@@ -30,6 +30,8 @@ Every flow the suite checks, written from the user's point of view: what they do
 | `needs yes` | Runs only after the tester's explicit yes for that run |
 | `with tester` | The tester must be at the phone (fingerprint, real passkeys, camera) |
 | `Chrome only` | Not run in Safari |
+
+**One place per flow (2026-12-18).** A flow runs on mainnet only when regtest turns its feature off or does it another way: Lightning address and LNURL lookups, network-specific invoices and addresses, real fees, payments and their interruptions, dollars, Cash App and the security rules. Everything else runs on regtest. The on-chain run stays whole on either network, because its flows share their transactions. In the third cycle, a run on both networks, the `mainnet + regtest` flows stay on regtest too, so mainnet gets only what regtest can't test, about 50 flows (2026-12-21; see the [runbook](runbook.md#the-third-cycle-regtest-first-then-what-only-mainnet-can-test)). See [decisions](decisions.md).
 
 A number in brackets, such as `regtest [3]`, points to the group's notes under its table. Flows run in Chrome and Safari unless marked `Chrome only`.
 
@@ -88,35 +90,35 @@ This group covers opening Glow, creating or restoring a wallet, staying signed i
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| A1 | Opens Glow for the first time | Sees the Glow name, a way to start, a way to restore | mainnet + regtest | mainnet + regtest |
-| A2 | Get Started on a device **with** passkeys | Goes straight to a working wallet, no phrase shown | mainnet + regtest, Chrome only | mainnet, with tester [2] [3] [4] |
+| A1 | Opens Glow for the first time | Sees the Glow name, a way to start, a way to restore | regtest | mainnet + regtest |
+| A2 | Get Started on a device **with** passkeys | Goes straight to a working wallet, no phrase shown | regtest, Chrome only | mainnet, with tester [2] [3] [4] |
 | A3 | Get Started on a device **without** passkeys, confirms the 12 words | Gets 12 words, told to write them down, continues only after confirming; the new wallet reads zero and says there are no payments yet | mainnet + regtest | mainnet [3] [5] |
-| A4 | Taps Copy on the phrase screen | All 12 words on the clipboard | mainnet + regtest, Chrome only | mainnet + regtest [6] |
-| A5 | A passkey that cannot be used (no PRF) | "Passkey Not Supported", offered another provider and the recovery phrase | mainnet + regtest, Chrome only | — [7] |
-| A6 | Creates a wallet with a recovery phrase, on the web | Warned that the web is less safe, and told plainly what is at stake | mainnet + regtest | — [8] |
-| A7 | Refreshes on the recovery-phrase screen | No wallet is created | mainnet + regtest | mainnet + regtest [9] |
+| A4 | Taps Copy on the phrase screen | All 12 words on the clipboard | regtest, Chrome only | mainnet + regtest [6] |
+| A5 | A passkey that cannot be used (no PRF) | "Passkey Not Supported", offered another provider and the recovery phrase | regtest, Chrome only | — [7] |
+| A6 | Creates a wallet with a recovery phrase, on the web | Warned that the web is less safe, and told plainly what is at stake | regtest | — [8] |
+| A7 | Refreshes on the recovery-phrase screen | No wallet is created | regtest | mainnet + regtest [9] |
 | A8 | Restores with their phrase | The same wallet comes back, not a new empty one | regtest [1] | mainnet + regtest [10] |
-| A9 | Restores a wallet | The same warning | mainnet + regtest | — [8] |
-| A10 | Enters too few words | Told it must be 12 or 24 words | mainnet + regtest | mainnet + regtest |
-| A11 | Enters 12 words that aren't real phrase words | Told the phrase is invalid | mainnet + regtest | mainnet + regtest |
-| A12 | Enters 12 real words in the wrong order | Told the phrase is invalid. A typo must not silently open an empty wallet. | mainnet + regtest | mainnet + regtest |
-| A13 | Changes their mind, goes back | Back at the start, nothing created | mainnet + regtest | mainnet + regtest |
-| A14 | Opens restore with nothing typed | Restore stays unavailable until something is entered | mainnet + regtest | mainnet + regtest |
-| A15 | Restores with a 24-word phrase | Accepted, not just 12 | mainnet + regtest | mainnet + regtest |
-| A16 | Restores with 11 words, 13 words, and nothing but spaces | 11 and 13: told it must be 12 or 24 words; spaces: Restore stays off. Three tests | mainnet + regtest | mainnet + regtest |
-| A17 | Pastes a phrase with its numbering still attached | "Invalid recovery phrase…"; no wallet opens | mainnet + regtest | mainnet + regtest |
-| A18 | Pastes one with stray spacing and capitals | The same wallet comes back | mainnet + regtest | mainnet + regtest |
-| A19 | Refreshes | Still signed in | mainnet + regtest | mainnet + regtest [9] |
-| A20 | Leaves and returns | Still signed in | mainnet + regtest | mainnet + regtest [11] |
+| A9 | Restores a wallet | The same warning | regtest | — [8] |
+| A10 | Enters too few words | Told it must be 12 or 24 words | regtest | mainnet + regtest |
+| A11 | Enters 12 words that aren't real phrase words | Told the phrase is invalid | regtest | mainnet + regtest |
+| A12 | Enters 12 real words in the wrong order | Told the phrase is invalid. A typo must not silently open an empty wallet. | regtest | mainnet + regtest |
+| A13 | Changes their mind, goes back | Back at the start, nothing created | regtest | mainnet + regtest |
+| A14 | Opens restore with nothing typed | Restore stays unavailable until something is entered | regtest | mainnet + regtest |
+| A15 | Restores with a 24-word phrase | Accepted, not just 12 | regtest | mainnet + regtest |
+| A16 | Restores with 11 words, 13 words, and nothing but spaces | 11 and 13: told it must be 12 or 24 words; spaces: Restore stays off. Three tests | regtest | mainnet + regtest |
+| A17 | Pastes a phrase with its numbering still attached | "Invalid recovery phrase…"; no wallet opens | regtest | mainnet + regtest |
+| A18 | Pastes one with stray spacing and capitals | The same wallet comes back | regtest | mainnet + regtest |
+| A19 | Refreshes | Still signed in | regtest | mainnet + regtest [9] |
+| A20 | Leaves and returns | Still signed in | regtest | mainnet + regtest [11] |
 | A21 | Signs in with a passkey | The same wallet | regtest, Chrome only [1] | regtest, with tester [2] |
-| A22 | Opens a second tab | Same balance, same history | mainnet + regtest, paid | — [12] |
-| A23 | Logs out in one tab with another open | The other signs out too | mainnet + regtest | — [12] |
+| A22 | Opens a second tab | Same balance, same history | regtest, paid | — [12] |
+| A23 | Logs out in one tab with another open | The other signs out too | regtest | — [12] |
 | A24 | Looks up their phrase in Settings | The same 12 words the wallet was made with | regtest [1] | mainnet + regtest [13] |
-| A25 | Taps Logout | Warned it erases the wallet from this device | mainnet + regtest | mainnet + regtest |
-| A26 | Cancels | Still signed in | mainnet + regtest | mainnet + regtest |
-| A27 | Confirms | Gone, and a reload does not bring it back | mainnet + regtest | mainnet + regtest [14] |
-| A28 | Cancels the passkey prompt | "Sign-in cancelled. Please try again.", with Retry, Continue with Recovery Phrase and Go Back; no wallet | mainnet + regtest, Chrome only | mainnet + regtest [15] |
-| A29 | Restores with a valid 18-word phrase | Told it must be 12 or 24 words; nothing opens | mainnet + regtest | mainnet + regtest |
+| A25 | Taps Logout | Warned it erases the wallet from this device | regtest | mainnet + regtest |
+| A26 | Cancels | Still signed in | regtest | mainnet + regtest |
+| A27 | Confirms | Gone, and a reload does not bring it back | regtest | mainnet + regtest [14] |
+| A28 | Cancels the passkey prompt | "Sign-in cancelled. Please try again.", with Retry, Continue with Recovery Phrase and Go Back; no wallet | regtest, Chrome only | mainnet + regtest [15] |
+| A29 | Restores with a valid 18-word phrase | Told it must be 12 or 24 words; nothing opens | regtest | mainnet + regtest |
 | DEV-A30 | Opens passkey management | Sees the passkey, its provider, when it was last used | regtest [16] | regtest, with tester [17] [18] |
 | DEV-A31 | Hides a passkey | Stays hidden after a reload | regtest [16] | — [19] |
 | DEV-A32 | Adds a second label | Both are listed | regtest [16] | regtest, with tester [17] |
@@ -138,7 +140,7 @@ This group covers opening Glow, creating or restoring a wallet, staying signed i
 | A48 | With auto-lock at 30 seconds, removes the PIN, leaves Glow untouched for 40 seconds, then closes and reopens it | Glow never asks for a PIN: not after the 40 seconds, not on reopening; Lock Screen offers Create PIN again | — | mainnet + regtest |
 | A49 | Opens the 12 words in Settings, takes a screenshot, then opens recent apps | The screenshot is black, and Glow's preview there is hidden. The screenshot is deleted at once, never kept | — | mainnet + regtest |
 | A50 | Updates Glow: a new build over the one installed, or an older build put on first (the app uninstalled, the wallet brought back, a PIN set) and then updated | The same wallet and the same PIN | — | mainnet [21] |
-| A51 | Opens Glow for the first time on a device set to German; separately, to Arabic; separately, to Chinese of Taiwan; separately, to Chinese of China; separately, to a language Glow doesn't ship (Icelandic) | German: the first screen in German ("Loslegen", "Aus Sicherung wiederherstellen"). Arabic: in Arabic, the page laid out right to left. Chinese of Taiwan: in Traditional Chinese. Chinese of China: in Simplified Chinese. Icelandic: in English. Five tests | mainnet + regtest | — [22] |
+| A51 | Opens Glow for the first time on a device set to German; separately, to Arabic; separately, to Chinese of Taiwan; separately, to Chinese of China; separately, to a language Glow doesn't ship (Icelandic) | German: the first screen in German ("Loslegen", "Aus Sicherung wiederherstellen"). Arabic: in Arabic, the page laid out right to left. Chinese of Taiwan: in Traditional Chinese. Chinese of China: in Simplified Chinese. Icelandic: in English. Five tests | regtest | — [22] |
 
 **Notes**
 
@@ -191,36 +193,36 @@ This group covers invoices, Bitcoin addresses, the Lightning address, withdraw l
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| B1 | Taps Receive | Offered Lightning and Bitcoin | mainnet + regtest | mainnet + regtest |
+| B1 | Taps Receive | Offered Lightning and Bitcoin | regtest | mainnet + regtest |
 | B2 | Asks for an invoice for a set amount | Invoice for exactly that amount, on the right network | mainnet + regtest | mainnet + regtest |
-| B3 | Uses a preset amount | The field fills with it | mainnet + regtest | mainnet + regtest |
-| B4 | Tries to make an invoice with no amount | Cannot, until an amount is entered | mainnet + regtest | mainnet + regtest |
+| B3 | Uses a preset amount | The field fills with it | regtest | mainnet + regtest |
+| B4 | Tries to make an invoice with no amount | Cannot, until an amount is entered | regtest | mainnet + regtest |
 | B5 | Asks for a Bitcoin address | On the right network | mainnet + regtest | mainnet + regtest |
-| B6 | Copies an address | The whole value is copied (Safari blocks reading the clipboard, so there it checks what Glow handed to it) | mainnet + regtest | mainnet + regtest [1] |
-| B7 | Asks for two invoices | Two different invoices, never the same twice | mainnet + regtest | mainnet + regtest |
-| B8 | Switches Lightning / Bitcoin | Both stay reachable | mainnet + regtest | mainnet + regtest |
+| B6 | Copies an address | The whole value is copied (Safari blocks reading the clipboard, so there it checks what Glow handed to it) | regtest | mainnet + regtest [1] |
+| B7 | Asks for two invoices | Two different invoices, never the same twice | regtest | mainnet + regtest |
+| B8 | Switches Lightning / Bitcoin | Both stay reachable | regtest | mainnet + regtest |
 | B9 | Is paid while the app is open | Balance rises, payment appears, no refresh | mainnet + regtest, paid | mainnet + regtest, paid |
-| B10 | Is paid | The wallet is usable again afterwards | mainnet + regtest, paid | mainnet + regtest, paid |
-| B11 | Taps the Lightning / Bitcoin switch | The other one shows: the switch never says the opposite of what is on screen | mainnet + regtest | mainnet + regtest |
-| B12 | Sees the receive presets | Three round amounts, the nearest to $10, $50 and $200 at the dollar rate; the balance plays no part | mainnet + regtest | mainnet + regtest |
-| B13 | Taps Generate Invoice rapidly | One invoice, not several | mainnet + regtest | mainnet + regtest |
-| B14 | Generates an invoice while offline | "Failed to generate invoice…", and no invoice. Won't fix (#554): the raw error text after it | mainnet + regtest | mainnet + regtest |
-| B15 | Asks for an invoice for zero, for letters, and for more than can be counted | Zero: Generate stays off. Letters: not taken, Generate off. The huge one: "Invalid amount", Generate off. Three tests | mainnet + regtest | mainnet + regtest |
-| B16 | Types `10.5` into the sats amount | The point is ignored, by design (glow-web #518): the field shows 105 and the invoice asks for exactly that | mainnet + regtest | mainnet + regtest |
-| B17 | Puts a 600-character description on an invoice | The invoice is made, nothing said against it | mainnet + regtest | mainnet + regtest |
+| B10 | Is paid | The wallet is usable again afterwards | regtest, paid | mainnet + regtest, paid |
+| B11 | Taps the Lightning / Bitcoin switch | The other one shows: the switch never says the opposite of what is on screen | regtest | mainnet + regtest |
+| B12 | Sees the receive presets | Three round amounts, the nearest to $10, $50 and $200 at the dollar rate; the balance plays no part | regtest | mainnet + regtest |
+| B13 | Taps Generate Invoice rapidly | One invoice, not several | regtest | mainnet + regtest |
+| B14 | Generates an invoice while offline | "Failed to generate invoice…", and no invoice. Won't fix (#554): the raw error text after it | regtest | mainnet + regtest |
+| B15 | Asks for an invoice for zero, for letters, and for more than can be counted | Zero: Generate stays off. Letters: not taken, Generate off. The huge one: "Invalid amount", Generate off. Three tests | regtest | mainnet + regtest |
+| B16 | Types `10.5` into the sats amount | The point is ignored, by design (glow-web #518): the field shows 105 and the invoice asks for exactly that | regtest | mainnet + regtest |
+| B17 | Puts a 600-character description on an invoice | The invoice is made, nothing said against it | regtest | mainnet + regtest |
 | B18 | Looks at Receive on mainnet | Their Lightning address, on breez.cash, copied whole | mainnet | mainnet [1] |
 | B19 | Is paid at their Lightning address; separately, at the same name on breez.tips, where addresses were before | The full amount arrives, both times, and the payment's details name the address it was paid at. Two tests | mainnet, paid | mainnet, paid [2] |
-| B20 | Creates an invoice | The tabs give way to the header arrow, so a stray tap can't throw the invoice away; the arrow goes back (#497) | mainnet + regtest | mainnet + regtest |
-| B21 | Shows the wallet in Vietnamese dong, switches the amount to ₫ and types 1 | No invoice: 1 dong is under 1 sat (dollars can't do it: one cent is about 9 sats). Ends back on dollars | mainnet + regtest | mainnet + regtest |
+| B20 | Creates an invoice | The tabs give way to the header arrow, so a stray tap can't throw the invoice away; the arrow goes back (#497) | regtest | mainnet + regtest |
+| B21 | Shows the wallet in Vietnamese dong, switches the amount to ₫ and types 1 | No invoice: 1 dong is under 1 sat (dollars can't do it: one cent is about 9 sats). Ends back on dollars | regtest | mainnet + regtest |
 | B22 | Picks a Lightning address name already taken (the tester's own) | "This username is not available"; the address doesn't change (#422) | mainnet | mainnet |
 | B23 | Types capitals, dots, spaces or symbols into the name | Only a–z and 0–9 are kept; an empty name can't be saved; never saved | mainnet | mainnet |
-| B24 | Opens a withdraw link and types below, then above, its range | Told the limit; Receive stays off | mainnet + regtest [3] | mainnet + regtest |
-| B25 | Opens a withdraw link no whole sat fits | Told the link has no amount this wallet can receive | mainnet + regtest [4] | — [5] |
-| B26 | The withdraw service never pays, then refuses | "did not arrive in time" (played service), then "Withdraw failed…" (LNbits, empty wallet); the balance doesn't move | mainnet + regtest | mainnet + regtest [6] |
+| B24 | Opens a withdraw link and types below, then above, its range | Told the limit; Receive stays off | regtest [3] | mainnet + regtest |
+| B25 | Opens a withdraw link no whole sat fits | Told the link has no amount this wallet can receive | regtest [4] | — [5] |
+| B26 | The withdraw service never pays, then refuses | "did not arrive in time" (played service), then "Withdraw failed…" (LNbits, empty wallet); the balance doesn't move | regtest | mainnet + regtest [6] |
 | B27 | Withdraws from a link | The amount arrives in full: 4 sats in Chrome, then all LNbits can pay out in Safari | mainnet, paid [7] | mainnet, paid |
 | B28 | Opens a withdraw link (`lnurlw:`) from another app | The withdraw screen with the link's range; nothing withdrawn | — | mainnet + regtest [3] |
-| B29 | With dollars and euros chosen, taps the unit beside the invoice amount until it is back on ₿, then makes an invoice for 5 euros | The unit steps ₿, $, €, ₿; the euro invoice is at the euro's rate, not the dollar's | mainnet + regtest | mainnet + regtest |
-| B30 | Shows the wallet in yen alone, switches the invoice amount to ¥ and makes an invoice for 2 000 | The invoice shows the amount asked as "¥2 000": the thousands set apart by a space, as in sats, no comma. Ends back on dollars | mainnet + regtest | mainnet + regtest |
+| B29 | With dollars and euros chosen, taps the unit beside the invoice amount until it is back on ₿, then makes an invoice for 5 euros | The unit steps ₿, $, €, ₿; the euro invoice is at the euro's rate, not the dollar's | regtest | mainnet + regtest |
+| B30 | Shows the wallet in yen alone, switches the invoice amount to ¥ and makes an invoice for 2 000 | The invoice shows the amount asked as "¥2 000": the thousands set apart by a space, as in sats, no comma. Ends back on dollars | regtest | mainnet + regtest |
 | B31 | Opens Glow on a device whose saved settings still hold breez.tips as the address's domain (developer Settings saved it there before addresses moved to breez.cash), then looks at Receive | Their Lightning address on breez.cash, with nothing to do on their side | **mainnet only** | — (needs Glow's saved settings written by hand) |
 
 **Notes**
@@ -245,75 +247,75 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| C1 | Taps Send | Can paste, scan, or pick a contact | mainnet + regtest | mainnet + regtest |
-| C2 | Pastes nonsense (plain text, bad invoice, bad address, 5 000 characters) | Each is told "Invalid payment destination" within 30 seconds, and the flow does not advance | mainnet + regtest | mainnet + regtest |
-| C3 | Leaves the destination blank | Cannot continue | mainnet + regtest | mainnet + regtest |
-| C4 | Corrects a rejected destination | Can fix it in place without reopening Send | mainnet + regtest | mainnet + regtest |
-| C5 | Opens the scanner with no camera | Told so, offered to pick an image | mainnet + regtest | — [1] |
-| C6 | Picks the wallet's own receive QR image from the gallery in the scanner | Send opens on that address, asking how much | mainnet + regtest | mainnet + regtest |
-| C7 | Picks an image with no QR code | "No QR code found in image" | mainnet + regtest | mainnet + regtest |
-| C8 | Pastes an invoice with stray whitespace | Still understood | mainnet + regtest, paid | mainnet + regtest, paid |
-| C9 | Pastes a `lightning:` link | Shown who and how much, no error | mainnet + regtest, paid | mainnet + regtest, paid |
-| C10 | Types its own invoice with one character changed, or cut short | "Invalid payment destination". Two tests | mainnet + regtest | mainnet + regtest |
+| C1 | Taps Send | Can paste, scan, or pick a contact | regtest | mainnet + regtest |
+| C2 | Pastes nonsense (plain text, bad invoice, bad address, 5 000 characters) | Each is told "Invalid payment destination" within 30 seconds, and the flow does not advance | regtest | mainnet + regtest |
+| C3 | Leaves the destination blank | Cannot continue | regtest | mainnet + regtest |
+| C4 | Corrects a rejected destination | Can fix it in place without reopening Send | regtest | mainnet + regtest |
+| C5 | Opens the scanner with no camera | Told so, offered to pick an image | regtest | — [1] |
+| C6 | Picks the wallet's own receive QR image from the gallery in the scanner | Send opens on that address, asking how much | regtest | mainnet + regtest |
+| C7 | Picks an image with no QR code | "No QR code found in image" | regtest | mainnet + regtest |
+| C8 | Pastes an invoice with stray whitespace | Still understood | regtest, paid | mainnet + regtest, paid |
+| C9 | Pastes a `lightning:` link | Shown who and how much, no error | regtest, paid | mainnet + regtest, paid |
+| C10 | Types its own invoice with one character changed, or cut short | "Invalid payment destination". Two tests | regtest | mainnet + regtest |
 | C11 | Types an expired invoice; separately, a `bitcoin:` link carrying its own address and that invoice | "This invoice has expired. Ask the recipient for a new one." on the first screen, with no amount or confirm step, and the link's address is not paid instead. Two tests | mainnet [2] | mainnet |
-| C12 | Types its own invoice in capitals, or in capitals with LIGHTNING: in front | Understood: shown who and how much. Two tests | mainnet + regtest | mainnet + regtest |
-| C13 | Types its own Bitcoin address with one character changed, or in mixed case | "Invalid payment destination". Two tests | mainnet + regtest | mainnet + regtest |
-| C14 | Types its own Bitcoin address in all capitals | Asked how much | mainnet + regtest | mainnet + regtest |
-| C15 | Types a Silent Payment address (sp1…) | "Invalid payment destination", not taken for a Spark address (#510) | mainnet + regtest | mainnet + regtest |
-| C16 | Types a `bitcoin:` link to its own address with letters, a minus, zero, or over 21 million for its amount | Letters, minus: "Invalid payment destination". Zero: asked how much. Over 21 million: Send unavailable. Four tests | mainnet + regtest | mainnet + regtest |
-| C17 | Pastes a `bitcoin:` link carrying an amount | Goes straight on to the delivery speeds, with no Continue in between; never sent | mainnet + regtest, paid [3] | mainnet + regtest, paid |
+| C12 | Types its own invoice in capitals, or in capitals with LIGHTNING: in front | Understood: shown who and how much. Two tests | regtest | mainnet + regtest |
+| C13 | Types its own Bitcoin address with one character changed, or in mixed case | "Invalid payment destination". Two tests | regtest | mainnet + regtest |
+| C14 | Types its own Bitcoin address in all capitals | Asked how much | regtest | mainnet + regtest |
+| C15 | Types a Silent Payment address (sp1…) | "Invalid payment destination", not taken for a Spark address (#510) | regtest | mainnet + regtest |
+| C16 | Types a `bitcoin:` link to its own address with letters, a minus, zero, or over 21 million for its amount | Letters, minus: "Invalid payment destination". Zero: asked how much. Over 21 million: Send unavailable. Four tests | regtest | mainnet + regtest |
+| C17 | Pastes a `bitcoin:` link carrying an amount | Goes straight on to the delivery speeds, with no Continue in between; never sent | regtest, paid [3] | mainnet + regtest, paid |
 | C18 | Types the tester's own bc1q address | Asked how much; never sent | mainnet | mainnet |
-| C19 | Uses a lightning address that cannot be reached | Says so | mainnet + regtest, paid | mainnet + regtest, paid |
+| C19 | Uses a lightning address that cannot be reached | Says so | regtest, paid | mainnet + regtest, paid |
 | C20 | Uses a real Lightning address | Its amount screen opens | mainnet + regtest, paid [4] | mainnet + regtest, paid |
 | C21 | Pastes the same address as a raw LNURL | Its amount screen opens | mainnet + regtest, paid [4] | mainnet + regtest, paid |
-| C22 | Types a Lightning address with no name, no domain, two @, no dot in the domain, or a space | "Invalid payment destination". Five tests | mainnet + regtest | mainnet + regtest |
+| C22 | Types a Lightning address with no name, no domain, two @, no dot in the domain, or a space | "Invalid payment destination". Five tests | regtest | mainnet + regtest |
 | C23 | Types a made-up name @breez.cash, the same @breez.tips, and a name at a site with no Lightning service (breez.technology) | "Invalid payment destination". Three tests | mainnet + regtest | mainnet + regtest |
-| C24 | Types an LNURL with a bad checksum, cut short, or pointing to an unencrypted http:// address | "Invalid payment destination". Three tests | mainnet + regtest | mainnet + regtest |
-| C25 | Types a correctly built LNURL pointing to breez.technology, which is no Lightning service | "Invalid payment destination" | mainnet + regtest | mainnet + regtest |
+| C24 | Types an LNURL with a bad checksum, cut short, or pointing to an unencrypted http:// address | "Invalid payment destination". Three tests | regtest | mainnet + regtest |
+| C25 | Types a correctly built LNURL pointing to breez.technology, which is no Lightning service | "Invalid payment destination" | regtest | mainnet + regtest |
 | C26 | Uses the C20 address in capitals; separately, with lightning: in front | Capitals: its amount screen opens. lightning: in front: "Invalid payment destination". Two tests | mainnet + regtest, paid [4] | mainnet + regtest, paid |
-| C27 | The Lightning address service answers with an error, or with something that is not an answer | "Failed to prepare LNURL Pay…", no Send (played service). Two tests | mainnet + regtest, paid [3] | — [5] |
-| C28 | The service allows 100–200 sats; they type 50, then 500 | "Amount must be at least ₿100" / "at most ₿200" (played service). Two tests | mainnet + regtest, paid [3] | — [5] |
-| C29 | The service hands back an invoice for one sat more than asked | Refused before Send: "Invoice amount is different than the user chosen amount" (played service; the invoice is B's, never paid) | mainnet + regtest, paid [3] | — [5] |
-| C30 | Types 15 characters where the service allows a 10-character comment | The field stops at 10, "10/10" (played service) | mainnet + regtest | — [5] |
-| C31 | Enters a Stacker News login code with its key taken out | "This login code is not valid. Refresh the site for a new one." (#504); nothing is signed | mainnet + regtest [6] | mainnet + regtest |
-| C32 | The site refuses the login; separately, Cancel on a fresh code | The site's reason is shown and Log In stays offered; Cancel sends the site nothing (played service). Two tests | mainnet + regtest | — [5] |
-| C33 | The site accepts the login | "… confirmed it's you." (played service) | mainnet + regtest | — [5] |
-| C34 | Opens a glow-app.co link carrying B's invoice (`?pay=`) | Send opens straight on its confirm step, who and how much, with no Continue in between; Send is ready and not tapped | mainnet + regtest, paid [3] | — [7] |
-| C35 | Opens a link carrying nonsense | "Invalid payment destination"; the link is wiped, so a reload doesn't bring it back | mainnet + regtest | — [7] |
-| C36 | Tries to send with an empty wallet | Told there aren't enough funds, Send unavailable | mainnet + regtest, paid | mainnet [8] |
+| C27 | The Lightning address service answers with an error, or with something that is not an answer | "Failed to prepare LNURL Pay…", no Send (played service). Two tests | regtest, paid [3] | — [5] |
+| C28 | The service allows 100–200 sats; they type 50, then 500 | "Amount must be at least ₿100" / "at most ₿200" (played service). Two tests | regtest, paid [3] | — [5] |
+| C29 | The service hands back an invoice for one sat more than asked | Refused before Send: "Invoice amount is different than the user chosen amount" (played service; the invoice is B's, never paid) | regtest, paid [3] | — [5] |
+| C30 | Types 15 characters where the service allows a 10-character comment | The field stops at 10, "10/10" (played service) | regtest | — [5] |
+| C31 | Enters a Stacker News login code with its key taken out | "This login code is not valid. Refresh the site for a new one." (#504); nothing is signed | regtest [6] | mainnet + regtest |
+| C32 | The site refuses the login; separately, Cancel on a fresh code | The site's reason is shown and Log In stays offered; Cancel sends the site nothing (played service). Two tests | regtest | — [5] |
+| C33 | The site accepts the login | "… confirmed it's you." (played service) | regtest | — [5] |
+| C34 | Opens a glow-app.co link carrying B's invoice (`?pay=`) | Send opens straight on its confirm step, who and how much, with no Continue in between; Send is ready and not tapped | regtest, paid [3] | — [7] |
+| C35 | Opens a link carrying nonsense | "Invalid payment destination"; the link is wiped, so a reload doesn't bring it back | regtest | — [7] |
+| C36 | Tries to send with an empty wallet | Told there aren't enough funds, Send unavailable | regtest, paid | mainnet [8] |
 | C37 | Pastes a Bitcoin address | Asked for an amount, shown the fee and the wait | mainnet + regtest, paid | mainnet + regtest, paid |
-| C38 | Pastes an invoice with no amount (made fresh by the paid wallet through the Breez SDK), types 5 sats, sends | Asked how much (empty amount, the invoice shown), and the 5 sats arrive in the paid wallet | mainnet + regtest, paid | mainnet + regtest, paid |
+| C38 | Pastes an invoice with no amount (made fresh by the paid wallet through the Breez SDK), types 5 sats, sends | Asked how much (empty amount, the invoice shown), and the 5 sats arrive in the paid wallet | regtest, paid | mainnet + regtest, paid |
 | C39 | Confirms a payment | It leaves one wallet and lands in the other | mainnet + regtest, paid | mainnet + regtest, paid |
 | C40 | Pays an invoice twice | The second time Send is offered as usual; tapping it ends in "Payment Failed" with "This invoice has already been paid.", and neither balance moves | mainnet + regtest, paid | mainnet + regtest, paid |
 | C41 | Picks a delivery speed when paying a Bitcoin address (Lightning has no speeds) | The cost changes with the choice | mainnet + regtest, paid | mainnet + regtest, paid |
 | C42 | Reads the fee breakdown | Amount + fee = total | mainnet + regtest, paid | mainnet + regtest, paid |
-| C43 | A payment cannot be made | Refused, money not deducted | mainnet + regtest, paid | mainnet + regtest, paid |
+| C43 | A payment cannot be made | Refused, money not deducted | regtest, paid | mainnet + regtest, paid |
 | C44 | Pays its own invoice (Prefer Spark off, as every normal user) | "Payment Sent!"; the amount comes straight back, only the fee is gone | mainnet + regtest, paid [9] | mainnet + regtest, paid |
-| C45 | Scans a QR carrying both an invoice and an address | Paid over Lightning, not on-chain (#419) | mainnet + regtest, paid | mainnet + regtest, paid |
-| C46 | Steps back inside a sheet | The back action is the header arrow, not a half-width button beside the main one (#420) | mainnet + regtest, paid | mainnet + regtest, paid |
+| C45 | Scans a QR carrying both an invoice and an address | Paid over Lightning, not on-chain (#419) | regtest, paid | mainnet + regtest, paid |
+| C46 | Steps back inside a sheet | The back action is the header arrow, not a half-width button beside the main one (#420) | regtest, paid | mainnet + regtest, paid |
 | C47 | Pays a Lightning address beyond the pair | The payment arrives, for a fee of at most 5 sats | mainnet, paid [10] | mainnet, paid |
-| C48 | Goes all the way to the Send button, then closes the sheet | Nothing leaves A, nothing reaches B | mainnet + regtest, paid [11] | mainnet + regtest, paid |
-| C49 | Types zero, a negative, letters, a decimal as the amount | Zero: Continue off. Minus dropped: 1000. Letters not taken: Continue off. Point dropped: 125. Four tests | mainnet + regtest, paid | mainnet + regtest, paid |
-| C50 | Sees the quick amounts | At most three, ascending, all within 98% of the balance | mainnet + regtest, paid | mainnet + regtest, paid |
-| C51 | Taps one | The field fills with exactly that | mainnet + regtest, paid | mainnet + regtest, paid |
-| C52 | Has more money | Is offered larger amounts than a poorer wallet | mainnet + regtest, paid | mainnet + regtest, paid |
-| C53 | Pays a Lightning address that takes only 1 500 to 2 500 sats | The quick amounts stay inside its limits (played service: looked up, never paid) | mainnet + regtest, paid [3] | — [5] |
-| C54 | Has no balance | Send All is not offered at all | mainnet + regtest, paid | mainnet [8] |
-| C55 | Taps Send All | An amount the wallet can actually pay, leaving room for the fee | mainnet + regtest, paid | mainnet + regtest, paid |
-| C56 | Types more than they have | "Amount exceeds available balance", Continue off | mainnet + regtest, paid | mainnet + regtest, paid |
+| C48 | Goes all the way to the Send button, then closes the sheet | Nothing leaves A, nothing reaches B | regtest, paid [11] | mainnet + regtest, paid |
+| C49 | Types zero, a negative, letters, a decimal as the amount | Zero: Continue off. Minus dropped: 1000. Letters not taken: Continue off. Point dropped: 125. Four tests | regtest, paid | mainnet + regtest, paid |
+| C50 | Sees the quick amounts | At most three, ascending, all within 98% of the balance | regtest, paid | mainnet + regtest, paid |
+| C51 | Taps one | The field fills with exactly that | regtest, paid | mainnet + regtest, paid |
+| C52 | Has more money | Is offered larger amounts than a poorer wallet | regtest, paid | mainnet + regtest, paid |
+| C53 | Pays a Lightning address that takes only 1 500 to 2 500 sats | The quick amounts stay inside its limits (played service: looked up, never paid) | regtest, paid [3] | — [5] |
+| C54 | Has no balance | Send All is not offered at all | regtest, paid | mainnet [8] |
+| C55 | Taps Send All | An amount the wallet can actually pay, leaving room for the fee | regtest, paid | mainnet + regtest, paid |
+| C56 | Types more than they have | "Amount exceeds available balance", Continue off | regtest, paid | mainnet + regtest, paid |
 | C57 | Types the whole balance by hand, not Send All, to a Bitcoin address | "Insufficient funds" once the fee is added; Send off | mainnet + regtest, paid [3] | mainnet + regtest, paid |
 | C58 | Types 100 sats to a Bitcoin address | Refused on the amount step, below the minimum, before any fee | mainnet + regtest, paid [3] | mainnet + regtest, paid |
 | C59 | Double-taps Send | Paid exactly once | mainnet + regtest, paid [12] | mainnet + regtest, paid |
 | C60 | Drops the connection mid-payment | The balance stays honest | mainnet + regtest, paid | mainnet + regtest, paid |
 | C61 | Refreshes mid-payment | The money is not lost | mainnet + regtest, paid | mainnet + regtest, paid [13] |
-| C62 | Walks away from Send | Nothing is sent | mainnet + regtest, paid | mainnet + regtest, paid |
-| C63 | Closes the send sheet mid-flow and reopens it | Starts clean | mainnet + regtest, paid | mainnet + regtest, paid |
+| C62 | Walks away from Send | Nothing is sent | regtest, paid | mainnet + regtest, paid |
+| C63 | Closes the send sheet mid-flow and reopens it | Starts clean | regtest, paid | mainnet + regtest, paid |
 | C64 | Pays someone new at their Lightning address | Offered to remember them, by address | mainnet, paid | mainnet, paid |
 | C65 | Saves the contact | It appears in Contacts | mainnet, paid | mainnet, paid |
 | C66 | Sends to a saved contact | The contact is in place, by name and address, Continue ready | mainnet, paid | mainnet, paid |
 | C67 | Opens the offer, then cancels | Nothing saved | mainnet, paid | mainnet, paid |
-| C68 | Adds a contact by hand, renames it, deletes it | Each change is there after leaving the list and coming back (played address) | mainnet + regtest | mainnet + regtest [14] |
-| C69 | Adds a contact by hand (Send → Contacts → Add) with no name, no address, a Bitcoin address, or a broken Lightning address | "Name is required" / "Address is required" / "Invalid Lightning address format" (both); nothing saved. Four tests, one per case | mainnet + regtest | mainnet + regtest |
+| C68 | Adds a contact by hand, renames it, deletes it | Each change is there after leaving the list and coming back (played address) | regtest | mainnet + regtest [14] |
+| C69 | Adds a contact by hand (Send → Contacts → Add) with no name, no address, a Bitcoin address, or a broken Lightning address | "Name is required" / "Address is required" / "Invalid Lightning address format" (both); nothing saved. Four tests, one per case | regtest | mainnet + regtest |
 | C70 | Adds a contact by hand with a well-formed made-up address (`glowqanobody…@breez.cash`, new each run) | Looked up on Save: "Lightning address not found"; nothing saved | mainnet + regtest | mainnet + regtest |
 | C71 | Pastes a regtest or testnet address into Send | "That is a regtest address. Enter a mainnet Bitcoin address." (a testnet address is named "signet": testnet and signet share the tb1 prefix); the amount step is not reached. Two tests | mainnet | mainnet |
 | C72 | Pastes a mainnet address into Send | "That is a mainnet address. Enter a regtest Bitcoin address."; the amount step is not reached | regtest [15] | regtest |
@@ -322,9 +324,9 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C75 | Adds a contact by hand with a $cashtag nobody has (`$glowqanobody…`, new each run) | "Cashtag not found"; nothing saved | mainnet | mainnet |
 | C76 | Pays `$cashapp` 3 sats | The confirm step's "To" names `$cashapp`, not cashapp@cash.app; paid; the list and the details say "Pay to $cashapp", the details also give cashapp@cash.app | mainnet, paid [16] | mainnet, paid |
 | C77 | Opens Send | The field lists what it takes: "lnbc... / bc1... / spark1... / user@domain.com / $cashtag / contact / USDC or USDT address" | mainnet | mainnet |
-| C78 | Pastes a login code from a very long domain | The whole domain shows on screen, not cut off, never smaller than the line under it; nothing signed (played site) | mainnet + regtest | — [5] |
-| C79 | Has an invoice from the paid wallet that lives 90 seconds, and lets it expire while typing the amount; separately, with an amount, on the confirm step before Send | "This invoice has expired. Ask the recipient for a new one.": back on the first screen; on Send, "Payment Failed" with it. Neither balance moves. Two tests | mainnet + regtest, paid [17] | mainnet + regtest, paid [18] |
-| DEV-C80 | Turns Prefer Spark on, then pays its own invoice | Refused: "Self payment not allowed"; the balance doesn't move; Prefer Spark turned back off | mainnet + regtest, paid [19] | mainnet + regtest, paid |
+| C78 | Pastes a login code from a very long domain | The whole domain shows on screen, not cut off, never smaller than the line under it; nothing signed (played site) | regtest | — [5] |
+| C79 | Has an invoice from the paid wallet that lives 90 seconds, and lets it expire while typing the amount; separately, with an amount, on the confirm step before Send | "This invoice has expired. Ask the recipient for a new one.": back on the first screen; on Send, "Payment Failed" with it. Neither balance moves. Two tests | regtest, paid [17] | mainnet + regtest, paid [18] |
+| DEV-C80 | Turns Prefer Spark on, then pays its own invoice | Refused: "Self payment not allowed"; the balance doesn't move; Prefer Spark turned back off | regtest, paid [19] | mainnet + regtest, paid |
 | C81 | Opens a `lightning:` link from another app, Glow closed | Glow opens on Send with B's invoice: who and how much; nothing paid | — | mainnet [20] |
 | C82 | The same with Glow open | The same, on the network Glow is on | — | mainnet + regtest [21] |
 | C83 | Opens a `bitcoin:` link to B's address carrying an amount | Send on that address and amount; never sent | — | mainnet + regtest [22] |
@@ -338,9 +340,9 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C91 | Presses Back on Send's amount step; separately, on Send's Contacts list | Each closes Send altogether, back on the wallet; Glow stays open. Not a bug | — | mainnet + regtest |
 | C92 | Types a `bitcoin:` link with its own address only in the part named for the network (`bitcoin:?bc=…`, on regtest `?bcrt=…`); separately, its address with that part left empty (`bitcoin:<address>?bc`) | The first: asked how much. The second: "Invalid payment destination". Two tests | mainnet + regtest | mainnet + regtest |
 | C93 | On Send's confirm step for B's invoice, pulls the sheet up by its body, not its handle | The sheet follows the finger and stays up, Send in reach; it doesn't drop back (#573). Send not tapped | — | mainnet + regtest |
-| C94 | Reaches the confirm step for B's invoice for 100 sats, the balance in dollars; separately, in euros alone; separately, with no currency chosen | Dollars: under the total in sats, the same total in dollars, "~$…", at the current rate. Euros: the same in euros, "~€…". No currency: no money line, the total in sats alone. Send not tapped. Three tests | mainnet + regtest, paid [3] | mainnet + regtest, paid |
-| C95 | Sets Glow to Arabic in Settings, then types 50 sats for a Lightning address that takes only 100–200 | The refusal, in Arabic, keeps ₿ in front of its amount: on screen ₿, then 100, not 100₿ (played service). Ends back on English | mainnet + regtest, paid [3] | — [24] |
-| C96 | With dollars and euros chosen and the balance shown in euros, reaches Send's amount step for its own Bitcoin address and taps the unit beside the amount until it is back on ₿ | The unit steps ₿, €, $, ₿, from the currency the balance shows, and the field asks for the amount in EUR, then USD, then sats; nothing sent. Ends back on dollars | mainnet + regtest, paid (on mainnet wallet A, spends nothing) | mainnet + regtest, paid |
+| C94 | Reaches the confirm step for B's invoice for 100 sats, the balance in dollars; separately, in euros alone; separately, with no currency chosen | Dollars: under the total in sats, the same total in dollars, "~$…", at the current rate. Euros: the same in euros, "~€…". No currency: no money line, the total in sats alone. Send not tapped. Three tests | regtest, paid [3] | mainnet + regtest, paid |
+| C95 | Sets Glow to Arabic in Settings, then types 50 sats for a Lightning address that takes only 100–200 | The refusal, in Arabic, keeps ₿ in front of its amount: on screen ₿, then 100, not 100₿ (played service). Ends back on English | regtest, paid [3] | — [24] |
+| C96 | With dollars and euros chosen and the balance shown in euros, reaches Send's amount step for its own Bitcoin address and taps the unit beside the amount until it is back on ₿ | The unit steps ₿, €, $, ₿, from the currency the balance shows, and the field asks for the amount in EUR, then USD, then sats; nothing sent. Ends back on dollars | regtest, paid | mainnet + regtest, paid |
 
 Rows with — under Runs on are phone-only; their automation runs from the tester's machine and is not in this repo.
 
@@ -398,7 +400,7 @@ This group covers bitcoin arriving and leaving on-chain: deposits, what the clai
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| D1 | Sends bitcoin to a Bitcoin address, opens the payment | Its details show the address it went to; while in flight the send carries the pending dot, gone once Spark takes it | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
+| D1 | Sends bitcoin to a Bitcoin address, opens the payment | Its details show the address it went to; while in flight the send carries the pending dot, gone once the network has confirmed it. Two tests: the dot going is checked after D7, three blocks on | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
 | D2 | Is sent bitcoin on-chain | The deposit appears before the network confirms it (#438): on mainnet mempool.space still has it unconfirmed; on regtest it shows within 70 seconds, before a block | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
 | D3 | Looks at the deposit while it confirms | It shows "Confirming" (#433), under the "Pending Confirmation" heading | mainnet, on-chain run [1] | mainnet, on-chain run [1] |
 | D4 | Opens the confirming deposit, with Lightspark's price answer held back 4 seconds | "Checking delivery options" with the Claim button below; when the two speeds land, Claim hasn't moved. No early delivery offered fails it (the screen shrinks) | mainnet, on-chain run [1] | — [3] |
@@ -417,7 +419,7 @@ This group covers bitcoin arriving and leaving on-chain: deposits, what the clai
 | D17 | Refunds to an address from another network | "That is a regtest address. Enter a mainnet Bitcoin address." (on regtest, the mainnet one); nothing sent | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
 | D18 | Refunds to a valid address | "Refund Sent!" with a transaction ID | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] |
 | D19 | Sends everything to a Bitcoin address, Chrome to Safari and back (on mainnet, B to A only) | The wallet is emptied and the other receives it, minus fees, never more | mainnet + regtest, on-chain run | mainnet + regtest, paid [2] [4] |
-| D20 | Leaves the claim limit at Glow's default (500 sats) and receives a deposit | It claims itself, early or Standard, whichever Lightspark offers within the limit; nothing reports a failure, and no toast announces it | mainnet + regtest, on-chain run [5] | mainnet + regtest, paid [2] |
+| D20 | Leaves the claim limit at Glow's default (500 sats) and receives a deposit | It claims itself, early or Standard, whichever Lightspark offers within the limit; nothing reports a failure, and no toast announces it. Skipped when the network's fees make every held deposit unclaimable: a claim over 500 sats, or less than dust left after it | mainnet + regtest, on-chain run [5] | mainnet + regtest, paid [2] |
 | D21 | Has never rejected a deposit | No "Get Refund" anywhere | mainnet + regtest | mainnet + regtest [6] |
 
 **Notes**
@@ -443,7 +445,7 @@ The pill beside the balance converts the wallet between bitcoin and a USD-pegged
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| E1 | Taps the pill the first time, taps Enable, cancels, taps it again | First the "Stable Balance" explanation with Enable and Cancel; then "Convert to USD" with "Conversion fee: …" above Confirm; the second tap goes straight to the fee; nothing moves | mainnet, paid [1] [2] | mainnet, paid |
+| E1 | Taps the pill the first time, taps Enable, cancels, taps it again | First the "Stable Balance" explanation with Enable and Cancel; then "Convert to USD" with "Conversion fee: ₿ …", in sats, above Confirm; the second tap goes straight to the fee; nothing moves | mainnet, paid [1] [2] | mainnet, paid |
 | E2 | Backs out | The balance is untouched | mainnet + regtest, paid | mainnet + regtest, paid |
 | E3 | Converts to USD | The wallet holds dollars, and a new conversion is listed, done (its pending moment is noted when seen: on mainnet it can finish within a second) | mainnet, paid [3] | mainnet, paid |
 | E4 | In USD, is paid 5 sats by B (the amount switched to ₿ first) | The 5 sats stay bitcoin: "₿ … change" under the balance, at least 5, and the dollar amount unchanged | mainnet, paid [4] | mainnet, paid |
@@ -451,7 +453,7 @@ The pill beside the balance converts the wallet between bitcoin and a USD-pegged
 | E6 | Converts back | The wallet holds bitcoin again: the sats come back, not only the switch | mainnet, paid [3] | mainnet, paid |
 | E7 | Looks at the pill | It names which way it would convert | mainnet + regtest, paid | mainnet + regtest, paid |
 | E8 | Taps the pill on the empty wallet | "Balance too low to convert: it will remain as change"; Cancel leaves it in bitcoin | mainnet [1] | mainnet [5] |
-| E9 | Taps the pill on a wallet holding fewer sats than the conversion minimum (800, read live from the provider) | "Balance too low to convert: it will remain as change", no fee quoted; Cancel leaves it in bitcoin, the balance unchanged | mainnet [6] | mainnet [6] |
+| E9 | Taps the pill on a wallet holding fewer sats than the conversion minimum (about $0.82, some 1 870 sats on 2026-12-16) | "Balance too low to convert: it will remain as change", no fee quoted; Cancel leaves it in bitcoin, the balance unchanged | mainnet [6] | mainnet [6] |
 | E10 | Switches to USD while the conversion provider can't be reached | "Switched to USD, but your balance hasn't converted yet. Glow will retry automatically." with OK; then back to bitcoin, nothing converted | mainnet, paid [7] [8] | — [9] |
 | E11 | The same, then taps "Not converted" under the balance | "Balance to Convert": the amount, the next attempt, and "This amount hasn't converted to USD yet. Glow will retry automatically."; then back to bitcoin | mainnet, paid [7] [8] | — [9] |
 
@@ -459,11 +461,11 @@ The pill beside the balance converts the wallet between bitcoin and a USD-pegged
 
 1. Regtest has no USD token, so this flow runs on mainnet only.
 2. On regtest, after Enable, E1 would say "Couldn't estimate fee".
-3. The conversion fee is capped at $0.50.
+3. The conversion fee is capped: E3 at 400 sats, E6 at $0.50.
 4. B pays A 5 sats, within the pair.
 5. On the phone, E8 runs while phone wallet A is empty.
-6. Runs on a wallet holding 1–799 sats: wallet B on the laptop, phone wallet A on the phone. Skipped otherwise.
-7. Needs wallet A holding at least the conversion minimum.
+6. Runs on a wallet holding 1–500 sats: wallet B on the laptop, phone wallet A on the phone. Skipped otherwise.
+7. Needs wallet A holding at least the conversion minimum. Skipped when Glow says the balance is too low.
 8. Spends nothing: the provider is blocked in the browser, so the conversion fails at its price, before anything is sent.
 9. Needs the provider blocked in the browser, which the phone cannot do.
 
@@ -481,12 +483,12 @@ This group covers dollars arriving from another chain (F1 to F14) and leaving to
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| F1 | Opens the USD tab, types 25, clears it | The amount field shows; Continue is off, on at 25, off again when cleared | mainnet + regtest | mainnet + regtest |
-| F2 | Taps the dollar presets | They fill the amount | mainnet + regtest | mainnet + regtest |
+| F1 | Opens the USD tab, types 25, clears it | The amount field shows; Continue is off, on at 25, off again when cleared | regtest | mainnet + regtest |
+| F2 | Taps the dollar presets | They fill the amount | regtest | mainnet + regtest |
 | F3 | Continues to the coin step, goes back, then to bitcoin | Bitcoin still works: its address shows | mainnet | mainnet |
-| F4 | Types 0, then (separately) letters | 0: Continue stays off. Letters: not taken, the field stays empty, Continue off. Two tests | mainnet + regtest | mainnet + regtest |
-| F5 | Types a minus | Dropped as it is typed (#472) | mainnet + regtest | mainnet + regtest |
-| F6 | Types `5,50` | Taken as 5.50 (#472) | mainnet + regtest | mainnet + regtest |
+| F4 | Types 0, then (separately) letters | 0: Continue stays off. Letters: not taken, the field stays empty, Continue off. Two tests | regtest | mainnet + regtest |
+| F5 | Types a minus | Dropped as it is typed (#472) | regtest | mainnet + regtest |
+| F6 | Types `5,50` | Taken as 5.50 (#472) | regtest | mainnet + regtest |
 | F7 | Types 1.237, then 10.55 | Cents stop at two: 1.23 (the third decimal is never taken), 10.55 | mainnet | mainnet |
 | F8 | Opens the coin step | USDC and USDT are both offered, and neither is chosen for the user | mainnet | mainnet |
 | F9 | Opens the network step for each coin | Each lists its networks and names which coin they are for; Ethereum is among them | mainnet | mainnet |
@@ -495,17 +497,17 @@ This group covers dollars arriving from another chain (F1 to F14) and leaving to
 | F12 | Asks to receive USDC | Only networks the wallet can land are listed (#449, #452). Weak today: it asserts only that no row says it is unsupported | mainnet | mainnet |
 | F13 | Reaches the deposit address | It has a back arrow, and back returns to the networks (#448) | mainnet | mainnet |
 | F14 | Asks to receive $0.10, then (separately) $1,000,000, on USDC/Ethereum | "Amount too small for this route." / "Amount too large for this route."; no deposit address. Two tests | mainnet | mainnet |
-| F15 | Reads the destination field | It says it takes dollar addresses | mainnet + regtest, paid | mainnet + regtest, paid |
-| F16 | Pastes an Ethereum address | It reaches the dollar amount screen | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| F17 | Pastes a Solana address | It reaches the dollar amount screen | mainnet + regtest, paid [2] | mainnet + regtest, paid |
-| F18 | Taps each dollar preset offered (they follow the balance) | It fills the amount | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| F19 | Looks for Send All | Offered for dollars too | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| F20 | Sends $5 to an Ethereum address ($3 if A holds too little; the route minimum was under $1) and continues | The quote: what arrives, the chain, the provider, the address and the fee, Send ready; never tapped | mainnet, paid [3] [1] | mainnet, paid |
-| F21 | Closes that quoted send | No money moved | mainnet, paid [3] [1] | mainnet, paid |
-| F22 | Enters zero dollars, then letters | Neither can go on | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| F23 | Types a minus sign | Dropped, rather than sending backwards | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| F24 | Types $1,000,000 to send | "Amount exceeds available balance", Continue off | mainnet + regtest, paid [3] [1] | mainnet + regtest, paid |
-| F25 | Backs out of a dollar send | Nothing is started | mainnet + regtest, paid [1] | mainnet + regtest, paid |
+| F15 | Reads the destination field | It says it takes dollar addresses | regtest, paid | mainnet + regtest, paid |
+| F16 | Pastes an Ethereum address | It reaches the dollar amount screen | regtest, paid [1] | mainnet + regtest, paid |
+| F17 | Pastes a Solana address | It reaches the dollar amount screen | regtest, paid [2] | mainnet + regtest, paid |
+| F18 | Taps each dollar preset offered (they follow the balance) | It fills the amount | regtest, paid [1] | mainnet + regtest, paid |
+| F19 | Looks for Send All | Offered for dollars too | regtest, paid [1] | mainnet + regtest, paid |
+| F20 | Sends $5 to an Ethereum address ($3 if A holds too little; the route minimum was under $1) and continues | The quote: what arrives, the chain, the provider, the address and the fee, Send ready; never tapped | mainnet, paid [3] [9] [1] | mainnet, paid |
+| F21 | Closes that quoted send | No money moved | mainnet, paid [3] [9] [1] | mainnet, paid |
+| F22 | Enters zero dollars, then letters | Neither can go on | regtest, paid [1] | mainnet + regtest, paid |
+| F23 | Types a minus sign | Dropped, rather than sending backwards | regtest, paid [1] | mainnet + regtest, paid |
+| F24 | Types $1,000,000 to send | "Amount exceeds available balance", Continue off | regtest, paid [3] [1] | mainnet + regtest, paid |
+| F25 | Backs out of a dollar send | Nothing is started | regtest, paid [1] | mainnet + regtest, paid |
 | F26 | Sends dollars and the quote fails | Try Again spans the width, Change Amount sits under it (#447). Nothing is sent | mainnet, paid [3] [1] | mainnet, paid |
 | F27 | Is paid dollars from another chain, then opens the payment | It lands as sats (or dollars in USD mode); the payment reads "USD Transfer" with the sent amount and coin, the network and a transaction ID | manual [4] | — [5] |
 | F28 | Sends $0.10 to an Ethereum address | "This amount is too small for the available routes. Try sending a larger amount."; no quote. The route minimum moves with the fee on Ethereum ($0.50 refused, $1 quoted) | mainnet, paid [3] [1] | mainnet, paid |
@@ -522,8 +524,9 @@ This group covers dollars arriving from another chain (F1 to F14) and leaving to
 4. The tester sends from their own wallet. See "Still by hand, and why" below.
 5. Manual, on the laptop.
 6. This flow is about cross-chain being switched off, as it is everywhere but mainnet.
-7. Runs once, only on the tester's yes for the run (`GLOW_CROSS_CHAIN_OK=1`). It sends to their own Ethereum address, at most $2 plus a fee under $3.
+7. Runs once, only on the tester's yes for the run (`GLOW_CROSS_CHAIN_OK=1`). It sends to their own Ethereum address, at most $2 plus a fee under $0.50, set aside at the day's bitcoin price; a higher fee skips it.
 8. Also needs the tester's own yes for Send All (`GLOW_CROSS_CHAIN_SEND_ALL_OK=1`). It empties wallet A.
+9. Needs wallet A holding at least $3.50, about 8 000 sats at the day's price. Skipped below it.
 
 F27 stays manual: it needs a real USDT or USDC payment to have landed.
 
@@ -543,24 +546,24 @@ This group covers what the wallet shows: the balance, in the chosen currencies, 
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| G1 | Reloads wallet A, which has history | The syncing label gives way to the balance label, and the payment list fills in | mainnet + regtest, paid [1] | mainnet + regtest, paid [2] |
-| G2 | A wallet with history | Newest first, each showing its amount | mainnet + regtest, paid | mainnet + regtest, paid |
-| G3 | Opens a payment | Sees what happened | mainnet + regtest, paid | mainnet + regtest, paid |
-| G4 | Scrolls a long list | The balance stays reachable | mainnet + regtest, paid | mainnet + regtest, paid |
-| G5 | A large balance | Grouped and readable, no commas | mainnet + regtest, paid | mainnet + regtest, paid |
-| G6 | Taps the amount under the balance | Cycles through the chosen currencies and back round | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| G7 | Reorders them | The first chosen is the one shown first | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| G8 | Pulls down on the payments list | It refreshes | mainnet + regtest | mainnet + regtest |
-| G9 | Pulls down while the network is cut off | The spinner still lets go | mainnet + regtest | mainnet + regtest |
-| G10 | Opens a Lightning payment they sent, whose description has emojis ("Lunch with Ana 🍝☕") | The description exactly, emojis included; amount, fee, date, invoice, preimage | mainnet + regtest, paid [3] | mainnet + regtest, paid |
-| G11 | Opens a Lightning payment received, whose description has emojis ("Refund from Ana 💸✅") | The description they were given, exactly, emojis included | mainnet + regtest, paid [3] | mainnet + regtest, paid |
-| G12 | Opens any payment | Amount, date and a title, always — and no network row on a payment that is not cross-chain | mainnet + regtest, paid | mainnet + regtest, paid |
-| G13 | Has many payments | Every row says how much | mainnet + regtest, paid | mainnet + regtest, paid |
+| G1 | Reloads wallet A, which has history | The syncing label gives way to the balance label, and the payment list fills in | regtest, paid [1] | mainnet + regtest, paid [2] |
+| G2 | A wallet with history | Newest first, each showing its amount | regtest, paid | mainnet + regtest, paid |
+| G3 | Opens a payment | Sees what happened | regtest, paid | mainnet + regtest, paid |
+| G4 | Scrolls a long list | The balance stays reachable | regtest, paid | mainnet + regtest, paid |
+| G5 | A large balance | Grouped and readable, no commas | regtest, paid | mainnet + regtest, paid |
+| G6 | Taps the amount under the balance | Cycles through the chosen currencies and back round | regtest, paid [1] | mainnet + regtest, paid |
+| G7 | Reorders them | The first chosen is the one shown first | regtest, paid [1] | mainnet + regtest, paid |
+| G8 | Pulls down on the payments list | It refreshes | regtest | mainnet + regtest |
+| G9 | Pulls down while the network is cut off | The spinner still lets go | regtest | mainnet + regtest |
+| G10 | Opens a Lightning payment they sent, whose description has emojis ("Lunch with Ana 🍝☕") | The description exactly, emojis included; amount, fee, date, invoice, preimage | regtest, paid [3] | mainnet + regtest, paid |
+| G11 | Opens a Lightning payment received, whose description has emojis ("Refund from Ana 💸✅") | The description they were given, exactly, emojis included | regtest, paid [3] | mainnet + regtest, paid |
+| G12 | Opens any payment | Amount, date and a title, always — and no network row on a payment that is not cross-chain | regtest, paid | mainnet + regtest, paid |
+| G13 | Has many payments | Every row says how much | regtest, paid | mainnet + regtest, paid |
 | G14 | Presses Back on a payment's details | The details close; the list is where it was | — | mainnet + regtest |
-| G15 | Sets Glow to Arabic in Settings, then looks at the payments list | The page lays out right to left, and each amount still reads left to right: the sign, ₿, then the digits. Ends back on English | mainnet + regtest, paid [1] | — [4] |
-| G16 | Shows the wallet in yen alone | The amount under the balance is whole yen: the sign and the digits, thousands grouped with a space (glow-web #624), no point and no decimals. Ends back on dollars | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| G17 | Sets Glow to German in Settings, opens Glow again, looks at the amount under the balance | The dollar sign comes after the amount, with a space, as German writes it: "0.90 $" (the digits keep their point). Ends back on English | mainnet + regtest, paid [1] | mainnet + regtest, paid |
-| G18 | Sets Glow to Arabic in Settings, opens Glow again, looks at the amount under the balance | The dollar sign comes first, on the left of the amount, as Arabic readers expect: "$0.90" (the digits keep their point). Ends back on English | mainnet + regtest, paid [1] | — [4] |
+| G15 | Sets Glow to Arabic in Settings, then looks at the payments list | The page lays out right to left, and each amount still reads left to right: the sign, ₿, then the digits. Ends back on English | regtest, paid [1] | — [4] |
+| G16 | Shows the wallet in yen alone | The amount under the balance is whole yen: the sign and the digits, thousands grouped with a space (glow-web #624), no point and no decimals. Ends back on dollars | regtest, paid [1] | mainnet + regtest, paid |
+| G17 | Sets Glow to German in Settings, opens Glow again, looks at the amount under the balance | The dollar sign comes after the amount, with a space, as German writes it: "0.90 $" (the digits keep their point). Ends back on English | regtest, paid [1] | mainnet + regtest, paid |
+| G18 | Sets Glow to Arabic in Settings, opens Glow again, looks at the amount under the balance | The dollar sign comes first, on the left of the amount, as Arabic readers expect: "$0.90" (the digits keep their point). Ends back on English | regtest, paid [1] | — [4] |
 
 **Notes**
 
@@ -585,59 +588,59 @@ This group covers Settings, Buy, and what the app says when something goes wrong
 
 | ID | User does | Must be true | Runs on | Phone |
 |---|---|---|---|---|
-| H1 | Opens Settings | Backup, Display (Fiat Currencies marked with the sign of the currency in use, $; Buy Bitcoin with ₿; Language among its rows, naming the one in use), Automatic Claims, Diagnostics, Account | mainnet + regtest | mainnet + regtest |
-| H2 | Reorders currencies | The new order sticks | mainnet + regtest | mainnet + regtest |
-| H3 | Deselects every currency | The balance still works | mainnet + regtest | mainnet + regtest |
-| H4 | Changes the claim fee limit | Kept after saving | mainnet + regtest | mainnet + regtest |
-| H5 | Switches fee limit type | Each offers its own input | mainnet + regtest | mainnet + regtest |
-| H6 | Downloads logs | Gets a file | mainnet + regtest | mainnet + regtest [1] |
-| H7 | Looks for the version | Finds it | mainnet + regtest | mainnet + regtest |
-| H8 | Opens the deletion guide | It opens | mainnet + regtest | mainnet + regtest |
+| H1 | Opens Settings | Backup, Display (Fiat Currencies marked with the sign of the currency in use, $; Buy Bitcoin with ₿; Language among its rows, naming the one in use), Automatic Claims, Diagnostics, Account | regtest | mainnet + regtest |
+| H2 | Reorders currencies | The new order sticks | regtest | mainnet + regtest |
+| H3 | Deselects every currency | The balance still works | regtest | mainnet + regtest |
+| H4 | Changes the claim fee limit | Kept after saving | regtest | mainnet + regtest |
+| H5 | Switches fee limit type | Each offers its own input | regtest | mainnet + regtest |
+| H6 | Downloads logs | Gets a file | regtest | mainnet + regtest [1] |
+| H7 | Looks for the version | Finds it | regtest | mainnet + regtest |
+| H8 | Opens the deletion guide | It opens | regtest | mainnet + regtest |
 | H9 | Opens Settings → Buy Bitcoin | MoonPay and Cash App are listed, both switched on; Cash App is marked "Mainnet only" off mainnet | mainnet + regtest | mainnet + regtest |
-| H10 | Chooses several currencies | All of them stay chosen | mainnet + regtest | mainnet + regtest |
-| H11 | Is a normal user | Never sees the developer rows, and the version does not say "dev"; Unilateral Exit is offered all the same | mainnet + regtest | mainnet + regtest |
-| H12 | Cancels the share sheet when exporting logs | That is the end of it: no second sheet, no download (#455) | mainnet + regtest | mainnet + regtest |
-| H13 | Puts a negative and letters into the fee limit | Neither is kept: Save stays dead while the value is not a limit | mainnet + regtest | mainnet + regtest |
+| H10 | Chooses several currencies | All of them stay chosen | regtest | mainnet + regtest |
+| H11 | Is a normal user | Never sees the developer rows, and the version does not say "dev"; Unilateral Exit is offered all the same | regtest | mainnet + regtest |
+| H12 | Cancels the share sheet when exporting logs | That is the end of it: no second sheet, no download (#455) | regtest | mainnet + regtest |
+| H13 | Puts a negative and letters into the fee limit | Neither is kept: Save stays dead while the value is not a limit | regtest | mainnet + regtest |
 | H14 | Taps Buy | A choice of MoonPay and Cash App | mainnet | mainnet |
 | H15 | Picks MoonPay, taps $50, Continue | Lands on moonpay.com, and nowhere else | mainnet | mainnet |
 | H16 | Backs out | Nothing started | mainnet | mainnet |
-| H17 | Loses connection | Told they are offline, balance does not change on its own | mainnet + regtest | mainnet + regtest |
-| H18 | Reconnects | The warning clears without a refresh | mainnet + regtest | mainnet + regtest |
-| H19 | Opens Glow with the browser's storage blocked | Glow's crash screen shows "Could not open Glow", not hidden under the loading screen, and its Error row opens to the error with a Copy button | mainnet + regtest | — [2] |
-| H20 | Copies something | A toast appears and goes away on its own | mainnet + regtest | mainnet + regtest |
+| H17 | Loses connection | Told they are offline, balance does not change on its own | regtest | mainnet + regtest |
+| H18 | Reconnects | The warning clears without a refresh | regtest | mainnet + regtest |
+| H19 | Opens Glow with the browser's storage blocked | Glow's crash screen shows "Could not open Glow", not hidden under the loading screen, and its Error row opens to the error with a Copy button | regtest | — [2] |
+| H20 | Copies something | A toast appears and goes away on its own | regtest | mainnet + regtest |
 | H21 | Opens Receive, Send and Settings | The browser blocks nothing under Glow's security rules | mainnet + regtest | — [3] |
 | H22 | Puts zero, then letters, into the Cash App amount | Continue stays off; the field says it counts in sats | mainnet | mainnet |
 | H23 | Enters a Cash App amount and taps Continue | A Cash App link and QR appear, its invoice a Flashnet order's (a swap), not the wallet's own; the balance does not move | mainnet | — [4] |
 | H24 | Picks MoonPay | Asked for an amount in dollars ("Enter amount in USD"), with $50, $100 and $200, and "Arrives as bitcoin within minutes. MoonPay shows its fees at checkout." | mainnet | mainnet |
 | H25 | Enters $10 for MoonPay and taps Continue | "Amount must be at least $20"; MoonPay does not open | mainnet | mainnet |
 | H26 | In USD mode, picks MoonPay | "Arrives in your USD balance within minutes. MoonPay shows its fees at checkout." | mainnet [5] | mainnet |
-| DEV-H27 | Taps the version twice | A countdown says how many taps remain. Won't fix (#556): half of it under the Save Changes bar | mainnet + regtest [6] | mainnet + regtest |
-| DEV-H28 | Taps it five times | Developer mode is on, the rows appear | mainnet + regtest [6] | mainnet + regtest |
-| DEV-H29 | Reloads afterwards | Still on: a deliberate choice is remembered | mainnet + regtest [6] | mainnet + regtest [7] |
-| DEV-H30 | Taps five more times | Off again, the rows go. Won't fix (#555): after a network switch it comes back on when Settings reopens | mainnet + regtest [6] | mainnet + regtest |
-| DEV-H31 | Taps slowly, with a pause | The count resets, nothing is switched on by accident | mainnet + regtest [6] | mainnet + regtest |
-| DEV-H32 | Visits with `?dev=true`, then without | Works on the visit, deliberately forgotten after: a shared link must not leave these on for good | mainnet + regtest [6] | — [8] |
-| DEV-H33 | Changes the sync interval | Kept after saving | mainnet + regtest [6] | mainnet + regtest |
+| DEV-H27 | Taps the version twice | A countdown says how many taps remain. Won't fix (#556): half of it under the Save Changes bar | regtest [6] | mainnet + regtest |
+| DEV-H28 | Taps it five times | Developer mode is on, the rows appear | regtest [6] | mainnet + regtest |
+| DEV-H29 | Reloads afterwards | Still on: a deliberate choice is remembered | regtest [6] | mainnet + regtest [7] |
+| DEV-H30 | Taps five more times | Off again, the rows go. Won't fix (#555): after a network switch it comes back on when Settings reopens | regtest [6] | mainnet + regtest |
+| DEV-H31 | Taps slowly, with a pause | The count resets, nothing is switched on by accident | regtest [6] | mainnet + regtest |
+| DEV-H32 | Visits with `?dev=true`, then without | Works on the visit, deliberately forgotten after: a shared link must not leave these on for good | regtest [6] | — [8] |
+| DEV-H33 | Changes the sync interval | Kept after saving | regtest [6] | mainnet + regtest |
 | DEV-H34 | Sets a custom LNURL domain | Kept after saving, then cleared so the wallet's Lightning address works again | regtest [6] | regtest |
-| DEV-H35 | Exports the database | Gets a file | mainnet + regtest [6] | mainnet + regtest [1] |
+| DEV-H35 | Exports the database | Gets a file | regtest [6] | mainnet + regtest [1] |
 | DEV-H36 | Looks at the network switch | It agrees with the network in use. Being told the wrong one is how someone sends real money by mistake. | mainnet + regtest [6] | mainnet + regtest |
-| DEV-H37 | Flips Prefer Spark | It holds what it is set to | mainnet + regtest [6] | mainnet + regtest |
-| DEV-H38 | Opens the fee-limit types | "Network + leeway" is offered here and never to a normal user | mainnet + regtest [6] | mainnet + regtest |
+| DEV-H37 | Flips Prefer Spark | It holds what it is set to | regtest [6] | mainnet + regtest |
+| DEV-H38 | Opens the fee-limit types | "Network + leeway" is offered here and never to a normal user | regtest [6] | mainnet + regtest |
 | H39 | Presses Back on the home screen with nothing open, then reopens Glow | Glow goes to the background, not closed: it comes back on the wallet without loading again | — | mainnet + regtest |
-| H40 | Selects a label on Send's amount step, then the address beside it (a double click; on the phone a long press) | The label can't be selected; the address can, whole | mainnet + regtest | mainnet + regtest |
+| H40 | Selects a label on Send's amount step, then the address beside it (a double click; on the phone a long press) | The label can't be selected; the address can, whole | regtest | mainnet + regtest |
 | H41 | Taps the scan button and closes the scanner | Its corners go back as they were, not left lit | — | mainnet + regtest |
-| H42 | Opens Settings → Language (under Display), picks Deutsch, goes back; then English | A page of Glow's languages, English chosen, none marked "(unreviewed)"; Deutsch turns Glow German at once (the page reads "Sprache", Settings "Einstellungen"), English turns it back | mainnet + regtest | mainnet + regtest |
-| H43 | Holds the Settings title for two seconds, in English; separately, in German, and taps the chip that comes up | English: nothing comes up. German: "Translation Feedback" (in German) opens on the text held: shown as the current translation, and below it already in the suggested translation field, its Send off until that wording is changed; closed, nothing is sent. Two tests | mainnet + regtest [9] | mainnet + regtest [10] |
-| H44 | In German, types a better wording for the Settings title and taps Send | The feedback goes out once, with the language, the text held, its key and the wording typed; the sheet closes | mainnet + regtest [11] | — [12] |
-| H45 | The same, with the feedback service unreachable | The sheet stays open, the wording kept, Send ready to try again | mainnet + regtest [13] | — [14] |
-| H46 | In German, leaves the wording as it is, types why it should change under "Explanation" (in German) and taps Send | The feedback goes out once, with the wording unchanged and the explanation; the sheet closes | mainnet + regtest [11] | — [12] |
-| H47 | Chooses euros alone, then opens Settings | The Fiat Currencies row is marked €, not $. Ends back on dollars | mainnet + regtest | mainnet + regtest |
-| H48 | Sets Glow to German in Settings, then opens the currencies page ("Fiat-Währungen") | The currencies are named in German: the dollar is "US-Dollar", not "US Dollar". Ends back on English | mainnet + regtest | mainnet + regtest |
+| H42 | Opens Settings → Language (under Display), picks Deutsch, goes back; then English | A page of Glow's languages, English chosen, none marked "(unreviewed)"; Deutsch turns Glow German at once (the page reads "Sprache", Settings "Einstellungen"), English turns it back | regtest | mainnet + regtest |
+| H43 | Holds the Settings title for two seconds, in English; separately, in German, and taps the chip that comes up | English: nothing comes up. German: "Translation Feedback" (in German) opens on the text held: shown as the current translation, and below it already in the suggested translation field, its Send off until that wording is changed; closed, nothing is sent. Two tests | regtest [9] | mainnet + regtest [10] |
+| H44 | In German, types a better wording for the Settings title and taps Send | The feedback goes out once, with the language, the text held, its key and the wording typed; the sheet closes | regtest [11] | — [12] |
+| H45 | The same, with the feedback service unreachable | The sheet stays open, the wording kept, Send ready to try again | regtest [13] | — [14] |
+| H46 | In German, leaves the wording as it is, types why it should change under "Explanation" (in German) and taps Send | The feedback goes out once, with the wording unchanged and the explanation; the sheet closes | regtest [11] | — [12] |
+| H47 | Chooses euros alone, then opens Settings | The Fiat Currencies row is marked €, not $. Ends back on dollars | regtest | mainnet + regtest |
+| H48 | Sets Glow to German in Settings, then opens the currencies page ("Fiat-Währungen") | The currencies are named in German: the dollar is "US-Dollar", not "US Dollar". Ends back on English | regtest | mainnet + regtest |
 | H49 | Chooses Saudi riyals alone, then opens Settings; separately, UAE dirhams alone | The Fiat Currencies row is marked with the currency's official sign, drawn in Glow's own font for it, not with the currency code. Ends back on dollars. Two tests | mainnet + regtest [15] | mainnet + regtest [15][16] |
-| H50 | On the currencies page, drags the first chosen currency by its handle onto the last (in Chrome a touch, in Safari the mouse) | It lands last, and stays there after leaving the page and coming back. Ends back on dollars | mainnet + regtest | mainnet + regtest [17] |
-| H51 | Sets Glow to Arabic in Settings, then opens the side menu | The menu sits on the right of the screen, not the left. Ends back on English | mainnet + regtest | mainnet + regtest |
-| H52 | Taps Support at the foot of the side menu, in English; separately, with Glow set to German in Settings | English: Glow's support page, "Glow Support". German: the support page in German, "Glow-Support", its steps naming Settings as Glow does on screen, "Einstellungen". Ends back on English. Two tests | mainnet + regtest | mainnet + regtest |
-| DEV-H53 | Flips Prefer Spark and saves, leaving Sync interval and Custom domain untouched | Reopened, Sync interval and Custom domain are still empty, Glow's defaults shown in them only as hints (on mainnet the domain hint is breez.cash): only what was changed is kept | mainnet + regtest (developer mode) | mainnet + regtest |
+| H50 | On the currencies page, drags the first chosen currency by its handle onto the last (in Chrome a touch, in Safari the mouse) | It lands last, and stays there after leaving the page and coming back. Ends back on dollars | regtest | mainnet + regtest [17] |
+| H51 | Sets Glow to Arabic in Settings, then opens the side menu | The menu sits on the right of the screen, not the left. Ends back on English | regtest | mainnet + regtest |
+| H52 | Taps Support at the foot of the side menu, in English; separately, with Glow set to German in Settings | English: Glow's support page, "Glow Support". German: the support page in German, "Glow-Support", its steps naming Settings as Glow does on screen, "Einstellungen". Ends back on English. Two tests | regtest | mainnet + regtest |
+| DEV-H53 | Flips Prefer Spark and saves, leaving Sync interval and Custom domain untouched | Reopened, Sync interval and Custom domain are still empty, Glow's defaults shown in them only as hints (on mainnet the domain hint is breez.cash): only what was changed is kept | regtest (developer mode) | mainnet + regtest |
 
 **Notes**
 
@@ -707,7 +710,7 @@ The exit is in Settings for every user, developer mode or not, and these tests o
 | I20 | Closes the sheet and comes back | The exit carries on: "Transactions in progress" in the list, the same exit on the progress screen (#434) | regtest, needs yes [12] | regtest, needs yes [13] |
 | I21 | Opens Advanced on the running exit, taps Save exit data | A backup file downloads, holding the copy the exit was built from | regtest, needs yes [12] | regtest, needs yes [13] |
 | I22 | On a running exit, taps Rebuild at a higher fee | Slow is offered above the rate the exit runs at | regtest [14] | regtest, needs yes [15] |
-| I23 | Takes Slow, Get Quote, Continue; when "The exit needs more", tops up from the faucet and taps Continue Exit | The progress screen again, the exit running at a higher rate than it started at | regtest [14] | regtest, needs yes [15] |
+| I23 | Takes Slow, Get Quote, Continue; when "The exit needs more", tops up from the faucet (again if the amount asked goes up) and taps nothing | Once the top-up confirms, the exit carries on by itself: the progress screen again, with no tap on Continue Exit, running at a higher rate than it started at | regtest [14] | regtest, needs yes [15] |
 | I24 | Waits it out | The exit listed as finished, its details adding up to what it received: Balance Exited, Exit Fee Paid, Network Fees and any Unspent Exit Fee, down to Received; the date, the recipient, the exit fee address and every transaction that paid it; those transactions confirmed on-chain; the money back in the wallet as a deposit | regtest, needs yes [16] | regtest, needs yes [17] |
 | I25 | Opens a wallet with nothing outside its balance (the empty wallet), developer mode off | No Recoverable Funds row and no Recovery group: the list says "No payments yet" | regtest [1] | — [18] |
 | I26 | Has a leaf the watchtower moves on-chain while their exit runs | It comes back inside the exit, co-signed, never as Recoverable Funds; with the operators down, nothing is dropped and the row keeps its amount until they return. Two tests | local | — [19] |

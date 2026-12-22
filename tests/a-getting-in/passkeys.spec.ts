@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures/glow';
 import { addPasskeyDevice, PASSKEY_CHROME_ONLY } from '../../src/utils/passkey';
+import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
  * Group A: a passkey prompt the user cancels. Creating a wallet with a passkey
@@ -13,7 +14,7 @@ import { addPasskeyDevice, PASSKEY_CHROME_ONLY } from '../../src/utils/passkey';
 test.describe('A. Getting in and staying signed in: with a passkey', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', PASSKEY_CHROME_ONLY);
 
-  test('A28 a cancelled passkey prompt leaves a way forward', async ({ glow, browserName }) => {
+  test('A28 a cancelled passkey prompt leaves a way forward', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow, browserName }) => {
     test.slow();
     test.skip(browserName !== 'chromium', PASSKEY_CHROME_ONLY);
 

@@ -21,7 +21,7 @@ test.describe('F. Cross-chain USDC/USDT: being paid in dollars', () => {
     await glow.openReceive();
   });
 
-  test('F1 the USD tab asks how much, and Continue waits for an amount @smoke', async ({ emptyWallet: glow, view }) => {
+  test('F1 the USD tab asks how much, and Continue waits for an amount @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.receive.usdTab.click();
 
     await expect(glow.receive.usdAmountInput).toBeVisible();
@@ -34,7 +34,7 @@ test.describe('F. Cross-chain USDC/USDT: being paid in dollars', () => {
     await expect(glow.receive.usdContinue).toBeDisabled();
   });
 
-  test('F2 the dollar presets fill the amount', async ({ emptyWallet: glow }) => {
+  test('F2 the dollar presets fill the amount', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.receive.usdTab.click();
     await expect(glow.receive.usdAmountInput).toBeVisible();
 
@@ -59,7 +59,7 @@ test.describe('F. Cross-chain USDC/USDT: being paid in dollars', () => {
     await expect(glow.receive.bitcoinAddress).toBeVisible({ timeout: 60_000 });
   });
 
-  test('F5 a minus typed into the USD amount is dropped', async ({ emptyWallet: glow }) => {
+  test('F5 a minus typed into the USD amount is dropped', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     // #472 cleans the amount as it is typed: "-10" stands as "10", so the
     // minus can never reach a request.
     await glow.receive.usdTab.click();
@@ -67,7 +67,7 @@ test.describe('F. Cross-chain USDC/USDT: being paid in dollars', () => {
     await expect(glow.receive.usdAmountInput).toHaveValue('10');
   });
 
-  test('F6 a comma is taken as the decimal point', async ({ emptyWallet: glow }) => {
+  test('F6 a comma is taken as the decimal point', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     // #472: "5,50" is how most of Europe types five and a half.
     await glow.receive.usdTab.click();
     await glow.receive.usdAmountInput.fill('5,50');
@@ -78,7 +78,7 @@ test.describe('F. Cross-chain USDC/USDT: being paid in dollars', () => {
     ['zero', '0', '0'],
     ['letters', 'abc', ''],
   ] as const) {
-    test(`F4 a USD amount of ${label} cannot continue`, async ({ emptyWallet: glow }) => {
+    test(`F4 a USD amount of ${label} cannot continue`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
       await glow.receive.usdTab.click();
       await glow.receive.usdAmountInput.pressSequentially(typed, { delay: 100 });
 

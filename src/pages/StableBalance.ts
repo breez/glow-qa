@@ -25,6 +25,8 @@ export class StableBalance {
   readonly tooLow: Locator;
   /** The explanation's title, shown until a browser has tapped Enable once. */
   readonly explanation: Locator;
+  /** Glow's question when the wallet holds dollars this browser is not in USD mode for. */
+  readonly restorePrompt: Locator;
 
   constructor(private readonly page: Page) {
     this.toggle = page.getByRole('button', { name: /^Switch balance to/ });
@@ -43,6 +45,15 @@ export class StableBalance {
     this.feeLine = page.getByText(/^Conversion fee:/);
     this.tooLow = page.getByText('Balance too low to convert: it will remain as change');
     this.explanation = page.getByText('Stable Balance', { exact: true });
+    this.restorePrompt = page.getByText('USD Balance Detected', { exact: true });
+  }
+
+  /** Forget this browser's answer to "USD Balance Detected", so Glow asks again on the next load. */
+  async forgetRestoreAnswer(): Promise<void> {
+    await this.page.evaluate(() => {
+      localStorage.removeItem('stable_balance_restore_acknowledged');
+      localStorage.removeItem('stable_balance_restore_prompted');
+    });
   }
 
   /** Remember the explanation as seen, so the pill goes straight to converting. */

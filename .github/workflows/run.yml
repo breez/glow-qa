@@ -1,0 +1,336 @@
+name: Run
+
+# One way to run the suite against any Breez SDK and Glow version, used by:
+# - spark-sdk, on each pull request and on main (workflow_call, regtest only);
+# - this repo, on demand (Actions > Run), from a "@glow-qa run" comment
+#   (mention.yml) and from Slack (repository_dispatch type glow-qa-run).
+#
+# Regtest runs on fresh wallets made from the faucet in each job. Mainnet runs
+# only in this repo, on the CI wallets in the `mainnet` environment, never on a
+# tester's wallets. Results are counts and test titles in the job summary;
+# screenshots and traces stay off: they show the run's wallets (2026-12-10).
+
+on:
+  workflow_call:
+    inputs:
+      sdk_repository:
+        type: string
+        default: breez/spark-sdk
+      sdk_ref:
+        description: 'Breez SDK commit, branch or tag to build. Empty: the SDK glow-web pins.'
+        type: string
+        default: main
+      glow_web_ref:
+        type: string
+        default: main
+      glow_qa_ref:
+        type: string
+        default: main
+      browsers:
+        description: 'chrome or both'
+        type: string
+        default: both
+      ids:
+        description: 'Catalog IDs to run, space-separated (default: all)'
+        type: string
+        default: ''
+      context:
+        description: 'Why this run, shown with the result'
+        type: string
+        default: ''
+    secrets:
+      FAUCET_URL:
+        required: false
+      FAUCET_USERNAME:
+        required: true
+      FAUCET_PASSWORD:
+        required: true
+      BREEZ_API_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      sdk_ref:
+        description: 'Breez SDK commit, branch or tag (refs/pull/N/head for a PR). Empty: the SDK glow-web pins.'
+        default: main
+      glow_web_ref:
+        default: main
+      network:
+        type: choice
+        options: [regtest, mainnet, both]
+        default: regtest
+      ids:
+        description: 'Catalog IDs, space-separated (default: all)'
+        default: ''
+      context:
+        description: 'Why this run, shown with the result'
+        default: ''
+      budget:
+        description: 'Mainnet: the most this run may lose to fees, in sats. A flow that could go over it is left out before anything is paid.'
+        default: ''
+      regtest_covered:
+        description: 'Mainnet: regtest runs elsewhere, so run only what regtest cannot test'
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [glow-qa-run]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glow-qa-run-${{ inputs.sdk_ref || github.event.client_payload.sdk_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      sdk_repository: ${{ steps.in.outputs.sdk_repository }}
+      sdk_ref: ${{ steps.in.outputs.sdk_ref }}
+      glow_web_ref: ${{ steps.in.outputs.glow_web_ref }}
+      glow_qa_ref: ${{ steps.in.outputs.glow_qa_ref }}
+      network: ${{ steps.in.outputs.network }}
+      regtest: ${{ steps.matrix.outputs.regtest }}
+      mainnet: ${{ steps.matrix.outputs.mainnet }}
+      grep: ${{ steps.in.outputs.grep }}
+      budget: ${{ steps.in.outputs.budget }}
+      third: ${{ steps.in.outputs.third }}
+    steps:
+      - name: Read the inputs
+        id: in
+        env:
+          # A dispatch carries its inputs in the payload; a call or a manual run in inputs.
+          SDK_REPOSITORY: ${{ inputs.sdk_repository || github.event.client_payload.sdk_repository || 'breez/spark-sdk' }}
+          SDK_REF: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sdk_ref || inputs.sdk_ref }}
+          GLOW_WEB_REF: ${{ inputs.glow_web_ref || github.event.client_payload.glow_web_ref || 'main' }}
+          # Called from spark-sdk, github.* is the caller's: take the suite from glow-qa main.
+          GLOW_QA_REF: ${{ github.repository == 'breez/glow-qa' && github.sha || inputs.glow_qa_ref || 'main' }}
+          # Called from another repo, never mainnet: the CI wallets live here.
+          NETWORK: ${{ github.repository != 'breez/glow-qa' && 'regtest' || inputs.network || github.event.client_payload.network || 'regtest' }}
+          IDS: ${{ inputs.ids || github.event.client_payload.ids }}
+          BUDGET: ${{ inputs.budget || github.event.client_payload.budget }}
+          REGTEST_COVERED: ${{ inputs.regtest_covered || github.event.client_payload.regtest_covered || false }}
+        run: |
+          [[ -z "$BUDGET" || "$BUDGET" =~ ^[0-9]+$ ]] || { echo "::error::budget must be whole sats"; exit 1; }
+          case "$NETWORK" in regtest|mainnet|both) ;; *) echo "::error::network must be regtest, mainnet or both"; exit 1;; esac
+          # IDs reach a regex, so only IDs get through.
+          grep=''
+          if [ -n "$IDS" ]; then
+            for id in $IDS; do
+              [[ "$id" =~ ^(DEV-)?[A-I][0-9]+$ ]] || { echo "::error::Not a catalog ID: $id"; exit 1; }
+            done
+            grep="(?:^|\\s)(?:$(echo $IDS | tr ' ' '|'))\\s"
+          fi
+          [[ "$SDK_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::Bad SDK repository"; exit 1; }
+          {
+            echo "sdk_repository=$SDK_REPOSITORY"
+            echo "sdk_ref=$SDK_REF"
+            echo "glow_web_ref=$GLOW_WEB_REF"
+            echo "glow_qa_ref=$GLOW_QA_REF"
+            echo "network=$NETWORK"
+            echo "grep=$grep"
+            echo "budget=$BUDGET"
+            # The third cycle: when regtest runs too, mainnet gets only what regtest can't test.
+            if [ "$NETWORK" = both ] || [ "$REGTEST_COVERED" = true ]; then echo "third=1"; else echo "third="; fi
+          } >> "$GITHUB_OUTPUT"
+      - name: Split the run into jobs
+        id: matrix
+        env:
+          NETWORK: ${{ steps.in.outputs.network }}
+          BROWSERS: ${{ inputs.browsers || github.event.client_payload.browsers || 'both' }}
+        run: |
+          # Regtest: the flows without money in 2 shards per browser, the pair
+          # flows in 4 shards, each shard on its own fresh pair.
+          if [ "$BROWSERS" = chrome ]; then
+            regtest='[
+              {"name":"Chrome 1/2","projects":"chrome-phone","shard":"1/2"},
+              {"name":"Chrome 2/2","projects":"chrome-phone","shard":"2/2"},
+              {"name":"Pair 1/2","projects":"pair-chrome","shard":"1/2"},
+              {"name":"Pair 2/2","projects":"pair-chrome","shard":"2/2"}]'
+            mainnet='[{"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"}]'
+          else
+            regtest='[
+              {"name":"Chrome 1/2","projects":"chrome-phone","shard":"1/2"},
+              {"name":"Chrome 2/2","projects":"chrome-phone","shard":"2/2"},
+              {"name":"Safari 1/2","projects":"safari-phone","shard":"1/2"},
+              {"name":"Safari 2/2","projects":"safari-phone","shard":"2/2"},
+              {"name":"Pair 1/4","projects":"pair-chrome pair-safari","shard":"1/4"},
+              {"name":"Pair 2/4","projects":"pair-chrome pair-safari","shard":"2/4"},
+              {"name":"Pair 3/4","projects":"pair-chrome pair-safari","shard":"3/4"},
+              {"name":"Pair 4/4","projects":"pair-chrome pair-safari","shard":"4/4"}]'
+            mainnet='[
+              {"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"},
+              {"name":"Safari","target":"ci-mainnet-safari","wallets":"2"}]'
+          fi
+          [ "$NETWORK" = mainnet ] && regtest='[]'
+          [ "$NETWORK" = regtest ] && mainnet='[]'
+          echo "regtest=$(jq -c . <<<"$regtest")" >> "$GITHUB_OUTPUT"
+          echo "mainnet=$(jq -c . <<<"$mainnet")" >> "$GITHUB_OUTPUT"
+      - name: Say what runs
+        env:
+          CONTEXT: ${{ inputs.context || github.event.client_payload.context }}
+          SDK: ${{ steps.in.outputs.sdk_repository }}@${{ steps.in.outputs.sdk_ref || 'the version glow-web pins' }}
+          WEB: ${{ steps.in.outputs.glow_web_ref }}
+          NETWORK: ${{ steps.in.outputs.network }}
+          BUDGET: ${{ steps.in.outputs.budget }}
+        run: |
+          {
+            echo "### Glow QA on $NETWORK"
+            echo "Breez SDK: \`$SDK\`, glow-web: \`$WEB\`"
+            if [ "$NETWORK" != regtest ] && [ -n "$BUDGET" ]; then echo "Mainnet fees capped at $BUDGET sats."; fi
+            if [ -n "$CONTEXT" ]; then printf '\n> %s\n' "$CONTEXT"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Glow built from glow-web with the SDK under test, served by the tests in
+  # place of glow-app.co (GLOW_BUILD_DIR, src/utils/localBuild.ts).
+  build:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the Breez SDK
+        if: needs.setup.outputs.sdk_ref != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ needs.setup.outputs.sdk_repository }}
+          ref: ${{ needs.setup.outputs.sdk_ref }}
+          # The SDK may be a pull request's code: leave it no token to read.
+          persist-credentials: false
+      - name: Set up Rust
+        if: needs.setup.outputs.sdk_ref != ''
+        uses: ./.github/actions/setup-build
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build the SDK for the web
+        if: needs.setup.outputs.sdk_ref != ''
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-pack --version 0.15.1 --locked
+          cargo xtask package wasm::bundle
+          cargo xtask package wasm::web
+          find packages/wasm -name .gitignore -delete
+          (cd packages/wasm && npm pack --pack-destination "$RUNNER_TEMP")
+      - uses: actions/checkout@v4
+        with:
+          repository: breez/glow-web
+          ref: ${{ needs.setup.outputs.glow_web_ref }}
+          path: _glow-web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build Glow
+        working-directory: _glow-web
+        env:
+          VITE_BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
+        run: |
+          npm ci
+          if ls "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz >/dev/null 2>&1; then
+            npm install --no-save "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz
+          fi
+          npx vite build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glow-build
+          path: _glow-web/dist
+          retention-days: 1
+
+  regtest:
+    needs: [setup, build]
+    if: needs.setup.outputs.regtest != '[]'
+    name: Regtest ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.setup.outputs.regtest) }}
+    env:
+      CI: 'true'
+      GLOW_SPEED: full
+      GLOW_BUILD_DIR: ${{ github.workspace }}/glow-build
+      FAUCET_URL: ${{ secrets.FAUCET_URL }}
+      FAUCET_USERNAME: ${{ secrets.FAUCET_USERNAME }}
+      FAUCET_PASSWORD: ${{ secrets.FAUCET_PASSWORD }}
+      BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
+      GREP: ${{ needs.setup.outputs.grep }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: breez/glow-qa
+          ref: ${{ needs.setup.outputs.glow_qa_ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: glow-build
+          path: glow-build
+      - uses: ./.github/actions/prepare
+      - name: Plan
+        run: node scripts/plan.mjs regtest
+      - name: Space out the faucet
+        # The faucet takes few callers at once: each pair job funds its own pair.
+        if: startsWith(matrix.name, 'Pair')
+        run: sleep $(( (${{ strategy.job-index }} % 4) * 20 ))
+      - name: Run
+        env:
+          GLOW_PLAN: artifacts/plan.json
+        run: |
+          status=0
+          for p in ${{ matrix.projects }}; do
+            args=(--project="$p" --shard="${{ matrix.shard }}" --pass-with-no-tests)
+            [ -n "$GREP" ] && args+=(--grep "$GREP")
+            GLOW_PROJECT="$p" npx playwright test "${args[@]}" || status=1
+          done
+          exit $status
+      - name: Summary
+        if: always()
+        run: node scripts/ci-summary.mjs "Regtest ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+
+  mainnet:
+    needs: [setup, build]
+    if: needs.setup.outputs.mainnet != '[]' && github.repository == 'breez/glow-qa'
+    name: Mainnet ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The CI wallets' phrases are secrets of this environment, which only this
+    # repo's main branch can use. Never a tester's wallets.
+    environment: mainnet
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.setup.outputs.mainnet) }}
+    env:
+      CI: 'true'
+      GLOW_SPEED: full
+      GLOW_BUILD_DIR: ${{ github.workspace }}/glow-build
+      BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
+      # What one run may set aside for fees and small payments, in sats. A run
+      # on both networks sets aside about 1 750 and spends about 250. The
+      # on-chain run stays off.
+      GLOW_BUDGET: ${{ needs.setup.outputs.budget || vars.GLOW_QA_MAINNET_BUDGET || '2000' }}
+      GLOW_ONCHAIN: 'off'
+      # When regtest runs too (here or in the caller), mainnet gets only what
+      # regtest can't test: the third cycle. Mainnet alone runs every flow
+      # that can run there.
+      GLOW_THIRD: ${{ needs.setup.outputs.third }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: glow-build
+          path: glow-build
+      - uses: ./.github/actions/prepare
+      - name: Open the CI wallets
+        env:
+          WALLETS: ${{ matrix.wallets == '1' && secrets.GLOW_QA_MAINNET_1 || secrets.GLOW_QA_MAINNET_2 }}
+        run: |
+          [ -n "$WALLETS" ] || { echo "::error::The CI wallet set ${{ matrix.wallets }} is not in the mainnet environment"; exit 1; }
+          umask 077
+          printf '%s' "$WALLETS" > .qa-mainnet.json
+          node -e "const w=require('./.qa-mainnet.json'); for (const k of ['mainnet:a','mainnet:b','mainnet:empty']) if (!w[k]?.phrase) { console.error('missing ' + k); process.exit(1); }"
+      - name: Run
+        run: node scripts/run.mjs ${{ matrix.target }}
+      - name: Summary
+        if: always()
+        run: node scripts/ci-summary.mjs "Mainnet ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Forget the wallets
+        if: always()
+        run: rm -f .qa-mainnet.json

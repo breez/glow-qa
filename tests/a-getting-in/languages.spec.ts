@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/glow';
+import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
  * Group A: the first screen, in the device's own language.
@@ -16,7 +17,7 @@ import { test, expect } from '../../src/fixtures/glow';
 test.describe('A. Getting in and staying signed in: a device in German', () => {
   test.use({ locale: 'de-DE' });
 
-  test('A51 a device in German opens Glow in German', async ({ glow, view }) => {
+  test('A51 a device in German opens Glow in German', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow, view }) => {
     await glow.open();
 
     await expect(glow.landing.createWallet).toHaveText('Loslegen');
@@ -29,7 +30,7 @@ test.describe('A. Getting in and staying signed in: a device in German', () => {
 test.describe('A. Getting in and staying signed in: a device in Arabic', () => {
   test.use({ locale: 'ar-SA' });
 
-  test('A51 a device in Arabic opens Glow in Arabic, right to left', async ({ glow }) => {
+  test('A51 a device in Arabic opens Glow in Arabic, right to left', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
     await glow.open();
 
     await expect(glow.landing.createWallet).toHaveText('البدء');
@@ -51,7 +52,7 @@ for (const [region, locale, script, name] of [
   test.describe(`A. Getting in and staying signed in: a device in Chinese (${region})`, () => {
     test.use({ locale });
 
-    test(`A51 a device in Chinese (${region}) opens Glow in ${name} Chinese`, async ({ glow }) => {
+    test(`A51 a device in Chinese (${region}) opens Glow in ${name} Chinese`, regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
       await glow.open();
 
       await expect(glow.page.locator('html')).toHaveAttribute('lang', script);
@@ -64,7 +65,7 @@ test.describe('A. Getting in and staying signed in: a device in a language Glow 
   // Icelandic: not among the languages Glow ships.
   test.use({ locale: 'is-IS' });
 
-  test('A51 a device in a language Glow lacks opens Glow in English', async ({ glow }) => {
+  test('A51 a device in a language Glow lacks opens Glow in English', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
     await glow.open();
 
     await expect(glow.landing.createWallet).toHaveText('Get Started');

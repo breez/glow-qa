@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures/glow';
-import { LIGHTNING_FEE_CAP, LIGHTNING_SATS, lightningCost } from '../../src/utils/places';
+import { LIGHTNING_FEE_CAP, LIGHTNING_SATS, lightningCost, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 import { expectNothingLost, expectNothingLostOnceFinal, reading, settle } from '../../src/utils/conservation';
 
@@ -83,7 +83,7 @@ test.describe('C. Sending bitcoin: interrupted', () => {
     expectNothingLost(before, await settle(glow, payee), amount, LIGHTNING_FEE_CAP);
   });
 
-  test('C62 walking away from Send sends nothing', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+  test('C62 walking away from Send sends nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
     const before = await reading(glow, payee);
 
     await payee.openReceive();
@@ -102,7 +102,7 @@ test.describe('C. Sending bitcoin: interrupted', () => {
     expect(after.sender, 'nothing was confirmed, so nothing may leave').toBe(before.sender);
   });
 
-  test('C63 closing the send sheet mid-flow and reopening starts clean', { tag: '@pair' }, async ({
+  test('C63 closing the send sheet mid-flow and reopening starts clean', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({
     fundedWallet: glow,
     fundedPeer: payee,
   }) => {

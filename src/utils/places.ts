@@ -33,6 +33,7 @@ export const NOT_ON_MAINNET = {
   crossChainOff: 'about cross-chain being switched off, as it is everywhere but mainnet',
   devMode: 'a developer option on a passkey wallet, which every mainnet run would make anew, kept to regtest',
   lnurlDomain: "a developer option that changes the wallet's Lightning address, kept to regtest",
+  catalogSplit: 'mainnet adds nothing here, so it runs on regtest only (catalog split, 2026-12-18)',
 } as const;
 
 export function regtestOnly(why: string, ...tags: string[]) {
@@ -65,6 +66,30 @@ export function costs(uses: number, spends: number) {
     { type: 'spends', description: String(spends) },
   ];
 }
+
+/**
+ * A cost in dollars that leaves the pair (a dollar send): the plan books it in
+ * sats at the day's bitcoin price, and books `fallbackSats` when it can't read
+ * the price.
+ */
+export function costsUsd(usd: number, fallbackSats: number) {
+  return [...costs(0, fallbackSats), { type: 'spends usd', description: String(usd) }];
+}
+
+/**
+ * A flow that pays nothing but needs wallet A to hold a dollar amount (a
+ * dollar quote): the plan checks it in sats at the day's bitcoin price, and
+ * checks `fallbackSats` when it can't read the price.
+ */
+export function holdsUsd(usd: number, fallbackSats: number) {
+  return [
+    { type: 'holds', description: String(fallbackSats) },
+    { type: 'holds usd', description: String(usd) },
+  ];
+}
+
+/** A @pair flow that runs once a run, in one browser, so the plan books it once. */
+export const ONCE = { type: 'once', description: 'once a run' };
 
 /** The cost of `payments` Lightning payments from A to B on mainnet, 5 sats each. */
 export function lightningCost(payments = 1) {

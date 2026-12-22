@@ -91,8 +91,10 @@ export async function topUp(glow: GlowApp, sats = TOP_UP_SATS, settled?: number)
   // What the wallet held once synced. A fresh read can catch the balance at
   // zero for a moment, and the wait below would then end before the top-up
   // had landed, leaving it to land in the middle of the next test (C39 and
-  // C45 once saw ₿99 802 more than they paid, 2026-10-22).
-  const before = settled ?? (await glow.wallet.balanceSats());
+  // C45 once saw ₿99 802 more than they paid, 2026-10-22). The higher of the
+  // two is kept: a settled reading that was still too low is raised by the
+  // balance that has come in since (2026-12-16, see settledBalance).
+  const before = Math.max(settled ?? 0, await glow.wallet.balanceSats());
   const deposits: Promise<string>[] = [];
   for (let left = sats; left > 0; left -= MAX_FUNDING_SATS) {
     const address = await glow.receiveAddress();
@@ -114,16 +116,30 @@ export async function topUp(glow: GlowApp, sats = TOP_UP_SATS, settled?: number)
  * zero again for a moment after its balance has landed (regtest, 2026-10-22),
  * so the reading taken once the wallet has stopped syncing is the one kept,
  * not a second look.
+ *
+ * A low reading is not believed at once either. Wallet B, holding over
+ * 99 000 sats, was read low and topped up three times in one run when a retry
+ * or the top-up run opened it in a new Safari, and each top-up landed later:
+ * in the middle of C79 and G11, and held for approval in the on-chain run, so
+ * D1 found deposits left over (2026-12-16). So a reading below what a test
+ * needs is read again for up to three minutes, then once more after a reopen,
+ * and only then believed.
  */
 async function settledBalance(glow: GlowApp): Promise<number> {
   await glow.wallet.balance.waitFor({ timeout: 90_000 });
-  const deadline = Date.now() + 90_000;
-  let sats = await glow.wallet.balanceSats();
-  while (sats === 0 && Date.now() < deadline) {
-    await glow.page.waitForTimeout(2_000);
-    sats = await glow.wallet.balanceSats();
-  }
-  return sats;
+  const read = async (ms: number): Promise<number> => {
+    const deadline = Date.now() + ms;
+    let sats = await glow.wallet.balanceSats();
+    while (sats < MIN_WORKING_BALANCE && Date.now() < deadline) {
+      await glow.page.waitForTimeout(5_000);
+      sats = await glow.wallet.balanceSats();
+    }
+    return sats;
+  };
+  const sats = await read(180_000);
+  if (sats >= MIN_WORKING_BALANCE) return sats;
+  await glow.reopen();
+  return read(90_000);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { test, expect, labelPair, sideBySide } from '../../src/fixtures/glow';
 import { ensureHistory, HISTORY_ROWS } from '../../src/utils/history';
-import { LIGHTNING_SATS, lightningCost } from '../../src/utils/places';
+import { LIGHTNING_SATS, lightningCost, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
  * Group G: what a payment says about itself afterwards.
@@ -14,7 +14,7 @@ import { LIGHTNING_SATS, lightningCost } from '../../src/utils/places';
 test.describe('G. Balance and payment history: payment details', () => {
   test.slow();
 
-  test('G10 a Lightning payment sent shows what it was for, emojis and all @smoke', { tag: '@pair', annotation: lightningCost() }, async ({
+  test('G10 a Lightning payment sent shows what it was for, emojis and all @smoke', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[lightningCost()].flat()] }, async ({
     fundedWallet: glow,
     fundedPeer: payee,
   }) => {
@@ -44,7 +44,7 @@ test.describe('G. Balance and payment history: payment details', () => {
     await expect(glow.paymentDetails.preimage).toBeVisible();
   });
 
-  test('G11 a Lightning payment received shows what it was for, emojis and all', { tag: '@pair', annotation: lightningCost() }, async ({
+  test('G11 a Lightning payment received shows what it was for, emojis and all', { tag: ['@regtest', '@pair'], annotation: [regtestOnly(NOT_ON_MAINNET.catalogSplit).annotation, ...[lightningCost()].flat()] }, async ({
     fundedPeer: glow,
     fundedWallet: payer,
     view,
@@ -83,7 +83,7 @@ test.describe('G. Balance and payment history: payment details', () => {
    * the destination's chain name. The old name and its four assertions came
    * from assuming one shape fits every payment.
    */
-  test('G12 every payment carries an amount and a time', { tag: '@pair' }, async ({ fundedWallet: glow }) => {
+  test('G12 every payment carries an amount and a time', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
     await glow.openLatestPayment();
 
     await expect(glow.paymentDetails.amount).toBeVisible();
@@ -97,7 +97,7 @@ test.describe('G. Balance and payment history: payment details', () => {
     await expect(glow.paymentDetails.network).toHaveCount(0);
   });
 
-  test('G13 the payment list survives a wallet with many payments', { tag: '@pair' }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+  test('G13 the payment list survives a wallet with many payments', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
     await ensureHistory(glow, payee);
     const count = await glow.wallet.transactions.count();
     expect(count, 'many payments').toBeGreaterThanOrEqual(HISTORY_ROWS);

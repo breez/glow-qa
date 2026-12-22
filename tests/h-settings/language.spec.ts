@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { GlowApp } from '../../src/pages/GlowApp';
 import { test, expect } from '../../src/fixtures/glow';
 import { stoppedMoving } from '../../src/pages/sheet';
+import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
  * Group H: Glow's language, and feedback on a translation.
@@ -200,7 +201,7 @@ async function addToWording(page: Page, added: string): Promise<void> {
 }
 
 test.describe('H. Settings, buying bitcoin, error messages: language', () => {
-  test('H42 the Language page offers Glow\'s languages, and the one picked is read at once', async ({ emptyWallet: glow, view }) => {
+  test('H42 the Language page offers Glow\'s languages, and the one picked is read at once', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.openSettings();
     await glow.settings.languageRow.click();
     await expect(glow.settings.languageChoices.first()).toBeVisible({ timeout: 15_000 });
@@ -224,7 +225,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H43 holding text in English brings up nothing', async ({ emptyWallet: glow }) => {
+  test('H43 holding text in English brings up nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     const sent = await catchFeedback(glow.page, 'unreachable');
     await glow.openSettings();
 
@@ -236,7 +237,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H43 holding text in German offers feedback on that text', async ({ emptyWallet: glow, view }) => {
+  test('H43 holding text in German offers feedback on that text', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     const sent = await catchFeedback(glow.page, 'unreachable');
     await glow.openSettings();
     try {
@@ -274,7 +275,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H44 a suggestion sent goes out with its language and text, and the sheet closes', async ({ emptyWallet: glow }) => {
+  test('H44 a suggestion sent goes out with its language and text, and the sheet closes', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     const sent = await catchFeedback(glow.page, 'played');
     await glow.openSettings();
     try {
@@ -295,7 +296,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H45 a suggestion that can\'t be sent stays on screen to try again', async ({ emptyWallet: glow }) => {
+  test('H45 a suggestion that can\'t be sent stays on screen to try again', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     const sent = await catchFeedback(glow.page, 'unreachable');
     await glow.openSettings();
     try {
@@ -316,7 +317,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H46 an explanation alone, with the wording left as it is, is sent as feedback', async ({ emptyWallet: glow }) => {
+  test('H46 an explanation alone, with the wording left as it is, is sent as feedback', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     const sent = await catchFeedback(glow.page, 'played');
     await glow.openSettings();
     try {
@@ -342,7 +343,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H48 the currencies are named in the language picked', async ({ emptyWallet: glow, view }) => {
+  test('H48 the currencies are named in the language picked', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.openSettings();
     try {
       await pickGerman(glow);
@@ -364,7 +365,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H51 in Arabic, the side menu opens on the right', async ({ emptyWallet: glow }) => {
+  test('H51 in Arabic, the side menu opens on the right', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * Arabic reads right to left, so the side menu comes in from the right
      * and sits against the right edge (glow-web #603). Glow centres its
@@ -406,7 +407,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H52 in English, Support in the side menu opens Glow\'s support page', async ({ emptyWallet: glow }) => {
+  test('H52 in English, Support in the side menu opens Glow\'s support page', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * The page in English is support.html, the address the app stores point
      * at; every other language has its own (glow-web #618).
@@ -423,7 +424,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H52 in German, Support in the side menu opens the support page in German', async ({ emptyWallet: glow }) => {
+  test('H52 in German, Support in the side menu opens the support page in German', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * The support page opens in the language Glow is in (glow-web #618), its
      * steps naming Settings as Glow does on screen: "Einstellungen". German

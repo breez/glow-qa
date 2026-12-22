@@ -150,15 +150,20 @@ jobs:
           git commit -qm "Report $RUN_FOLDER"
           git push -q
       # After publishing, so the report link works. A Slack error leaves a warning, not a failed run.
+      # The report goes to SLACK_CHANNEL and to #qa-testing (C054MK3GZBM), once each.
       - name: Post to Slack
         if: ${{ !cancelled() && env.HAS_SLACK == 'true' }}
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+          QA_TESTING_CHANNEL: C054MK3GZBM
         run: |
           f=report/slack.txt; [ -f "$f" ] || f="reports-repo/runs/$RUN_FOLDER/slack.txt"
           text="$(cat "$f" 2>/dev/null || echo "⚪ *Glow QA stopped before its results.* <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|Run log>")"
-          jq -n --arg channel "$SLACK_CHANNEL" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
-            | curl -sS -X POST https://slack.com/api/chat.postMessage \
-                -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @- \
-            | jq -e .ok > /dev/null || echo '::warning::Slack did not take the report.'
+          for channel in $(printf '%s\n' "$SLACK_CHANNEL" "$QA_TESTING_CHANNEL" | awk 'NF && !seen[$0]++'); do
+            answer=$(jq -n --arg channel "$channel" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
+              | curl -sS -X POST https://slack.com/api/chat.postMessage \
+                  -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @-)
+            echo "$answer" | jq -e .ok > /dev/null \
+              || echo "::warning::Slack did not take the report in $channel: $(echo "$answer" | jq -r '.error // "no answer"')"
+          done

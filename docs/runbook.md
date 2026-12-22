@@ -20,7 +20,7 @@ How to run, fund, operate and troubleshoot the suite. For what each test checks,
 
 ## Mainnet safety
 
-Mainnet is real money; hosted regtest is fake money. GitHub Actions runs hosted regtest only.
+Mainnet is real money; hosted regtest is fake money. GitHub Actions runs hosted regtest, and mainnet only on its own CI wallets (`run.yml`).
 
 ### Keeping the phrase out of what a run leaves
 
@@ -261,8 +261,25 @@ Classify the failure: a real Glow bug, or a test needing an update because the a
 - **Secrets:** `FAUCET_URL`, `FAUCET_USERNAME`, `FAUCET_PASSWORD` (the Spark regtest faucet; without them no spending test runs) and `BREEZ_API_KEY` (for C38). The mainnet-only settings (`GLOW_OWN_LN_ADDRESS`, `GLOW_OWN_BTC_BC1Q`, `GLOW_OWN_USD_ETHEREUM`, `GLOW_OWN_USD_SOLANA`) are not needed and must not be set in CI.
 - **Results:** each run builds a report (`scripts/run-report.mjs`) and pushes it to the private [breez/glow-qa-reports](https://github.com/breez/glow-qa-reports) repo. It leads with the problems in Glow, each laid out like a bug report: its severity, a short paragraph on what went wrong, what should happen and why it matters to a user, steps to reproduce, expected, actual, environment and the next step, then what was fixed since the last run and what needs nothing from the Glow team (test mistakes, services down, retries). Every check, with its ID, network and browser, sits folded at the bottom. Playwright's interactive report sits beside it in `html/`, without traces because they record the tests' own requests, faucet login included; open it with `npx playwright show-report`. `open-problems.json` in that repo carries the open problems from run to run, so each one says whether it is new. Slack gets the hook: the verdict, new problems with their paragraph, those still open in a line, what was fixed, and the link. The public run page shows the verdict and counts only. Pushing needs the `QA_REPORTS_DEPLOY_KEY` secret (a write deploy key on the reports repo); without it the run still shows its summary.
 - **The AI steps** follow the tester's playbook (`playbook/`), with `playbook/ci.md` saying what differs on GitHub. At 03:00 UTC on weekdays the Plan update workflow brings the tests in line with what merged on glow-web and in Glow's SDK build (state in `.qa-plan-update.json`). After a run with failures, Claude reads each one: a test that was wrong is fixed and rerun, a Glow bug goes into the Slack post. Both open PRs instead of changing the suite, and refuse changes to the safety lock, the amounts, the runner scripts, the configuration and the workflows. They need the `CLAUDE_CODE_OAUTH_TOKEN` secret, and are skipped without it.
-- **Slack:** each run posts the short version of its report to Slack. It needs the `SLACK_BOT_TOKEN` secret (a bot with `chat:write`, invited to the channel) and the `SLACK_CHANNEL` variable (the channel ID). Without them the step is skipped. A trace over 95 MB stays out of the report, because GitHub turns away any file over 100 MB; the report lists what filled it instead.
+- **Slack:** each run posts the short version of its report to Slack. It needs the `SLACK_BOT_TOKEN` secret (a bot with `chat:write`, invited to the channel) and the `SLACK_CHANNEL` variable (the channel ID). It also posts to #qa-testing, so the bot needs to be invited there too. Without the token and the variable the step is skipped. A trace over 95 MB stays out of the report, because GitHub turns away any file over 100 MB; the report lists what filled it instead.
 - **A red run** means at least one test failed, not that the setup broke. Read the failures before treating it as an outage.
+
+### Any SDK and Glow version: `run.yml`
+
+`run.yml` builds Glow from glow-web with the Breez SDK under test, serves it in place of glow-app.co (`GLOW_BUILD_DIR`), and runs the suite in parallel jobs. Results are counts and failing titles in the job summary; no screenshots or traces.
+
+| How it starts | Network | SDK |
+|---|---|---|
+| spark-sdk pull request that touches the SDK, or a push to its `main` (spark-sdk's `glow-qa.yml`) | regtest | that commit |
+| A comment on a spark-sdk pull request by an organization member, in plain words: `@glow-qa run mainnet tests for this feature but refuse and stop if fees exceed 5000 sats` (`glow-qa-mention.yml`). The network and a fee cap are read as written; Claude picks the flows that fit from this catalog and the pull request's changes, and a comment says what was picked before anything runs | regtest unless it says mainnet | the pull request's |
+| Actions > Run > Run workflow, here | as chosen | `sdk_ref`, `main` by default; empty means what glow-web pins |
+| `repository_dispatch` of type `glow-qa-run` (for a Slack bot) | `client_payload.network` | `client_payload.sdk_ref` |
+
+- **Regtest** runs in 8 jobs: the flows without money in 2 shards per browser, the pair flows in 4, each shard on a fresh pair from the faucet, started 20 seconds apart. Not on-chain, not the exit: those stay in `qa.yml`.
+- **Mainnet** runs only here, in 2 jobs, Chrome on CI wallet set 1 and Safari on set 2, never a tester's wallets. The phrases are the `GLOW_QA_MAINNET_1` and `GLOW_QA_MAINNET_2` secrets of the `mainnet` environment (limit it to `main`). Make a set with `npm run ci:wallets -- 1`: it makes the wallets in Glow, names their Lightning addresses `glowqa-a1`, `glowqa-b1` and `glowqa-empty1`, and prints what to fund and how to store it. Fund A with about 10 000 sats: the dollar quotes F20 and F21 need $3.50 there and skip below it, and 10 000 lasts several runs. The budget per run is the `budget` input (a comment's fee cap), else the `GLOW_QA_MAINNET_BUDGET` variable, else 2 000 sats. A flow that could take the fees past it is left out before anything is paid; the on-chain run stays off.
+- **Both networks** follow the third cycle (below): regtest runs everything, mainnet only what regtest can't test, about 50 flows. A comment that asks for both runs regtest in spark-sdk and asks this repo for that mainnet part (`regtest_covered`). Mainnet alone runs every flow that can run there.
+- **Secrets in spark-sdk:** `FAUCET_USERNAME`, `FAUCET_PASSWORD` and `BREEZ_API_KEY` (all there already). A comment asking for mainnet also needs `GLOW_QA_DISPATCH_TOKEN`, a fine-grained token that may start workflows in this repo.
+- **A tester's own runs** are unchanged: `npm run qa:*` and the `mainnet:` commands work as before, on `.qa-mainnet.json`.
 
 Local setup for a regtest run:
 
@@ -275,11 +292,20 @@ npm run qa:regtest
 
 Node 24 is used.
 
+## The third cycle: regtest first, then what only mainnet can test
+
+`npm run qa:third` is one run in two parts: every flow that can run on regtest runs there, on-chain included, then on mainnet only the flows regtest can't do. Regtest has no USD token, no dollar routes, no Cash App, no MoonPay and no Lightning addresses on breez.cash, so without the mainnet part those features go untested. `run.yml` uses the same rule when a run covers both networks (`GLOW_THIRD=1`).
+
+- **On mainnet:** the flows tagged `@mainnet`, except the on-chain D3–D6 and the dollar sends F30–F32, plus H49's riyal half (regtest's currency list has no riyal). That is Stable Balance (E1, E3–E6, E8–E11), receiving dollars (F7–F14), dollar quotes that send nothing (F3, F20, F21, F26, F28), Lightning addresses (B18, B19, B22, B23, B31, C47), contacts (C64–C67), Cash App (C73–C77, H22, H23), MoonPay up to its page (H14–H16, H24–H26), and B27, C11, C18, C71, H49.
+- **Money:** A needs about 8 000 sats ($3.50) for F20 and F21, 5 000 for the rest; B about 100. A run sets aside at most about 1 750 sats and spends about 250.
+- **Cash App outside the US:** Cash App refuses some countries. `GLOW_CASHAPP_SSH_HOST` (see `.env.example`) sends the Cash App flows, and nothing else, through an SSH tunnel to a server where it works. GitHub's runners don't need it.
+- **Still in the full mainnet run** (`npm run qa:mainnet`): D3–D6 and F30–F32.
+
 ## Runs on the tester's machine (not in CI)
 
 These parts still run from the tester's own machine:
 
-- **Mainnet runs**, and all `mainnet:` commands.
+- **Mainnet runs on the tester's wallets**, and all `mainnet:` commands. (CI has its own wallets: see `run.yml` above.)
 - **The phone**, over USB.
 - **The local setup** (I26–I34), on Docker.
 - **The font check**, which needs a GitHub token.

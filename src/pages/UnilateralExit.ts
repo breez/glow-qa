@@ -54,6 +54,8 @@ export class UnilateralExit {
   readonly bumpFee: Locator;
   readonly needsMore: Locator;
   readonly topUp: Locator;
+  /** Why the build Glow ran by itself on the top-up screen failed, for a reason other than a shortfall. */
+  readonly buildError: Locator;
   /** Said once, under the tracker of an exit just started. */
   readonly closeHint: Locator;
   /** An exit Glow could not check on-chain, on a wallet whose rebuild waits for a tap (#527). */
@@ -123,6 +125,7 @@ export class UnilateralExit {
     // "Network fees went up" when the network rose past the exit's own rate.
     this.needsMore = page.getByText(/^(The exit needs more|Network fees went up)$/);
     this.topUp = page.getByTestId('unilateral-exit-top-up');
+    this.buildError = page.getByTestId('unilateral-exit-build-error');
     this.nothingToExit = page.getByText('Nothing here to exit');
     this.closeHint = page.getByText('You can close this. Open Glow regularly until the exit finishes.');
     this.updateError = page.getByTestId('unilateral-exit-continue-error');

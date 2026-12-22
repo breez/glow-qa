@@ -29,11 +29,20 @@ import dotenv from 'dotenv';
  * - Wallet A still has to hold what is out with B at any moment, so a flow
  *   that pays also needs it to fit in what A holds.
  * - A flow that only needs money to be there (a screen that needs a balance)
- *   runs on what A already holds, budget or not, once A holds enough.
- * - The @pair flows run in both browsers, so they cost twice; the @chain flows
- *   once. Each figure is the most a flow may cost, written on the flow.
+ *   runs on what A already holds, budget or not, once A holds enough: 5 000
+ *   sats, or more where the flow says so (a dollar quote, at the day's price).
+ * - The @pair flows run in both browsers, so they cost twice, except those
+ *   marked to run once (the $2 dollar sends); the @chain flows once. Each
+ *   figure is the most a flow may cost, written on the flow; a dollar cost is
+ *   booked in sats at the day's bitcoin price.
  * - The @chain flows share their transactions, so they all run or none do.
  *   Above 5 sats per vbyte they wait for the tester: the plan stops and asks.
+ *
+ * The third cycle (GLOW_THIRD=1, `run.mjs third`; 2026-12-17) turns the
+ * priority round: every flow that can run on regtest runs there, and mainnet
+ * gets only what regtest cannot do (the @mainnet flows, and `MAINNET_TOO`).
+ * Its on-chain flows stay on regtest, so the mainnet-only ones are skipped,
+ * and so are the dollar sends to another chain (`LEFT_OFF_THIRD`).
  *
  * Before any of that, the plan checks that the suite cannot pay a stranger on
  * mainnet (see `lockHolds`), and refuses mainnet altogether when it can.
@@ -55,6 +64,11 @@ const START_FILE = 'artifacts/mainnet-start.json';
 
 const wanted = (process.argv[2] ?? 'mainnet,regtest').split(',').filter(Boolean);
 const devScope = process.env.GLOW_SCOPE === 'dev';
+const thirdCycle = process.env.GLOW_THIRD === '1';
+/** Runs on both, but its mainnet half checks what regtest lacks: the riyal (H49). */
+const MAINNET_TOO = new Set(['H49']);
+/** Left off the third cycle to keep it cheap: the dollar sends to the tester's Ethereum address (2026-12-17). */
+const LEFT_OFF_THIRD = new Set(['F30', 'F31', 'F32']);
 const budgetAsked = Number(process.env.GLOW_BUDGET ?? 0) || 0;
 const feeRateOk = Math.max(FEE_RATE_LIMIT, Number(process.env.GLOW_FEE_RATE_OK) || 0);
 
@@ -136,7 +150,7 @@ async function listFlows() {
         why: null,
         // Set in .env or the flow is skipped wherever it runs.
         needs: [],
-        mainnet: { pair: false, chain: false, uses: 0, spends: 0, needs: [] },
+        mainnet: { pair: false, chain: false, once: false, uses: 0, spends: 0, spendsUsd: 0, holds: 0, holdsUsd: 0, needs: [] },
         regtest: { pair: false, exit: false },
         tests: new Set(),
       };
@@ -162,6 +176,10 @@ async function listFlows() {
         // A flow can be several tests; its cost is all of them.
         flow.mainnet.uses += sats(notes, 'uses');
         flow.mainnet.spends += sats(notes, 'spends');
+        flow.mainnet.spendsUsd += sats(notes, 'spends usd');
+        flow.mainnet.once ||= notes.some((n) => n.type === 'once');
+        flow.mainnet.holds = Math.max(flow.mainnet.holds, sats(notes, 'holds'));
+        flow.mainnet.holdsUsd = Math.max(flow.mainnet.holdsUsd, sats(notes, 'holds usd'));
         for (const note of notes) {
           if (note.type === 'mainnet needs' && !flow.mainnet.needs.includes(note.description)) {
             flow.mainnet.needs.push(note.description);
@@ -229,6 +247,7 @@ async function checkPlaces() {
           bPending: start.bPending ?? 0,
           // Only worth asking when the run may broadcast anything.
           feeRate: (budgetAsked || start.a) > 0 ? await networkFeeRate() : null,
+          satsPerUsd: await satsPerUsd(),
           why: (budgetAsked || start.a) > 0 ? null : 'wallet A is empty: fund it first (npm run mainnet:fund)',
           note:
             start.a === 0
@@ -267,12 +286,20 @@ function assign(flows, up, rateOk = feeRateOk, refusal = null) {
     const unset = flow.mainnet.needs.filter((name) => !process.env[name]);
     if (unset.length) return `needs ${unset.join(' and ')} in .env`;
     if (!flow.mainnet.pair) return null;
-    const passes = PAIR_PASSES;
+    const passes = flow.mainnet.once ? 1 : PAIR_PASSES;
+    if (flow.mainnet.spendsUsd && mainnet.satsPerUsd) {
+      flow.mainnet.spends = Math.ceil(flow.mainnet.spendsUsd * mainnet.satsPerUsd);
+    }
     const out = flow.mainnet.uses + flow.mainnet.spends;
     if (out === 0) {
-      return (mainnet.holds ?? 0) >= SCREEN_FLOOR
+      // A dollar quote needs its dollars in A, at the day's price (F20, F21).
+      const held = flow.mainnet.holdsUsd && mainnet.satsPerUsd
+        ? Math.ceil(flow.mainnet.holdsUsd * mainnet.satsPerUsd)
+        : flow.mainnet.holds;
+      const floor = Math.max(SCREEN_FLOOR, held);
+      return (mainnet.holds ?? 0) >= floor
         ? null
-        : `needs wallet A to hold at least ${SCREEN_FLOOR} sats; it holds ${mainnet.holds ?? 0}`;
+        : `needs wallet A to hold at least ${floor} sats; it holds ${mainnet.holds ?? 0}`;
     }
     if (!mainnet.budget) return mainnet.why;
     if (flow.mainnet.spends * passes > budgetLeft) {
@@ -296,7 +323,8 @@ function assign(flows, up, rateOk = feeRateOk, refusal = null) {
   let chainRefusal = null;
 
   const decide = (flow, chainVerdict) => {
-    const candidates = PRIORITY.filter((p) => flow.places.includes(p) && wanted.includes(p));
+    const order = thirdCycle && !MAINNET_TOO.has(flow.id) ? [...PRIORITY].reverse() : PRIORITY;
+    const candidates = order.filter((p) => flow.places.includes(p) && wanted.includes(p));
     if (!candidates.length) return; // not part of this run at all
 
     let chosen = null;
@@ -313,7 +341,11 @@ function assign(flows, up, rateOk = feeRateOk, refusal = null) {
         continue;
       }
       if (place === 'mainnet') {
-        const why = flow.mainnet.chain ? chainVerdict : mainnetRefuses(flow);
+        const why = flow.mainnet.chain
+          ? chainVerdict
+          : thirdCycle && LEFT_OFF_THIRD.has(flow.id)
+            ? 'left off the third cycle: no dollar sends'
+            : mainnetRefuses(flow);
         if (why) {
           refuse(place, why);
           continue;
@@ -335,6 +367,7 @@ function assign(flows, up, rateOk = feeRateOk, refusal = null) {
 
   if (chain.length && wanted.includes('mainnet') && mainnet.ok) {
     if (refusal) chainRefusal = refusal;
+    else if (thirdCycle) chainRefusal = 'left off the third cycle: the on-chain flows run on regtest';
     else if (process.env.GLOW_ONCHAIN === 'off') chainRefusal = 'left off this run (GLOW_ONCHAIN=off)';
     else if (!mainnet.budget) chainRefusal = mainnet.why;
     else if (mainnet.bPending) chainRefusal = 'wallet B still holds a deposit from an earlier run';
@@ -481,6 +514,17 @@ async function reachable(url) {
 }
 
 /** The network fee rate for the next half hour, sats per vbyte, or null. */
+/** How many sats a dollar buys today, or null when the price can't be read. */
+async function satsPerUsd() {
+  try {
+    const res = await fetch('https://mempool.space/api/v1/prices', { signal: AbortSignal.timeout(10_000) });
+    const { USD } = await res.json();
+    return typeof USD === 'number' && USD > 0 ? 1e8 / USD : null;
+  } catch {
+    return null;
+  }
+}
+
 async function networkFeeRate() {
   try {
     const res = await fetch('https://mempool.space/api/v1/fees/recommended', { signal: AbortSignal.timeout(10_000) });

@@ -1,9 +1,10 @@
 import { test, expect } from '../../src/fixtures/glow';
+import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /** Group H: when things go wrong, and what the app says. */
 
 test.describe('H. Settings, buying bitcoin, error messages: when things go wrong', () => {
-  test('H17 going offline is announced, not hidden @smoke', async ({ emptyWallet: glow, view }) => {
+  test('H17 going offline is announced, not hidden @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     const before = await glow.wallet.balanceSats();
 
     await glow.page.context().setOffline(true);
@@ -19,7 +20,7 @@ test.describe('H. Settings, buying bitcoin, error messages: when things go wrong
     }
   });
 
-  test('H18 coming back online clears the warning without a refresh', async ({ emptyWallet: glow }) => {
+  test('H18 coming back online clears the warning without a refresh', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.page.context().setOffline(true);
     await expect(glow.offlineBanner).toBeVisible({ timeout: 60_000 });
 
@@ -28,7 +29,7 @@ test.describe('H. Settings, buying bitcoin, error messages: when things go wrong
     await expect(glow.wallet.balance).toBeVisible();
   });
 
-  test('H19 a crash while Glow starts shows the crash screen, not the loading screen', async ({ emptyWallet: glow, view }) => {
+  test('H19 a crash while Glow starts shows the crash screen, not the loading screen', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     const page = glow.page;
     // Every read of the wallet's saved settings fails, as when the browser
     // blocks site data. Armed per tab, so the page is normal again once the
@@ -63,7 +64,7 @@ test.describe('H. Settings, buying bitcoin, error messages: when things go wrong
     }
   });
 
-  test('H20 a toast is readable and goes away on its own', async ({ emptyWallet: glow, browserName }) => {
+  test('H20 a toast is readable and goes away on its own', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, browserName }) => {
     test.skip(browserName !== 'chromium', 'Copying is what raises a toast, and that needs Chrome.');
     await glow.openReceive();
     await glow.receive.bitcoinTab.click();
@@ -101,7 +102,7 @@ test.describe('H. Settings, buying bitcoin, error messages: when things go wrong
     expect(blocked, "the browser blocked something under Glow's security rules").toEqual([]);
   });
 
-  test('H40 only values can be selected, not the words around them', async ({ emptyWallet: glow }) => {
+  test('H40 only values can be selected, not the words around them', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     const address = await glow.receiveAddress();
     await glow.openSend();
     await glow.send.enterDestination(address);

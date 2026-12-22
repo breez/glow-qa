@@ -87,6 +87,10 @@ One row per feature. **Covered** is what runs automatically; **Stops at** is the
 
 Newest first.
 
+- **2026-12-18** — One catalog for both networks, each flow in one place (from the Dec 17 meeting). A flow runs on mainnet only when regtest turns its feature off or does it another way; the other 169 shared flows are tagged `@regtest` with the reason `catalogSplit`. A run with mainnet now picks 48 flows per browser instead of 182, and 42 paying ones instead of 105. The on-chain run stays whole on either network, because its flows share their transactions (D1–D21).
+- **2026-12-21** — A run on both networks follows the third cycle: regtest runs every flow it can, and mainnet only what regtest can't test (about 50 flows), so the 29 everyday payment flows that went to mainnet first now stay on regtest, and the dollar sends F30–F32 stay out. The CI budget default goes from 300 to 2 000 sats, since a run sets aside about 1 750. Mainnet alone still runs every flow that can run there.
+- **2026-12-18 (proposed, needs the team's yes)** — GitHub Actions may run mainnet, only on its own wallets (`glowqa-*` Lightning addresses on breez.cash, kept in repository secrets), never Ivan's, within the per-run budget and the safety lock. The team funds them. Until then Actions stays on regtest.
+
 - **2026-12-10** — CI reports go to the private `breez/glow-qa-reports` repo, never to public artifacts: screenshots and traces show the run's wallets. Every case shows the network it ran on, since some issues reproduce on one network only. The public run page carries counts and failing IDs.
 - **2026-12-10** — The GitHub copy is the main copy of the tests and docs. The plan is split into README, catalog, runbook and decisions, and `npm run check:catalog` keeps the catalog in step with the tests.
 - **2026-11-29** — Glow's logs sit on the Slack canvas as files to tap; the Slack phone and desktop apps download them, the tablet app can't show them (trial).
