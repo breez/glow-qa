@@ -84,7 +84,16 @@ if (!process.env.GLOW_ONCHAIN_FEE_CAP && wanted.includes('mainnet')) {
   if (rate != null) process.env.GLOW_ONCHAIN_FEE_CAP = String(Math.min(2_500, Math.ceil((990 + 240 * rate) * 1.1)));
 }
 
-const flows = await listFlows();
+/*
+ * GLOW_IDS (space-separated catalog IDs) keeps the plan to those flows, as a
+ * grep does for a plain run (2026-12-22, for run.yml's mainnet jobs). E3 to
+ * E6 come as one: converting to dollars commits the run to converting back.
+ */
+const ONE_STORY = [['E3', 'E4', 'E5', 'E6']];
+const askedIds = new Set((process.env.GLOW_IDS ?? '').split(/\s+/).filter(Boolean));
+for (const story of ONE_STORY) if (story.some((id) => askedIds.has(id))) story.forEach((id) => askedIds.add(id));
+const flows = (await listFlows()).filter((flow) => !askedIds.size || askedIds.has(flow.id));
+if (askedIds.size) console.log(`Only the flows asked for: ${[...askedIds].sort().join(' ')}`);
 const up = await checkPlaces();
 const plan = assign(flows, up);
 
