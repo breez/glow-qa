@@ -142,11 +142,45 @@ test.describe('E. Stable balance: converting for real', { tag: ['@mainnet', '@pa
     ],
   });
 
+  /**
+   * Whether wallet A holds dollars, with this browser put in USD mode if so.
+   *
+   * Glow keeps the mode per browser, and a failed test restarts the browser:
+   * the new one shows the dollars A still holds in bitcoin mode, so the pill
+   * alone says there is nothing to convert back (2026-12-22: E4 failed in
+   * Safari, E5 and E6 skipped, and A was left holding $4.50, which failed every
+   * payment after). Glow asks "USD Balance Detected" about dollars a browser
+   * has not answered for, once the load has synced: a new browser has it up
+   * already. If not, the answer is forgotten and Glow reopened. Enable there
+   * only turns the mode on: no money moves.
+   */
+  async function holdsDollars(glow: GlowApp): Promise<boolean> {
+    if ((await glow.stable.currentUnit()) === 'USD') return true;
+    await glow.wallet.balanceSats();
+    const askedNow = await glow.stable.restorePrompt.waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    if (!askedNow) {
+      // Not asked because this browser answered already, for dollars still held
+      // (Glow lowers the answer to what is held, so 0 means none).
+      const answered = Number(await glow.page.evaluate(() => localStorage.getItem('stable_balance_restore_acknowledged')));
+      if (!(answered > 0)) return false;
+      await glow.stable.forgetRestoreAnswer();
+      await glow.reopen();
+      await glow.wallet.balanceSats();
+      const asked = await glow.stable.restorePrompt.waitFor({ timeout: 90_000 }).then(() => true, () => false);
+      if (!asked) return false;
+    }
+    await glow.stable.enable.click();
+    await expect
+      .poll(() => glow.stable.currentUnit(), { timeout: 60_000, message: 'USD mode on for the dollars held' })
+      .toBe('USD');
+    return true;
+  }
+
   test('E3 converting to USD changes what the wallet holds', cost(2 * FEE_CAP.sats), async ({ fundedWallet: glow, view }) => {
     // The SDK converts in the background and retries a failed attempt after
     // 30 s, then 60 s, then longer, so a conversion is given ten minutes.
     test.setTimeout(20 * 60_000);
-    expect(await glow.stable.currentUnit(), 'wallet A should start in bitcoin').toBe('SATS');
+    expect(await holdsDollars(glow), 'wallet A should start in bitcoin, holding no dollars').toBe(false);
     // The conversion is listed while it runs, pending, for seconds at most.
     await watchRows(glow);
     // Earlier runs' conversions are in the list too: only a new one counts.
@@ -182,7 +216,7 @@ test.describe('E. Stable balance: converting for real', { tag: ['@mainnet', '@pa
   });
 
   test('E4 a few sats received while in USD stay as change', cost(LIGHTNING_FEE_CAP), async ({ fundedWallet: glow, fundedPeer: payee, view }) => {
-    test.skip((await glow.stable.currentUnit()) !== 'USD', 'E3 did not convert, so there is no USD to look at.');
+    test.skip(!(await holdsDollars(glow)), 'E3 did not convert, so there is no USD to look at.');
     /*
      * Glow converts bitcoin that arrives in USD only above a minimum, so a few
      * sats stay bitcoin, shown under the dollars as "₿ … change". Paid in by B
@@ -191,6 +225,12 @@ test.describe('E. Stable balance: converting for real', { tag: ['@mainnet', '@pa
      * A, inside the pair.
      */
     const dollars = (await glow.wallet.balance.innerText()).trim();
+    // E3's conversion can leave change of its own (₿4 on 2026-12-22, read as
+    // if it were B's payment before that had landed): only a rise counts.
+    const change = glow.page.getByText('change', { exact: true }).locator('xpath=..');
+    const changeSats = async () =>
+      (await change.isVisible()) ? Number((await change.innerText()).replace(/[^\d]/g, '')) || 0 : 0;
+    const changeBefore = await changeSats();
 
     // In USD, Receive starts in dollars: switched to sats, so it asks for 5
     // sats and not $5.
@@ -212,16 +252,15 @@ test.describe('E. Stable balance: converting for real', { tag: ['@mainnet', '@pa
     await expect(payee.send.success).toBeVisible({ timeout: 120_000 });
     await payee.closeSheet();
 
-    const change = glow.page.getByText('change', { exact: true }).locator('xpath=..');
-    await expect(change, 'the sats should show as change').toBeVisible({ timeout: 120_000 });
-    const sats = Number((await change.innerText()).replace(/[^\d]/g, ''));
-    expect(sats, 'at least the 5 sats B paid').toBeGreaterThanOrEqual(LIGHTNING_SATS);
+    await expect
+      .poll(changeSats, { timeout: 120_000, message: 'the 5 sats B paid show as change' })
+      .toBeGreaterThanOrEqual(changeBefore + LIGHTNING_SATS);
     expect((await glow.wallet.balance.innerText()).trim(), 'too few to convert, so the dollars stay as they were').toBe(dollars);
     await view.check('wallet home, USD with change');
   });
 
   test('E5 a converted payment says what it was converted from', cost(0), async ({ fundedWallet: glow }) => {
-    test.skip((await glow.stable.currentUnit()) !== 'USD', 'E3 did not convert, so there is no conversion to open.');
+    test.skip(!(await holdsDollars(glow)), 'E3 did not convert, so there is no conversion to open.');
     // The conversion's own line, found by its name rather than taken as the
     // newest: payments that came in after it, like E4's 5 sats, sit above it.
     // E3's conversion, into dollars: not an earlier run's conversion back to bitcoin.
@@ -242,7 +281,7 @@ test.describe('E. Stable balance: converting for real', { tag: ['@mainnet', '@pa
 
   test('E6 converting back returns to bitcoin', cost(0), async ({ fundedWallet: glow }) => {
     test.setTimeout(15 * 60_000);
-    test.skip((await glow.stable.currentUnit()) !== 'USD', 'E3 did not convert, so there is nothing to convert back.');
+    test.skip(!(await holdsDollars(glow)), 'E3 did not convert, so there is nothing to convert back.');
 
     // The dollars show a moment after the wallet loads (0.00 until then).
     const dollarsShown = () => glow.wallet.balance.innerText().then((t) => Number(t.replace(/[^\d.]/g, '')) || 0);
