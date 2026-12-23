@@ -44,7 +44,9 @@ for (const key of Object.keys(TARGETS)) {
   try {
     wallets.push(
       await withWallet(phrase, apiKey, async (sdk) => {
-        const info = await sdk.getInfo({ ensureSynced: true });
+        // Not getInfo's ensureSynced: the SDK refuses it with background tasks off.
+        await sdk.syncWallet({});
+        const info = await sdk.getInfo({});
         const address = (await sdk.getLightningAddress())?.lightningAddress ?? null;
         const tokens = [...(info.tokenBalances?.values?.() ?? [])].some((t) => BigInt(t.balance ?? 0) > 0n);
         const sats = info.balanceSats;
