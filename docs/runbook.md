@@ -273,6 +273,7 @@ Classify the failure: a real Glow bug, or a test needing an update because the a
 | spark-sdk pull request that touches the SDK, or a push to its `main` (spark-sdk's `glow-qa.yml`) | regtest | that commit |
 | A comment on a spark-sdk pull request by an organization member, in plain words: `@glow-qa run mainnet tests for this feature but refuse and stop if fees exceed 5000 sats` (`glow-qa-mention.yml`). The network and a fee cap are read as written; Claude picks the flows that fit from this catalog and the pull request's changes, and a comment says what was picked before anything runs | regtest unless it says mainnet | the pull request's |
 | Actions > QA run on any SDK version > Run workflow, here | as chosen | `sdk_ref`, `main` by default; empty means what glow-web pins |
+| Every weekday at 05:30 UTC (08:30 GMT+3) | mainnet, only what regtest can't test (the daily regtest QA run covers the rest), about 50 flows and some 250 sats | the version glow-web `main` pins |
 | `repository_dispatch` of type `glow-qa-run` (for a Slack bot) | `client_payload.network` | `client_payload.sdk_ref` |
 
 - **Regtest** runs in 8 jobs: the flows without money in 2 shards per browser, the pair flows in 4, each shard on a fresh pair from the faucet, started 20 seconds apart. Not on-chain, not the exit: those stay in `qa.yml`.
