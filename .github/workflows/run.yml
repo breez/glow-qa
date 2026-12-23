@@ -77,22 +77,26 @@ on:
 permissions:
   contents: read
 
+# A newer run of the same SDK version and network replaces a regtest run, but
+# never cuts a mainnet run short: that could stop it between paying and
+# converting back, with wallet A left in dollars. A mainnet run waits its turn.
 concurrency:
-  group: glow-qa-run-${{ inputs.sdk_ref || github.event.client_payload.sdk_ref || github.ref }}
-  cancel-in-progress: true
+  group: glow-qa-run-${{ inputs.network || github.event.client_payload.network || 'regtest' }}-${{ inputs.sdk_ref || github.event.client_payload.sdk_ref || github.ref }}
+  cancel-in-progress: ${{ (inputs.network || github.event.client_payload.network || 'regtest') == 'regtest' }}
 
 jobs:
   setup:
     runs-on: ubuntu-latest
     outputs:
       sdk_repository: ${{ steps.in.outputs.sdk_repository }}
-      sdk_ref: ${{ steps.in.outputs.sdk_ref }}
-      glow_web_ref: ${{ steps.in.outputs.glow_web_ref }}
+      sdk_ref: ${{ steps.trust.outputs.sdk_ref || steps.in.outputs.sdk_ref }}
+      glow_web_ref: ${{ steps.trust.outputs.glow_web_ref || steps.in.outputs.glow_web_ref }}
       glow_qa_ref: ${{ steps.in.outputs.glow_qa_ref }}
       network: ${{ steps.in.outputs.network }}
       regtest: ${{ steps.matrix.outputs.regtest }}
       mainnet: ${{ steps.matrix.outputs.mainnet }}
       grep: ${{ steps.in.outputs.grep }}
+      ids: ${{ steps.in.outputs.ids }}
       budget: ${{ steps.in.outputs.budget }}
       third: ${{ steps.in.outputs.third }}
     steps:
@@ -129,10 +133,46 @@ jobs:
             echo "glow_qa_ref=$GLOW_QA_REF"
             echo "network=$NETWORK"
             echo "grep=$grep"
+            echo "ids=$IDS"
             echo "budget=$BUDGET"
             # The third cycle: when regtest runs too, mainnet gets only what regtest can't test.
             if [ "$NETWORK" = both ] || [ "$REGTEST_COVERED" = true ]; then echo "third=1"; else echo "third="; fi
           } >> "$GITHUB_OUTPUT"
+      # Mainnet types the CI wallets' recovery phrases into the Glow it builds,
+      # so that Glow and the SDK inside it must be code the team already has:
+      # breez/glow-web and breez/spark-sdk, from main, a tag, or the head of one
+      # of their own branches (a member's pull request). A fork's pull request
+      # never is. Each ref is pinned to its commit, so a push in the meantime
+      # changes nothing.
+      - name: Check the code mainnet runs on
+        id: trust
+        if: steps.in.outputs.network != 'regtest'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK_REPOSITORY: ${{ steps.in.outputs.sdk_repository }}
+          SDK_REF: ${{ steps.in.outputs.sdk_ref }}
+          GLOW_WEB_REF: ${{ steps.in.outputs.glow_web_ref }}
+        run: |
+          trusted() {
+            local repo=$1 ref=$2 sha status heads
+            [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Not a ref: $ref" >&2; return 1; }
+            sha=$(gh api "repos/$repo/commits/$ref" --jq .sha) || { echo "::error::$repo has no commit $ref" >&2; return 1; }
+            status=$(gh api "repos/$repo/compare/main...$sha" --jq .status 2>/dev/null || true)
+            if [ "$status" = identical ] || [ "$status" = behind ]; then echo "$sha"; return 0; fi
+            if gh api "repos/$repo/git/ref/tags/$ref" >/dev/null 2>&1; then echo "$sha"; return 0; fi
+            heads=$(gh api "repos/$repo/commits/$sha/branches-where-head" --jq length 2>/dev/null || echo 0)
+            if [ "${heads:-0}" -gt 0 ]; then echo "$sha"; return 0; fi
+            echo "::error::Mainnet runs only on $repo code from main, a tag or one of its own branches, not $ref" >&2
+            return 1
+          }
+          [ "$SDK_REPOSITORY" = breez/spark-sdk ] || { echo "::error::Mainnet runs only on breez/spark-sdk, not $SDK_REPOSITORY"; exit 1; }
+          # An empty SDK ref is the published version glow-web pins.
+          if [ -n "$SDK_REF" ]; then
+            sdk=$(trusted breez/spark-sdk "$SDK_REF")
+            echo "sdk_ref=$sdk" >> "$GITHUB_OUTPUT"
+          fi
+          web=$(trusted breez/glow-web "$GLOW_WEB_REF")
+          echo "glow_web_ref=$web" >> "$GITHUB_OUTPUT"
       - name: Split the run into jobs
         id: matrix
         env:
@@ -196,11 +236,17 @@ jobs:
           ref: ${{ needs.setup.outputs.sdk_ref }}
           # The SDK may be a pull request's code: leave it no token to read.
           persist-credentials: false
-      - name: Set up Rust
+      # Not the SDK's own setup action: that would be code from the ref under
+      # test running with this workflow's token.
+      - name: Install Protoc
         if: needs.setup.outputs.sdk_ref != ''
-        uses: ./.github/actions/setup-build
+        uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          version: '30.2'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Cache Rust
+        if: needs.setup.outputs.sdk_ref != ''
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build the SDK for the web
         if: needs.setup.outputs.sdk_ref != ''
         run: |
@@ -225,7 +271,8 @@ jobs:
         run: |
           npm ci
           if ls "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz >/dev/null 2>&1; then
-            npm install --no-save "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz
+            # Its install scripts would run in the step that holds the API key.
+            npm install --no-save --ignore-scripts "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz
           fi
           npx vite build
       - uses: actions/upload-artifact@v4
@@ -311,6 +358,9 @@ jobs:
       # regtest can't test: the third cycle. Mainnet alone runs every flow
       # that can run there.
       GLOW_THIRD: ${{ needs.setup.outputs.third }}
+      # The catalog IDs this run asked for (a comment's pick), as the regtest
+      # jobs' grep: the plan leaves every other flow out.
+      GLOW_IDS: ${{ needs.setup.outputs.ids }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -318,9 +368,11 @@ jobs:
           name: glow-build
           path: glow-build
       - uses: ./.github/actions/prepare
+      # Each job reads only its own set: with set 1 missing, the Chrome job
+      # fails here rather than falling through to the Safari job's wallets.
       - name: Open the CI wallets
         env:
-          WALLETS: ${{ matrix.wallets == '1' && secrets.GLOW_QA_MAINNET_1 || secrets.GLOW_QA_MAINNET_2 }}
+          WALLETS: ${{ matrix.wallets == '1' && secrets.GLOW_QA_MAINNET_1 || matrix.wallets == '2' && secrets.GLOW_QA_MAINNET_2 || '' }}
         run: |
           [ -n "$WALLETS" ] || { echo "::error::The CI wallet set ${{ matrix.wallets }} is not in the mainnet environment"; exit 1; }
           umask 077
