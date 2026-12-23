@@ -402,6 +402,12 @@ jobs:
           node -e "const w=require('./.qa-mainnet.json'); for (const k of ['mainnet:a','mainnet:b','mainnet:empty']) if (!w[k]?.phrase) { console.error('missing ' + k); process.exit(1); }"
       - name: Run
         continue-on-error: true
+        env:
+          # The team's own addresses (CI wallet set 3), never a tester's. C47
+          # pays the Lightning one 5 sats; the other two are typed, never paid.
+          GLOW_OWN_LN_ADDRESS: ${{ secrets.GLOW_OWN_LN_ADDRESS }}
+          GLOW_OWN_BTC_BC1Q: ${{ secrets.GLOW_OWN_BTC_BC1Q }}
+          GLOW_OWN_USD_ETHEREUM: ${{ secrets.GLOW_OWN_USD_ETHEREUM }}
         run: node scripts/run.mjs ${{ matrix.target }}
       - name: Summary
         if: always()
