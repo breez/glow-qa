@@ -61,6 +61,8 @@ for (const [key, username] of Object.entries(names)) {
   const config = defaultConfig('mainnet');
   config.apiKey = apiKey;
   config.backgroundTasksEnabled = false;
+  config.leafOptimizationConfig = { ...config.leafOptimizationConfig, autoEnabled: false };
+  config.tokenOptimizationConfig = { ...config.tokenOptimizationConfig, autoEnabled: false };
   config.realTimeSyncServerUrl = undefined;
   const storageDir = mkdtempSync(path.join(os.tmpdir(), 'glow-qa-ci-'));
   try {
@@ -91,3 +93,6 @@ console.log(`\nKeep a copy of ${file} in the team's password manager first: a se
 console.log(`Then store it for Actions and delete the file:`);
 console.log(`  gh secret set GLOW_QA_MAINNET_${set} --repo breez/glow-qa --env mainnet < ${file}`);
 console.log(`  rm ${file}`);
+
+// The SDK leaves connections open after disconnect, which would keep Node running.
+process.exit(0);
