@@ -43,7 +43,7 @@ Before each run, the planner gives every flow one place and prints the plan. A f
 |---|---|---|
 | `check.yml` | Every pull request and push to `main` | Types, test list and the catalog check. No browser, no money. |
 | `qa.yml` | Weekdays 05:00 UTC (08:00 GMT+3), or by hand | The full hosted regtest run, Chrome and Safari, about an hour. |
-| `run.yml` | Each spark-sdk pull request and push to `main`, an `@glow-qa run` comment on one, or by hand | Glow built with the SDK under test, run in parallel jobs. Regtest by default; mainnet only when asked, on the CI wallets. |
+| `run.yml` | Each spark-sdk pull request and push to `main`, an `@glow-qa run` comment on one, by hand, and on mainnet every weekday at 05:30 UTC | Glow built with the SDK under test, run in parallel jobs. Regtest by default; mainnet only when asked, on the CI wallets. |
 | `ci-balances.yml` | The 1st of each month, by hand, or a Slack bot | What each CI wallet holds and what to send where, posted to Slack. Reads only. |
 
 GitHub Actions touches real money only through `run.yml`'s mainnet jobs, on the CI wallets, within a small budget per run. Never a tester's wallets. Secrets, settings and the rest are in the [runbook](docs/runbook.md#running-in-github-actions).

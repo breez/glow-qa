@@ -2,8 +2,12 @@ name: QA run on any SDK version
 
 # One way to run the suite against any Breez SDK and Glow version, used by:
 # - spark-sdk, on each pull request and on main (workflow_call, regtest only);
-# - this repo, on demand (Actions > Run), from a "@glow-qa run" comment
-#   (mention.yml) and from Slack (repository_dispatch type glow-qa-run).
+# - this repo, on demand (Actions > QA run on any SDK version), from a
+#   "@glow-qa run" comment (spark-sdk's glow-qa-mention.yml) and from Slack
+#   (repository_dispatch type glow-qa-run);
+# - every weekday at 05:30 UTC on mainnet: only what regtest can't test (the
+#   daily regtest QA run covers the rest), on glow-web main with the SDK it
+#   pins, so it checks what users get.
 #
 # Regtest runs on fresh wallets made from the faucet in each job. Mainnet runs
 # only in this repo, on the CI wallets in the `mainnet` environment, never on a
@@ -11,6 +15,8 @@ name: QA run on any SDK version
 # screenshots and traces stay off: they show the run's wallets (2026-12-10).
 
 on:
+  schedule:
+    - cron: '30 5 * * 1-5'
   workflow_call:
     inputs:
       sdk_repository:
@@ -84,8 +90,8 @@ permissions:
 # never cuts a mainnet run short: that could stop it between paying and
 # converting back, with wallet A left in dollars. A mainnet run waits its turn.
 concurrency:
-  group: glow-qa-run-${{ inputs.network || github.event.client_payload.network || 'regtest' }}-${{ inputs.sdk_ref || github.event.client_payload.sdk_ref || github.ref }}
-  cancel-in-progress: ${{ (inputs.network || github.event.client_payload.network || 'regtest') == 'regtest' }}
+  group: glow-qa-run-${{ github.event_name == 'schedule' && 'mainnet' || inputs.network || github.event.client_payload.network || 'regtest' }}-${{ inputs.sdk_ref || github.event.client_payload.sdk_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && (inputs.network || github.event.client_payload.network || 'regtest') == 'regtest' }}
 
 jobs:
   setup:
@@ -113,10 +119,11 @@ jobs:
           # Called from spark-sdk, github.* is the caller's: take the suite from glow-qa main.
           GLOW_QA_REF: ${{ github.repository == 'breez/glow-qa' && github.sha || inputs.glow_qa_ref || 'main' }}
           # Called from another repo, never mainnet: the CI wallets live here.
-          NETWORK: ${{ github.repository != 'breez/glow-qa' && 'regtest' || inputs.network || github.event.client_payload.network || 'regtest' }}
+          NETWORK: ${{ github.repository != 'breez/glow-qa' && 'regtest' || github.event_name == 'schedule' && 'mainnet' || inputs.network || github.event.client_payload.network || 'regtest' }}
           IDS: ${{ inputs.ids || github.event.client_payload.ids }}
           BUDGET: ${{ inputs.budget || github.event.client_payload.budget }}
-          REGTEST_COVERED: ${{ inputs.regtest_covered || github.event.client_payload.regtest_covered || false }}
+          # The weekday run leaves regtest to the daily regtest QA run.
+          REGTEST_COVERED: ${{ github.event_name == 'schedule' || inputs.regtest_covered || github.event.client_payload.regtest_covered || false }}
         run: |
           [[ -z "$BUDGET" || "$BUDGET" =~ ^[0-9]+$ ]] || { echo "::error::budget must be whole sats"; exit 1; }
           case "$NETWORK" in regtest|mainnet|both) ;; *) echo "::error::network must be regtest, mainnet or both"; exit 1;; esac
