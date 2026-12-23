@@ -86,9 +86,9 @@ for (const [key, username] of Object.entries(names)) {
 }
 
 console.log(`\nSet ${set} is ready:`);
-console.log(`  A, to fund:     ${addresses['mainnet:a']}`);
-console.log(`  B, starts empty: ${addresses['mainnet:b']}`);
-console.log(`  Empty:           ${addresses['mainnet:empty']}`);
+console.log(`  A, fund with about 10 000 sats: ${addresses['mainnet:a']}`);
+console.log(`  B, fund with about 100 sats:    ${addresses['mainnet:b']}`);
+console.log(`  Empty, never fund:              ${addresses['mainnet:empty']}`);
 console.log(`\nKeep a copy of ${file} in the team's password manager first: a secret can't be read back.`);
 console.log(`Then store it for Actions and delete the file:`);
 console.log(`  gh secret set GLOW_QA_MAINNET_${set} --repo breez/glow-qa --env mainnet < ${file}`);
