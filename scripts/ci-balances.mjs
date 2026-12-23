@@ -19,6 +19,12 @@ import { LOW, TARGETS, withWallet } from './ci-sdk.mjs';
 
 dotenv.config({ path: '.env', quiet: true });
 
+// The SDK logs to the console while it connects: keep stdout for the one JSON
+// line, which ci-slack.mjs reads, and send everything else to stderr.
+const writeOut = (line) => process.stdout.write(`${line}\n`);
+console.log = (...args) => console.error(...args);
+console.info = console.log;
+
 const set = process.argv[2];
 const file = process.argv[3] ?? process.env.GLOW_MAINNET_FILE ?? '.qa-mainnet.json';
 const apiKey = process.env.BREEZ_API_KEY?.trim();
@@ -50,6 +56,6 @@ for (const key of Object.keys(TARGETS)) {
     wallets.push({ key, error: String(error?.message ?? error).split('\n')[0].slice(0, 120) });
   }
 }
-console.log(JSON.stringify({ set, wallets }));
+writeOut(JSON.stringify({ set, wallets }));
 // The SDK leaves connections open after disconnect, which would keep Node running.
 process.exit(0);

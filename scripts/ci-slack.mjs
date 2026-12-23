@@ -34,7 +34,10 @@ async function files(d) {
 const jobs = [];
 const sets = [];
 for (const f of await files(dir)) {
-  const data = JSON.parse(await readFile(f, 'utf8'));
+  // The last JSON line: a file can carry log lines before it.
+  const line = (await readFile(f, 'utf8')).split('\n').filter((l) => l.trim().startsWith('{')).pop();
+  if (!line) continue;
+  const data = JSON.parse(line);
   if (data.set) sets.push(data);
   else jobs.push(data);
 }
