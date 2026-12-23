@@ -639,6 +639,9 @@ test.describe('B. Receiving bitcoin: at a Lightning address', { tag: '@mainnet' 
       !(BREEZ_LN_DOMAINS as readonly string[]).includes(domain!),
       `${own} is not on ${BREEZ_LN_DOMAINS.join(' or ')}, so its name says nothing about names there.`
     );
+    // Glow's name field keeps only letters and digits (B23). A name with a
+    // hyphen would be typed as another name, likely free, and Save would take it.
+    test.skip(/[^a-z0-9]/.test(taken!), `${taken} cannot be typed into Glow as it is: use a name of letters and digits.`);
     // Asked of breez.cash first, as any wallet paying it would: if the name
     // were somehow free, Save would take it, so the test stops here instead.
     const lookup = await fetch(`https://breez.cash/.well-known/lnurlp/${taken}`, { signal: AbortSignal.timeout(30_000) });
