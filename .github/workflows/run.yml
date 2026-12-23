@@ -400,11 +400,19 @@ jobs:
         run: |
           node scripts/ci-summary.mjs "Mainnet ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
           node scripts/ci-summary.mjs --json "Mainnet ${{ matrix.name }}" > results.json
+      # What the set holds now and what to send where, for the Slack report.
+      - name: Read the wallets
+        if: always() && hashFiles('.qa-mainnet.json') != ''
+        continue-on-error: true
+        run: node scripts/ci-balances.mjs ${{ matrix.wallets }} .qa-mainnet.json > balances.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: results-mainnet-${{ strategy.job-index }}
-          path: results.json
+          path: |
+            results.json
+            balances.json
+          if-no-files-found: ignore
           retention-days: 1
       - name: Forget the wallets
         if: always()

@@ -9,6 +9,9 @@
  *
  * RUN_TITLE names the run (network and SDK), RUN_URL links it, BUILD is the
  * build job's result: when Glow could not be built, nothing ran.
+ *
+ * Files from `ci-balances.mjs` add what each CI wallet set holds and what to
+ * send where. With BALANCES_ONLY=1 (ci-balances.yml) that is the whole message.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -29,8 +32,14 @@ async function files(d) {
 }
 
 const jobs = [];
-for (const f of await files(dir)) jobs.push(JSON.parse(await readFile(f, 'utf8')));
+const sets = [];
+for (const f of await files(dir)) {
+  const data = JSON.parse(await readFile(f, 'utf8'));
+  if (data.set) sets.push(data);
+  else jobs.push(data);
+}
 const tests = jobs.flatMap((j) => j.tests);
+const balancesOnly = process.env.BALANCES_ONLY === '1';
 const count = (s) => tests.filter((t) => t.status === s).length;
 const failed = tests.filter((t) => t.status === 'failed');
 const flaky = tests.filter((t) => t.status === 'flaky');
@@ -43,8 +52,26 @@ const list = (rows) =>
     .concat(rows.length > MAX ? [`• and ${rows.length - MAX} more`] : [])
     .join('\n');
 
+const NAMES = { 'mainnet:a': 'A', 'mainnet:b': 'B', 'mainnet:empty': 'Empty' };
+const sats = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+function walletLine({ set, wallets }) {
+  const parts = wallets.map((w) => {
+    const name = NAMES[w.key] ?? w.key;
+    if (w.error) return `${name} could not be read (${w.error})`;
+    let part = `${name} ${sats(w.sats)} sats`;
+    if (w.dollars) part += ', still holds dollars: convert it back by hand';
+    if (w.topUp > 0) part += `, send ${sats(w.topUp)} to ${w.address}`;
+    if (w.key === 'mainnet:empty' && w.sats > 0) part += ', should be empty';
+    return part;
+  });
+  return `• Wallet set ${set}: ${parts.join('. ')}.`;
+}
+const due = sets.some((s) => s.wallets.some((w) => w.error || w.dollars || w.topUp > 0));
+
 const lines = [];
-if (build !== 'success') {
+if (balancesOnly) {
+  lines.push(`*CI wallets:* ${due ? 'some need funding or a fix' : 'all funded'}.${link}`);
+} else if (build !== 'success') {
   lines.push(`*${title}:* Glow could not be built, so nothing ran.${link}`);
 } else if (!tests.length) {
   lines.push(`*${title}:* nothing ran.${link}`);
@@ -53,4 +80,5 @@ if (build !== 'success') {
   if (failed.length) lines.push(`Failed:\n${list(failed)}`);
   if (flaky.length) lines.push(`Passed on retry:\n${list(flaky)}`);
 }
+if (sets.length) lines.push(`${balancesOnly ? '' : 'CI wallets after the run:\n'}${sets.map(walletLine).join('\n')}`);
 console.log(lines.join('\n'));
