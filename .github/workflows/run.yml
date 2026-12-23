@@ -240,7 +240,7 @@ jobs:
     steps:
       - name: Check out the Breez SDK
         if: needs.setup.outputs.sdk_ref != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ needs.setup.outputs.sdk_repository }}
           ref: ${{ needs.setup.outputs.sdk_ref }}
@@ -248,12 +248,13 @@ jobs:
           persist-credentials: false
       # Not the SDK's own setup action: that would be code from the ref under
       # test running with this workflow's token.
+      # Straight from the protobuf release: the setup-protoc action still runs on Node 20.
       - name: Install Protoc
         if: needs.setup.outputs.sdk_ref != ''
-        uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
-        with:
-          version: '30.2'
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/protoc.zip" https://github.com/protocolbuffers/protobuf/releases/download/v30.2/protoc-30.2-linux-x86_64.zip
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
       - name: Cache Rust
         if: needs.setup.outputs.sdk_ref != ''
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -266,12 +267,12 @@ jobs:
           cargo xtask package wasm::web
           find packages/wasm -name .gitignore -delete
           (cd packages/wasm && npm pack --pack-destination "$RUNNER_TEMP")
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: breez/glow-web
           ref: ${{ needs.setup.outputs.glow_web_ref }}
           path: _glow-web
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Build Glow
@@ -285,7 +286,7 @@ jobs:
             npm install --no-save --ignore-scripts "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz
           fi
           npx vite build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: glow-build
           path: _glow-web/dist
@@ -311,11 +312,11 @@ jobs:
       BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
       GREP: ${{ needs.setup.outputs.grep }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: breez/glow-qa
           ref: ${{ needs.setup.outputs.glow_qa_ref }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: glow-build
           path: glow-build
@@ -345,7 +346,7 @@ jobs:
         run: |
           node scripts/ci-summary.mjs "Regtest ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
           node scripts/ci-summary.mjs --json "Regtest ${{ matrix.name }}" > results.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: results-regtest-${{ strategy.job-index }}
@@ -383,8 +384,8 @@ jobs:
       # jobs' grep: the plan leaves every other flow out.
       GLOW_IDS: ${{ needs.setup.outputs.ids }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
         with:
           name: glow-build
           path: glow-build
@@ -412,7 +413,7 @@ jobs:
         if: always() && hashFiles('.qa-mainnet.json') != ''
         continue-on-error: true
         run: node scripts/ci-balances.mjs ${{ matrix.wallets }} .qa-mainnet.json > balances.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: results-mainnet-${{ strategy.job-index }}
@@ -437,11 +438,11 @@ jobs:
       SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
       QA_TESTING_CHANNEL: C054MK3GZBM
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: breez/glow-qa
           ref: ${{ needs.setup.outputs.glow_qa_ref }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: results-*
           path: results
