@@ -1,4 +1,4 @@
-name: Plan update
+name: Daily test plan update
 
 # Part 1 of the morning (playbook/morning/1-plan-update.md): Claude brings the
 # tests in line with what merged on glow-web and in Glow's SDK build, as a PR a

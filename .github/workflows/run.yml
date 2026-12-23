@@ -1,4 +1,4 @@
-name: Run
+name: QA run on any SDK version
 
 # One way to run the suite against any Breez SDK and Glow version, used by:
 # - spark-sdk, on each pull request and on main (workflow_call, regtest only);
@@ -47,6 +47,9 @@ on:
         required: true
       BREEZ_API_KEY:
         required: true
+      # Optional: without it the run posts nothing to Slack.
+      SLACK_BOT_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       sdk_ref:
@@ -316,7 +319,10 @@ jobs:
         # The faucet takes few callers at once: each pair job funds its own pair.
         if: startsWith(matrix.name, 'Pair')
         run: sleep $(( (${{ strategy.job-index }} % 4) * 20 ))
+      # Failing tests don't fail the job: they are in the summary and the Slack
+      # report. The run fails only when it could not run or report.
       - name: Run
+        continue-on-error: true
         env:
           GLOW_PLAN: artifacts/plan.json
         run: |
@@ -329,7 +335,15 @@ jobs:
           exit $status
       - name: Summary
         if: always()
-        run: node scripts/ci-summary.mjs "Regtest ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          node scripts/ci-summary.mjs "Regtest ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci-summary.mjs --json "Regtest ${{ matrix.name }}" > results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-regtest-${{ strategy.job-index }}
+          path: results.json
+          retention-days: 1
 
   mainnet:
     needs: [setup, build]
@@ -379,10 +393,61 @@ jobs:
           printf '%s' "$WALLETS" > .qa-mainnet.json
           node -e "const w=require('./.qa-mainnet.json'); for (const k of ['mainnet:a','mainnet:b','mainnet:empty']) if (!w[k]?.phrase) { console.error('missing ' + k); process.exit(1); }"
       - name: Run
+        continue-on-error: true
         run: node scripts/run.mjs ${{ matrix.target }}
       - name: Summary
         if: always()
-        run: node scripts/ci-summary.mjs "Mainnet ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          node scripts/ci-summary.mjs "Mainnet ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci-summary.mjs --json "Mainnet ${{ matrix.name }}" > results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-mainnet-${{ strategy.job-index }}
+          path: results.json
+          retention-days: 1
       - name: Forget the wallets
         if: always()
         run: rm -f .qa-mainnet.json
+
+  # One Slack message for the whole run, failing tests or not. This job decides
+  # how the run ends: it fails when Slack refused the report. Called from
+  # another repo, which passes no Slack token, it posts nothing.
+  report:
+    needs: [setup, build, regtest, mainnet]
+    if: ${{ always() && needs.setup.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+      SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+      QA_TESTING_CHANNEL: C054MK3GZBM
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: breez/glow-qa
+          ref: ${{ needs.setup.outputs.glow_qa_ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+      - name: Write the report
+        env:
+          RUN_TITLE: Glow QA run on ${{ needs.setup.outputs.network }}, SDK ${{ needs.setup.outputs.sdk_ref || 'as glow-web pins it' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BUILD: ${{ needs.build.result }}
+        run: node scripts/ci-slack.mjs results > slack.txt && cat slack.txt
+      - name: Post to Slack
+        if: env.SLACK_BOT_TOKEN != ''
+        run: |
+          text="$(cat slack.txt)"
+          refused=0
+          for channel in $(printf '%s\n' "$SLACK_CHANNEL" "$QA_TESTING_CHANNEL" | awk 'NF && !seen[$0]++'); do
+            answer=$(jq -n --arg channel "$channel" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
+              | curl -sS -X POST https://slack.com/api/chat.postMessage \
+                  -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @-)
+            if ! echo "$answer" | jq -e .ok > /dev/null; then
+              echo "::error::Slack did not take the report in $channel: $(echo "$answer" | jq -r '.error // "no answer"')"
+              refused=1
+            fi
+          done
+          exit $refused
