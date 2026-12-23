@@ -10,8 +10,9 @@
  * RUN_TITLE names the run (network and SDK), RUN_URL links it, BUILD is the
  * build job's result: when Glow could not be built, nothing ran.
  *
- * Files from `ci-balances.mjs` add what each CI wallet set holds and what to
- * send where. With BALANCES_ONLY=1 (ci-balances.yml) that is the whole message.
+ * Files from `ci-balances.mjs` add the CI wallets that need something: funding,
+ * or a fix. The others are left out. With BALANCES_ONLY=1 (ci-balances.yml)
+ * that is the whole message, and when no wallet needs anything it is empty.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -57,6 +58,7 @@ const list = (rows) =>
 
 const NAMES = { 'mainnet:a': 'A', 'mainnet:b': 'B', 'mainnet:empty': 'Empty' };
 const sats = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const needsHelp = (w) => w.error || w.dollars || w.topUp > 0 || (w.key === 'mainnet:empty' && w.sats > 0);
 function walletLine({ set, wallets }) {
   const parts = wallets.map((w) => {
     const name = NAMES[w.key] ?? w.key;
@@ -69,11 +71,15 @@ function walletLine({ set, wallets }) {
   });
   return `• Wallet set ${set}: ${parts.join('. ')}.`;
 }
-const due = sets.some((s) => s.wallets.some((w) => w.error || w.dollars || w.topUp > 0));
+const due = sets
+  .map((s) => ({ ...s, wallets: s.wallets.filter(needsHelp) }))
+  .filter((s) => s.wallets.length)
+  .sort((a, b) => a.set.localeCompare(b.set));
 
 const lines = [];
 if (balancesOnly) {
-  lines.push(`*CI wallets:* ${due ? 'some need funding or a fix' : 'all funded'}.${link}`);
+  if (!sets.length) lines.push(`*CI wallets:* none could be read.${link}`);
+  else if (due.length) lines.push(`*CI wallets that need funding or a fix:*${link}`);
 } else if (build !== 'success') {
   lines.push(`*${title}:* Glow could not be built, so nothing ran.${link}`);
 } else if (!tests.length) {
@@ -83,5 +89,5 @@ if (balancesOnly) {
   if (failed.length) lines.push(`Failed:\n${list(failed)}`);
   if (flaky.length) lines.push(`Passed on retry:\n${list(flaky)}`);
 }
-if (sets.length) lines.push(`${balancesOnly ? '' : 'CI wallets after the run:\n'}${sets.map(walletLine).join('\n')}`);
-console.log(lines.join('\n'));
+if (due.length) lines.push(`${balancesOnly ? '' : 'CI wallets that need funding or a fix:\n'}${due.map(walletLine).join('\n')}`);
+if (lines.length) console.log(lines.join('\n'));

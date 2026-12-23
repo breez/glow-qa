@@ -86,11 +86,12 @@ on:
 permissions:
   contents: read
 
-# A newer run of the same SDK version and network replaces a regtest run, but
-# never cuts a mainnet run short: that could stop it between paying and
-# converting back, with wallet A left in dollars. A mainnet run waits its turn.
+# A newer run of the same SDK version replaces a regtest run, but never a
+# mainnet run: that could stop it between paying and converting back, with
+# wallet A left in dollars. Each mainnet run is a group of its own here; its
+# mainnet jobs wait their turn on the CI wallets instead (below).
 concurrency:
-  group: glow-qa-run-${{ github.event_name == 'schedule' && 'mainnet' || inputs.network || github.event.client_payload.network || 'regtest' }}-${{ inputs.sdk_ref || github.event.client_payload.sdk_ref || github.ref }}
+  group: glow-qa-run-${{ github.event_name == 'schedule' && 'mainnet' || inputs.network || github.event.client_payload.network || 'regtest' }}-${{ (github.event_name == 'schedule' || (inputs.network || github.event.client_payload.network || 'regtest') != 'regtest') && github.run_id || inputs.sdk_ref || github.event.client_payload.sdk_ref || github.ref }}
   cancel-in-progress: ${{ github.event_name != 'schedule' && (inputs.network || github.event.client_payload.network || 'regtest') == 'regtest' }}
 
 jobs:
@@ -353,6 +354,31 @@ jobs:
           path: results.json
           retention-days: 1
 
+  # Says on Slack when this run has to wait for the CI wallets. Only a notice:
+  # the mainnet jobs' concurrency group does the waiting, so a failure here
+  # stops nothing.
+  queued:
+    needs: [setup, build]
+    if: needs.setup.outputs.mainnet != '[]' && github.repository == 'breez/glow-qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    env:
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+      SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+      QA_TESTING_CHANNEL: C054MK3GZBM
+    steps:
+      - uses: actions/checkout@v6
+      - name: Look for a run on the CI wallets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_TITLE: Glow QA run on ${{ needs.setup.outputs.network }}, SDK ${{ needs.setup.outputs.sdk_ref || 'as glow-web pins it' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/ci-queued.sh > slack.txt && cat slack.txt
+      - name: Post to Slack
+        if: env.SLACK_BOT_TOKEN != ''
+        run: scripts/ci-post.sh slack.txt
+
   mainnet:
     needs: [setup, build]
     if: needs.setup.outputs.mainnet != '[]' && github.repository == 'breez/glow-qa'
@@ -362,6 +388,12 @@ jobs:
     # The CI wallets' phrases are secrets of this environment, which only this
     # repo's main branch can use. Never a tester's wallets.
     environment: mainnet
+    # One job at a time on a wallet set, whatever the SDK version: two at once
+    # would see each other's payments. ci-balances.yml waits in the same line.
+    # queue: max keeps every waiting job; the default keeps only the newest.
+    concurrency:
+      group: glow-qa-ci-wallets-${{ matrix.wallets }}
+      queue: max
     strategy:
       fail-fast: false
       matrix:
@@ -414,7 +446,8 @@ jobs:
         run: |
           node scripts/ci-summary.mjs "Mainnet ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
           node scripts/ci-summary.mjs --json "Mainnet ${{ matrix.name }}" > results.json
-      # What the set holds now and what to send where, for the Slack report.
+      # What the set holds now, for the Slack report: it names only the wallets
+      # that need funding or a fix.
       - name: Read the wallets
         if: always() && hashFiles('.qa-mainnet.json') != ''
         continue-on-error: true
@@ -460,16 +493,4 @@ jobs:
         run: node scripts/ci-slack.mjs results > slack.txt && cat slack.txt
       - name: Post to Slack
         if: env.SLACK_BOT_TOKEN != ''
-        run: |
-          text="$(cat slack.txt)"
-          refused=0
-          for channel in $(printf '%s\n' "$SLACK_CHANNEL" "$QA_TESTING_CHANNEL" | awk 'NF && !seen[$0]++'); do
-            answer=$(jq -n --arg channel "$channel" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
-              | curl -sS -X POST https://slack.com/api/chat.postMessage \
-                  -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @-)
-            if ! echo "$answer" | jq -e .ok > /dev/null; then
-              echo "::error::Slack did not take the report in $channel: $(echo "$answer" | jq -r '.error // "no answer"')"
-              refused=1
-            fi
-          done
-          exit $refused
+        run: scripts/ci-post.sh slack.txt
