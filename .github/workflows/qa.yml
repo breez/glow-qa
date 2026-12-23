@@ -1,4 +1,8 @@
-name: QA
+name: Daily regtest QA
+
+# The run counts as done when its report reaches Slack, failing tests or not:
+# the tests' own results are in the report. It fails when the suite could not
+# report, or Slack refused the report.
 
 on:
   schedule:
@@ -71,10 +75,12 @@ jobs:
           code=${PIPESTATUS[0]}
           echo "$code" > "$RUNNER_TEMP/morning/run-exit.txt"
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          exit "$code"
+          if [ "$code" != 0 ]; then echo "::warning::Some tests failed (exit $code): the report lists them."; fi
       # Part 2 of the morning (playbook/morning/2-results.md): a test that was
       # wrong is fixed and rerun, a Glow bug is only written up.
       - name: Read the failures
+        # A help to the report, not the report: when it can't run, the report still goes out.
+        continue-on-error: true
         if: ${{ !cancelled() && steps.run.outputs.code != '0' && steps.run.outputs.code != '' && env.HAS_CLAUDE == 'true' }}
         uses: anthropics/claude-code-action@v1
         env:
@@ -91,6 +97,7 @@ jobs:
             --max-turns 200
             --allowedTools "Read,Glob,Grep,Edit,Write,Bash(node scripts/only.mjs --regtest:*),Bash(node scripts/plan-update-fetch.mjs:*),Bash(npx playwright test --list:*)"
       - name: Propose the test fixes
+        continue-on-error: true
         if: ${{ !cancelled() && env.HAS_CLAUDE == 'true' }}
         run: |
           set -euo pipefail
@@ -149,7 +156,8 @@ jobs:
           git add -A
           git commit -qm "Report $RUN_FOLDER"
           git push -q
-      # After publishing, so the report link works. A Slack error leaves a warning, not a failed run.
+      # After publishing, so the report link works. This step decides how the run ends: it
+      # fails when there was no report to post or Slack refused it, in any channel.
       # The report goes to SLACK_CHANNEL and to #qa-testing (C054MK3GZBM), once each.
       - name: Post to Slack
         if: ${{ !cancelled() && env.HAS_SLACK == 'true' }}
@@ -160,10 +168,15 @@ jobs:
         run: |
           f=report/slack.txt; [ -f "$f" ] || f="reports-repo/runs/$RUN_FOLDER/slack.txt"
           text="$(cat "$f" 2>/dev/null || echo "⚪ *Glow QA stopped before its results.* <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|Run log>")"
+          refused=0
           for channel in $(printf '%s\n' "$SLACK_CHANNEL" "$QA_TESTING_CHANNEL" | awk 'NF && !seen[$0]++'); do
             answer=$(jq -n --arg channel "$channel" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
               | curl -sS -X POST https://slack.com/api/chat.postMessage \
                   -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @-)
-            echo "$answer" | jq -e .ok > /dev/null \
-              || echo "::warning::Slack did not take the report in $channel: $(echo "$answer" | jq -r '.error // "no answer"')"
+            if ! echo "$answer" | jq -e .ok > /dev/null; then
+              echo "::error::Slack did not take the report in $channel: $(echo "$answer" | jq -r '.error // "no answer"')"
+              refused=1
+            fi
           done
+          [ -f "$f" ] || { echo "::error::The run stopped before its results, so there was no report to post."; exit 1; }
+          exit $refused

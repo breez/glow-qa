@@ -1,4 +1,4 @@
-name: Check
+name: Suite checks
 
 on:
   pull_request:
