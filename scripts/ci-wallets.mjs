@@ -16,10 +16,9 @@
  * Needs BREEZ_API_KEY in .env, like the rest of the mainnet tools.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import dotenv from 'dotenv';
+import { TARGETS, sats, withWallet } from './ci-sdk.mjs';
 
 dotenv.config({ path: '.env', quiet: true });
 
@@ -50,7 +49,6 @@ const wallets = JSON.parse(readFileSync(file, 'utf8'));
 
 // 2. Give each its name. Glow registered a random one when it first opened;
 // registering again replaces it.
-const { connect, defaultConfig } = await import('@breeztech/breez-sdk-spark');
 const addresses = {};
 for (const [key, username] of Object.entries(names)) {
   const phrase = wallets[key]?.phrase;
@@ -58,36 +56,22 @@ for (const [key, username] of Object.entries(names)) {
     console.error(`${file} has no ${key}. Delete the file and run this again.`);
     process.exit(1);
   }
-  const config = defaultConfig('mainnet');
-  config.apiKey = apiKey;
-  config.backgroundTasksEnabled = false;
-  config.leafOptimizationConfig = { ...config.leafOptimizationConfig, autoEnabled: false };
-  config.tokenOptimizationConfig = { ...config.tokenOptimizationConfig, autoEnabled: false };
-  config.realTimeSyncServerUrl = undefined;
-  const storageDir = mkdtempSync(path.join(os.tmpdir(), 'glow-qa-ci-'));
-  try {
-    const sdk = await connect({ config, seed: { type: 'mnemonic', mnemonic: phrase }, storageDir });
-    try {
-      const current = await sdk.getLightningAddress();
-      if (current?.username !== username) {
-        if (!(await sdk.checkLightningAddressAvailable({ username }))) {
-          console.error(`${username} is taken. Is set ${set} already made somewhere else?`);
-          process.exit(1);
-        }
-        await sdk.registerLightningAddress({ username, description: `Glow QA CI wallet (${key.split(':')[1]}, set ${set})` });
+  addresses[key] = await withWallet(phrase, apiKey, async (sdk) => {
+    const current = await sdk.getLightningAddress();
+    if (current?.username !== username) {
+      if (!(await sdk.checkLightningAddressAvailable({ username }))) {
+        console.error(`${username} is taken. Is set ${set} already made somewhere else?`);
+        process.exit(1);
       }
-      addresses[key] = (await sdk.getLightningAddress())?.lightningAddress;
-    } finally {
-      await sdk.disconnect();
+      await sdk.registerLightningAddress({ username, description: `Glow QA CI wallet (${key.split(':')[1]}, set ${set})` });
     }
-  } finally {
-    rmSync(storageDir, { recursive: true, force: true });
-  }
+    return (await sdk.getLightningAddress())?.lightningAddress;
+  });
 }
 
 console.log(`\nSet ${set} is ready:`);
-console.log(`  A, fund with about 10 000 sats: ${addresses['mainnet:a']}`);
-console.log(`  B, fund with about 100 sats:    ${addresses['mainnet:b']}`);
+console.log(`  A, fund with about ${sats(TARGETS['mainnet:a'])} sats: ${addresses['mainnet:a']}`);
+console.log(`  B, fund with about ${sats(TARGETS['mainnet:b'])} sats:    ${addresses['mainnet:b']}`);
 console.log(`  Empty, never fund:              ${addresses['mainnet:empty']}`);
 console.log(`\nKeep a copy of ${file} in the team's password manager first: a secret can't be read back.`);
 console.log(`Then store it for Actions and delete the file:`);
