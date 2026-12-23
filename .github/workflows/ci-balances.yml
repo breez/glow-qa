@@ -1,10 +1,13 @@
 name: CI wallet balances
 
-# What each CI wallet set holds, and what to send where to bring it back up,
-# posted to Slack. Monthly, as the reminder to fund them; by hand from Actions;
-# or by a Slack bot through repository_dispatch (type glow-qa-wallets). Every
-# mainnet run of run.yml adds the same lines to its own Slack report.
-# It only reads: nothing is paid. The run fails when Slack refused the report.
+# Reads what each CI wallet set holds and posts to Slack the wallets that need
+# something: funding, or a fix (dollars left over, an empty wallet with money,
+# one that cannot be read). When none does, it posts nothing; the run's log
+# has every balance. Monthly, as the reminder to fund them; by hand from
+# Actions; or by a Slack bot through repository_dispatch (type
+# glow-qa-wallets). Every mainnet run of run.yml adds the same lines to its own
+# Slack report. It only reads: nothing is paid. The run fails when Slack
+# refused the report.
 on:
   schedule:
     - cron: '0 6 1 * *'
@@ -16,17 +19,24 @@ permissions:
   contents: read
 
 jobs:
-  balances:
+  read:
     if: github.repository == 'breez/glow-qa'
+    name: Read set ${{ matrix.set }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The CI wallets' phrases are secrets of this environment.
     environment: mainnet
+    strategy:
+      fail-fast: false
+      matrix:
+        set: ['1', '2']
+    # Waits for run.yml's mainnet job on this set: halfway through one, the
+    # wallets hold dollars and would be reported as broken.
+    concurrency:
+      group: glow-qa-ci-wallets-${{ matrix.set }}
+      queue: max
     env:
       BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
-      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-      SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
-      QA_TESTING_CHANNEL: C054MK3GZBM
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -34,28 +44,43 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Read set 1
+      - name: Read the wallets
         env:
-          WALLETS: ${{ secrets.GLOW_QA_MAINNET_1 }}
+          SET: ${{ matrix.set }}
+          WALLETS: ${{ matrix.set == '1' && secrets.GLOW_QA_MAINNET_1 || matrix.set == '2' && secrets.GLOW_QA_MAINNET_2 || '' }}
         run: |
-          mkdir -p results
-          if [ -z "$WALLETS" ]; then echo '{"set":"1","wallets":[{"key":"mainnet:a","error":"set 1 is not stored"}]}' > results/set-1.json; exit 0; fi
-          umask 077
-          printf '%s' "$WALLETS" > .qa-ci-1.json
-          node scripts/ci-balances.mjs 1 .qa-ci-1.json > results/set-1.json
-          rm -f .qa-ci-1.json
-      - name: Read set 2
-        env:
-          WALLETS: ${{ secrets.GLOW_QA_MAINNET_2 }}
-        run: |
-          if [ -z "$WALLETS" ]; then echo '{"set":"2","wallets":[{"key":"mainnet:a","error":"set 2 is not stored"}]}' > results/set-2.json; exit 0; fi
-          umask 077
-          printf '%s' "$WALLETS" > .qa-ci-2.json
-          node scripts/ci-balances.mjs 2 .qa-ci-2.json > results/set-2.json
-          rm -f .qa-ci-2.json
+          failed() { echo "{\"set\":\"$SET\",\"wallets\":[{\"key\":\"mainnet:a\",\"error\":\"$1\"}]}" > balances.json; }
+          if [ -z "$WALLETS" ]; then
+            failed "set $SET is not stored"
+          else
+            umask 077
+            printf '%s' "$WALLETS" > .qa-ci-wallets.json
+            node scripts/ci-balances.mjs "$SET" .qa-ci-wallets.json > balances.json || failed "the read failed, see the run"
+          fi
+          cat balances.json
       - name: Forget the wallets
         if: always()
-        run: rm -f .qa-ci-*.json
+        run: rm -f .qa-ci-wallets.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: results-set-${{ matrix.set }}
+          path: balances.json
+          retention-days: 1
+
+  report:
+    needs: read
+    if: ${{ !cancelled() && github.repository == 'breez/glow-qa' }}
+    runs-on: ubuntu-latest
+    env:
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+      SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+      QA_TESTING_CHANNEL: C054MK3GZBM
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: results-*
+          path: results
       - name: Write the report
         env:
           BALANCES_ONLY: '1'
@@ -63,16 +88,4 @@ jobs:
         run: node scripts/ci-slack.mjs results > slack.txt && cat slack.txt
       - name: Post to Slack
         if: env.SLACK_BOT_TOKEN != ''
-        run: |
-          text="$(cat slack.txt)"
-          refused=0
-          for channel in $(printf '%s\n' "$SLACK_CHANNEL" "$QA_TESTING_CHANNEL" | awk 'NF && !seen[$0]++'); do
-            answer=$(jq -n --arg channel "$channel" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
-              | curl -sS -X POST https://slack.com/api/chat.postMessage \
-                  -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @-)
-            if ! echo "$answer" | jq -e .ok > /dev/null; then
-              echo "::error::Slack did not take the report in $channel: $(echo "$answer" | jq -r '.error // "no answer"')"
-              refused=1
-            fi
-          done
-          exit $refused
+        run: scripts/ci-post.sh slack.txt
