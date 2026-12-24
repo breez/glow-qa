@@ -9,6 +9,8 @@
  *
  * RUN_TITLE names the run (network and SDK), RUN_URL links it, BUILD is the
  * build job's result: when Glow could not be built, nothing ran.
+ * REGTEST_JOBS and MAINNET_JOBS are the setup job's matrices: a job among them
+ * that left no test results stopped before its tests, and the report names it.
  *
  * Files from `ci-balances.mjs` add the CI wallets that need something: funding,
  * or a fix. The others are left out. With BALANCES_ONLY=1 (ci-balances.yml)
@@ -43,6 +45,11 @@ for (const f of await files(dir)) {
   else jobs.push(data);
 }
 const tests = jobs.flatMap((j) => j.tests);
+const expected = [
+  ...JSON.parse(process.env.REGTEST_JOBS || '[]').map((j) => `Regtest ${j.name}`),
+  ...JSON.parse(process.env.MAINNET_JOBS || '[]').map((j) => `Mainnet ${j.name}`),
+];
+const stopped = expected.filter((name) => !jobs.some((j) => j.job === name && j.tests.length));
 const balancesOnly = process.env.BALANCES_ONLY === '1';
 const count = (s) => tests.filter((t) => t.status === s).length;
 const failed = tests.filter((t) => t.status === 'failed');
@@ -89,5 +96,7 @@ if (balancesOnly) {
   if (failed.length) lines.push(`Failed:\n${list(failed)}`);
   if (flaky.length) lines.push(`Passed on retry:\n${list(flaky)}`);
 }
+if (!balancesOnly && build === 'success' && tests.length && stopped.length)
+  lines.push(`Stopped before its tests ran: ${stopped.join(', ')}.`);
 if (due.length) lines.push(`${balancesOnly ? '' : 'CI wallets that need funding or a fix:\n'}${due.map(walletLine).join('\n')}`);
 if (lines.length) console.log(lines.join('\n'));
