@@ -114,7 +114,15 @@ export async function playLightningAddress(
     maxSats,
     commentAllowed = 0,
     payment = 'refuse',
-  }: { minSats: number; maxSats: number; commentAllowed?: number; payment?: PlayedPayment },
+    identifier = address,
+  }: {
+    minSats: number;
+    maxSats: number;
+    commentAllowed?: number;
+    payment?: PlayedPayment;
+    /** The address the service's metadata names as its own (the default: the one played). */
+    identifier?: string;
+  },
 ): Promise<() => Promise<void>> {
   const [user, domain] = address.split('@');
   if (!user || !domain) throw new Error(`Not a Lightning address: ${address}`);
@@ -147,7 +155,7 @@ export async function playLightningAddress(
         maxSendable: maxSats * 1000,
         metadata: JSON.stringify([
           ['text/plain', 'Glow QA played service'],
-          ['text/identifier', address],
+          ['text/identifier', identifier],
         ]),
         commentAllowed,
       },

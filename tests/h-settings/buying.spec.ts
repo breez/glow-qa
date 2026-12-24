@@ -5,8 +5,8 @@ import { invoiceDescription } from '../../src/utils/bolt11';
 /**
  * Group H: buying bitcoin.
  *
- * On mainnet Buy opens a sheet with MoonPay and Cash App to choose from. Each
- * asks for an amount first. MoonPay's is in dollars, at least $20, with quick
+ * On mainnet Buy opens a sheet with MoonPay, Cash App and Mt Pelerin to choose
+ * from. Each asks for an amount first. MoonPay's is in dollars, at least $20, with quick
  * amounts; Continue opens MoonPay's checkout in a new tab, delivering USDC to
  * the USD balance or bitcoin, by the mode the wallet is in (#540).
  *
@@ -29,12 +29,13 @@ async function openMoonpay(glow: GlowApp) {
 }
 
 test.describe('H. Settings, buying bitcoin, error messages: buying bitcoin', () => {
-  test('H14 Buy offers MoonPay and Cash App @smoke', { tag: '@mainnet' }, async ({ emptyWallet: glow, view }) => {
+  test('H14 Buy offers MoonPay, Cash App and Mt Pelerin @smoke', { tag: '@mainnet' }, async ({ emptyWallet: glow, view }) => {
     await glow.wallet.buyButton.click();
 
     await expect(glow.buy.heading).toBeVisible();
     await expect(glow.buy.provider('MoonPay')).toBeVisible();
     await expect(glow.buy.provider('Cash App')).toBeVisible();
+    await expect(glow.buy.provider('Mt Pelerin')).toBeVisible();
 
     await view.check('buy');
   });

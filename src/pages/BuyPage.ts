@@ -4,10 +4,11 @@ import { topSheet } from './sheet';
 /**
  * Buying, two places.
  *
- * Buy on the wallet screen: on mainnet the web app offers MoonPay and Cash App
- * in a sheet to choose from. Each asks for an amount first: MoonPay in dollars,
- * at least $20, then opens its checkout (#540). Off mainnet Cash App is
- * filtered out, and a lone MoonPay opens straight on its amount.
+ * Buy on the wallet screen: on mainnet the web app offers MoonPay, Cash App and
+ * Mt Pelerin in a sheet to choose from. Each asks for an amount first: MoonPay
+ * in dollars, at least $20, then opens its checkout (#540); Mt Pelerin in the
+ * currency the balance shows, or in sats. Off mainnet Cash App and Mt Pelerin
+ * are filtered out, and a lone MoonPay opens straight on its amount.
  *
  * Settings → Buy Bitcoin: no buying at all, only the providers to switch on or
  * off and put in order. Cash App and Mt Pelerin are listed on every network,
@@ -43,8 +44,8 @@ export class BuyPage {
     this.moonpayArrives = topSheet(page).getByText(/^Arrives (as bitcoin|in your USD balance) within minutes\. MoonPay shows its fees at checkout\.$/);
   }
 
-  /** A provider in the Buy sheet: 'MoonPay' or 'Cash App'. */
-  provider(name: 'MoonPay' | 'Cash App'): Locator {
+  /** A provider in the Buy sheet: 'MoonPay', 'Cash App' or 'Mt Pelerin'. */
+  provider(name: 'MoonPay' | 'Cash App' | 'Mt Pelerin'): Locator {
     return topSheet(this.page).getByRole('button', { name });
   }
 
