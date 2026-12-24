@@ -722,6 +722,32 @@ test.describe('C. Sending bitcoin', () => {
       }
     });
 
+    test('C97 a LNURL whose service names an address on another domain is not shown as that address', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
+      /*
+       * Any service can publish any address in its metadata. A bare LNURL
+       * carries no address of its own, so Glow reads one from that metadata,
+       * and only when it is on the service's own domain (glow-web 67978b9). The
+       * played service names someone else's address: the amount screen is not
+       * "Pay to" that address, and nothing is paid.
+       */
+      const stop = await playLightningAddress(glow.page, PLAYED_LIGHTNING_ADDRESS, {
+        minSats: 1,
+        maxSats: 1_000_000,
+        identifier: 'someone@walletofsatoshi.com',
+      });
+      try {
+        await glow.openSend();
+        await glow.send.enterDestination(lnurlFor(PLAYED_LIGHTNING_ADDRESS));
+        await expect(glow.send.lnurlAmountInput).toBeVisible({ timeout: 45_000 });
+
+        await expect(topSheet(glow.page).getByText(/Pay to/), 'a foreign address is not shown as who is paid').toHaveCount(0);
+        await expect(topSheet(glow.page).getByText('someone@walletofsatoshi.com')).toHaveCount(0);
+        await glow.closeSheet();
+      } finally {
+        await stop();
+      }
+    });
+
     test('C29 a service invoice for another amount is refused', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
       // The service hands back wallet B's invoice for one sat more than was
       // asked: the one way a service could take more than agreed. Never paid.

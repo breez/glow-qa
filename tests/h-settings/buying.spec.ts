@@ -5,15 +5,17 @@ import { invoiceDescription } from '../../src/utils/bolt11';
 /**
  * Group H: buying bitcoin.
  *
- * On mainnet Buy opens a sheet with MoonPay and Cash App to choose from. Each
- * asks for an amount first. MoonPay's is in dollars, at least $20, with quick
+ * On mainnet Buy opens a sheet with MoonPay, Cash App and Mt Pelerin to choose
+ * from. Each asks for an amount first. MoonPay's is in dollars, at least $20, with quick
  * amounts; Continue opens MoonPay's checkout in a new tab, delivering USDC to
  * the USD balance or bitcoin, by the mode the wallet is in (#540).
  *
  * Glow opens a blank tab as Continue is tapped and points it at MoonPay once
  * the SDK has the link, so what to wait for is a new page, not a sheet. No
  * purchase is ever completed: MoonPay's flow is MoonPay's, but sending the
- * user to the wrong place is Glow's.
+ * user to the wrong place is Glow's. Mt Pelerin works the same way: an amount
+ * in the currency the balance shows (dollars by default), or in sats, then its
+ * checkout in a new tab (glow-web #633).
  */
 
 const MOONPAY_TAB_WAIT = 30_000;
@@ -29,12 +31,13 @@ async function openMoonpay(glow: GlowApp) {
 }
 
 test.describe('H. Settings, buying bitcoin, error messages: buying bitcoin', () => {
-  test('H14 Buy offers MoonPay and Cash App @smoke', { tag: '@mainnet' }, async ({ emptyWallet: glow, view }) => {
+  test('H14 Buy offers MoonPay, Cash App and Mt Pelerin @smoke', { tag: '@mainnet' }, async ({ emptyWallet: glow, view }) => {
     await glow.wallet.buyButton.click();
 
     await expect(glow.buy.heading).toBeVisible();
     await expect(glow.buy.provider('MoonPay')).toBeVisible();
     await expect(glow.buy.provider('Cash App')).toBeVisible();
+    await expect(glow.buy.provider('Mt Pelerin')).toBeVisible();
 
     await view.check('buy');
   });
@@ -112,6 +115,32 @@ test.describe('H. Settings, buying bitcoin, error messages: buying bitcoin', () 
         await expect.poll(() => glow.stable.currentUnit(), { timeout: 60_000 }).toBe('SATS');
       }
     }
+  });
+
+  test('H53 Mt Pelerin asks for an amount in dollars and says it arrives as bitcoin', { tag: '@mainnet' }, async ({ emptyWallet: glow, view }) => {
+    await glow.wallet.buyButton.click();
+    await glow.buy.provider('Mt Pelerin').click();
+
+    // The balance shows dollars, a currency Mt Pelerin takes, so it starts there.
+    await expect(glow.buy.mtPelerinAmount).toHaveAttribute('placeholder', 'Enter amount in USD');
+    for (const dollars of [50, 100, 200]) await expect(glow.buy.mtPelerinQuick(dollars)).toBeVisible();
+    await expect(glow.buy.mtPelerinArrives).toHaveText('Arrives as bitcoin. Mt Pelerin shows its fees at checkout.');
+    await view.check('buy, mt pelerin amount');
+    await glow.closeSheet();
+  });
+
+  test('H54 Mt Pelerin with an amount lands on mtpelerin.com', { tag: '@mainnet' }, async ({ emptyWallet: glow }) => {
+    await glow.wallet.buyButton.click();
+    await glow.buy.provider('Mt Pelerin').click();
+    await glow.buy.mtPelerinQuick(50).click();
+    const opened = glow.page.context().waitForEvent('page', { timeout: MOONPAY_TAB_WAIT }).catch(() => null);
+    await glow.buy.mtPelerinContinue.click();
+    const provider = await opened;
+
+    expect(provider, 'Choosing Mt Pelerin opened no window').not.toBeNull();
+    await provider!.waitForLoadState('domcontentloaded').catch(() => {});
+    await expect(provider!).toHaveURL(/mtpelerin\.com/i);
+    await provider!.close();
   });
 
   test.describe('a Cash App amount', () => {
