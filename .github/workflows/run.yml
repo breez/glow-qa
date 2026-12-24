@@ -198,7 +198,7 @@ jobs:
               {"name":"Chrome 2/2","projects":"chrome-phone","shard":"2/2"},
               {"name":"Pair 1/2","projects":"pair-chrome","shard":"1/2"},
               {"name":"Pair 2/2","projects":"pair-chrome","shard":"2/2"}]'
-            mainnet='[{"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"}]'
+            mainnet='[{"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1","browsers":"chromium"}]'
           else
             regtest='[
               {"name":"Chrome 1/2","projects":"chrome-phone","shard":"1/2"},
@@ -210,8 +210,8 @@ jobs:
               {"name":"Pair 3/4","projects":"pair-chrome pair-safari","shard":"3/4"},
               {"name":"Pair 4/4","projects":"pair-chrome pair-safari","shard":"4/4"}]'
             mainnet='[
-              {"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"},
-              {"name":"Safari","target":"ci-mainnet-safari","wallets":"2"}]'
+              {"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1","browsers":"chromium"},
+              {"name":"Safari","target":"ci-mainnet-safari","wallets":"2","browsers":"webkit"}]'
           fi
           [ "$NETWORK" = mainnet ] && regtest='[]'
           [ "$NETWORK" = regtest ] && mainnet='[]'
@@ -384,7 +384,8 @@ jobs:
     if: needs.setup.outputs.mainnet != '[]' && github.repository == 'breez/glow-qa'
     name: Mainnet ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # The paired flows wait on real payments: about 40 minutes in all.
+    timeout-minutes: 70
     # The CI wallets' phrases are secrets of this environment, which only this
     # repo's main branch can use. Never a tester's wallets.
     environment: mainnet
@@ -422,6 +423,8 @@ jobs:
           name: glow-build
           path: glow-build
       - uses: ./.github/actions/prepare
+        with:
+          browsers: ${{ matrix.browsers }}
       # Each job reads only its own set: with set 1 missing, the Chrome job
       # fails here rather than falling through to the Safari job's wallets.
       - name: Open the CI wallets
@@ -490,6 +493,8 @@ jobs:
           RUN_TITLE: Glow QA run on ${{ needs.setup.outputs.network }}, SDK ${{ needs.setup.outputs.sdk_ref || 'as glow-web pins it' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           BUILD: ${{ needs.build.result }}
+          REGTEST_JOBS: ${{ needs.setup.outputs.regtest }}
+          MAINNET_JOBS: ${{ needs.setup.outputs.mainnet }}
         run: node scripts/ci-slack.mjs results > slack.txt && cat slack.txt
       - name: Post to Slack
         if: env.SLACK_BOT_TOKEN != ''
