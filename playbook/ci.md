@@ -7,10 +7,21 @@ with these differences; everything else in them and in RULES.md holds.
   `$RUNNER_TEMP/morning/`, not `/tmp/glow-qa-morning/`.
 - **GitHub.** `scripts/plan-update-fetch.mjs` reads with the run's own token
   (`GH_TOKEN`). Nothing else reaches GitHub.
-- **Your changes go to a pull request**, not straight into the suite. The
-  workflow commits them, refuses any change to the safety lock, the amounts,
-  the runner scripts, the configuration or the workflows, and a person merges
-  the PR. So apply your changes as the morning files say; the PR is the review.
+- **Your changes go straight into the suite.** The workflow commits what you
+  applied, refuses any change to the safety lock, the amounts, the runner
+  scripts, the configuration or the workflows, and merges it once Suite checks
+  pass. Also write `$RUNNER_TEMP/morning/title.txt`: one line of a few words
+  naming what you changed, as a pull request title ("Buy offers Mt Pelerin").
+- **A change that rests on a choice the tester may want otherwise** (where a
+  test runs, what it accepts) stays out of the checkout, so it holds up
+  nothing else. Write it under `$RUNNER_TEMP/morning/decisions/<short-name>/`:
+  `title.txt` (a few words naming the case), `question.md` (what you chose and
+  the question, in plain words) and `files/`, holding each file the change
+  touches, whole, at its path in the repo, as it would be with everything else
+  you applied. Each becomes a pull request of its own for a person to merge.
+  It still goes under *Needs your decision* in your report and into
+  `undecided`. A question with nothing to change (a local test to set up) has
+  no folder.
 - **Only hosted regtest.** No local-only flows, no font check, no Friday exit
   start, no laptop that slept: skip those parts and leave `LOCAL` and `FONTS`
   out of `not_tested`.
