@@ -4,7 +4,7 @@ Automated regression tests for Glow: the web wallet at glow-app.co and the Glow 
 
 ## At a glance
 
-352 flows in nine groups. Each flow has a stable ID that starts with its group's letter, for example C40.
+354 flows in nine groups. Each flow has a stable ID that starts with its group's letter, for example C40.
 
 | Group | Covers | Flows |
 |---|---|---|
@@ -15,7 +15,7 @@ Automated regression tests for Glow: the web wallet at glow-app.co and the Glow 
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |
 | G | Balance and payment history | 18 |
-| H | Settings, buying bitcoin, error messages | 53 |
+| H | Settings, buying bitcoin, error messages | 55 |
 | I | Unilateral exit | 38 |
 
 **Platforms**

@@ -79,7 +79,7 @@ Every flow belongs to one of nine groups. A new feature goes into one of these. 
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |
 | G | Balance and payment history | 18 |
-| H | Settings, buying bitcoin, error messages | 53 |
+| H | Settings, buying bitcoin, error messages | 55 |
 | I | Unilateral exit | 38 |
 
 ---
@@ -641,6 +641,8 @@ This group covers Settings, Buy, and what the app says when something goes wrong
 | H50 | On the currencies page, drags the first chosen currency by its handle onto the last (in Chrome a touch, in Safari the mouse) | It lands last, and stays there after leaving the page and coming back. Ends back on dollars | regtest | mainnet + regtest [17] |
 | H51 | Sets Glow to Arabic in Settings, then opens the side menu | The menu sits on the right of the screen, not the left. Ends back on English | regtest | mainnet + regtest |
 | H52 | Taps Support at the foot of the side menu, in English; separately, with Glow set to German in Settings | English: Glow's support page, "Glow Support". German: the support page in German, "Glow-Support", its steps naming Settings as Glow does on screen, "Einstellungen". Ends back on English. Two tests | regtest | mainnet + regtest |
+| H53 | Picks Mt Pelerin | Asked for an amount in dollars ("Enter amount in USD"), with $50, $100 and $200, and "Arrives as bitcoin. Mt Pelerin shows its fees at checkout." | mainnet | mainnet |
+| H54 | Picks Mt Pelerin, taps $50, Continue | Lands on mtpelerin.com, and nowhere else | mainnet | mainnet |
 | DEV-H55 | Flips Prefer Spark and saves, leaving Sync interval and Custom domain untouched | Reopened, Sync interval and Custom domain are still empty, Glow's defaults shown in them only as hints (on mainnet the domain hint is breez.cash): only what was changed is kept | regtest (developer mode) | mainnet + regtest |
 
 **Notes**
@@ -671,7 +673,7 @@ H41 is the phone's own: a tap on a touch screen used to leave the scanner's corn
 
 No test lets feedback reach the team: each one is caught in the browser, then answered (H44, H46) or refused (H43, H45). The currencies page names each currency in the language in use (H48). In Arabic the side menu opens on the right (H51). Support opens the support page in the language in use; in English it is the page the app stores link to (H52).
 
-**Buying.** The purchase itself is MoonPay's or Mt Pelerin's flow, not Glow's (H15). Sending a user to the wrong place is Glow's to get wrong, so the test stops there. Cash App and Mt Pelerin are correctly filtered out on anything but mainnet.
+**Buying.** The purchase itself is MoonPay's or Mt Pelerin's flow, not Glow's (H15, H54). Sending a user to the wrong place is Glow's to get wrong, so the test stops there. Cash App and Mt Pelerin are correctly filtered out on anything but mainnet.
 
 **Developer mode** (`DEV-`): DEV-H27 to DEV-H32 turn it on and off; DEV-H33 to DEV-H38 and DEV-H55 are the developer settings. It sits behind `?dev=true` or five taps on the version row, so a failure there says nothing about what users see. H11, in the normal run, checks that the rows stay hidden from a normal user.
 
