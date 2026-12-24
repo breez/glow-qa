@@ -94,7 +94,7 @@ test.describe('H. Settings, buying bitcoin, error messages: developer options @d
    * later change to a default still reaches the device. Prefer Spark is the
    * one change here; the put-back keys undo it after.
    */
-  test('DEV-H53 saving one change leaves the other developer settings on their defaults', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
+  test('DEV-H55 saving one change leaves the other developer settings on their defaults', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     await glow.openSettings();
 
     const control = glow.settings.preferSpark;

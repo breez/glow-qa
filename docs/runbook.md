@@ -134,7 +134,7 @@ Before a run, `scripts/plan.mjs` gives every flow one place and prints the plan.
 
 ### Developer-mode flows
 
-Flows with a `DEV-` prefix run only with `npm run qa:dev`. Those that move no money run on mainnet first (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38, DEV-H53). DEV-C80 runs on mainnet first, like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which changes the wallet's Lightning address, stay on regtest.
+Flows with a `DEV-` prefix run only with `npm run qa:dev`. Those that move no money run on mainnet first (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38, DEV-H55). DEV-C80 runs on mainnet first, like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which changes the wallet's Lightning address, stay on regtest.
 
 ## Wallets
 

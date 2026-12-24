@@ -1,16 +1,28 @@
 {
   "glow_web": {
-    "since": "2026-12-15T03:01:26.085Z",
-    "last_commit": "43d1ccf3f0a2c6b88910ab1ff6c8691a22d7145c"
+    "since": "2026-12-24T11:39:05.578Z",
+    "last_commit": "3593769388fac7738f785d3f9aada589dde4e21f"
   },
   "sdk": {
     "glow_build": {
-      "kind": "npm",
-      "ref": "0.29.0",
-      "extras": []
+      "kind": "vendored",
+      "ref": "1d34e096b2b0cae503a6b6779de4c8aa40962539",
+      "extras": [],
+      "vendored_by": "Vendor the SDK from main at 1d34e09"
     }
   },
-  "issues_since": "2026-12-15T03:01:26.085Z",
-  "undecided": [],
+  "issues_since": "2026-12-24T11:39:05.578Z",
+  "undecided": [
+    {
+      "kind": "needs-local-test",
+      "repos": "glow-web #631, #643",
+      "proposal": "A send whose answer is lost to a network error now shows Payment Processing (with a warning not to send again) and lists the payment under Unconfirmed in the payment history, or says its status is unknown. Hosted regtest and mainnet cannot make a send lose its answer after it was accepted (C60 cuts the connection from the browser, which ends in sent or failed, not unknown). Needs a local setup that drops the reply to the send; not set up, not run. Question: set it up?"
+    },
+    {
+      "kind": "question",
+      "repos": "glow-web #633",
+      "proposal": "Two Mt Pelerin buy tests (its amount in dollars, and Continue landing on mtpelerin.com), marked like the MoonPay ones: mainnet, on the phone. Waiting in the pull request \"plan: Mt Pelerin buy tests\". Question: does the phone cover Mt Pelerin?"
+    }
+  ],
   "watch": []
 }
