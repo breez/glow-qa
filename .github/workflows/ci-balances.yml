@@ -74,7 +74,6 @@ jobs:
     env:
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
-      QA_TESTING_CHANNEL: C054MK3GZBM
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
