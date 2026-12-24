@@ -161,16 +161,17 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await glow.settings.buyBitcoin.click();
     await expect(glow.buy.heading).toBeVisible();
 
-    // Both providers, both switched on, on every network.
+    // All three providers, all switched on, on every network.
     await expect(glow.buy.listed('MoonPay')).toBeVisible();
     await expect(glow.buy.listed('Cash App')).toBeVisible();
-    await expect(glow.buy.providerSwitches).toHaveCount(2);
+    await expect(glow.buy.listed('Mt Pelerin')).toBeVisible();
+    await expect(glow.buy.providerSwitches).toHaveCount(3);
     for (const box of await glow.buy.providerSwitches.all()) {
       await expect(box).toHaveAttribute('aria-checked', 'true');
     }
 
-    // Cash App works on mainnet alone, and the page says so everywhere else.
-    await expect(glow.buy.mainnetOnly).toHaveCount(glow.network === 'mainnet' ? 0 : 1);
+    // Cash App and Mt Pelerin work on mainnet alone, and the page says so everywhere else.
+    await expect(glow.buy.mainnetOnly).toHaveCount(glow.network === 'mainnet' ? 0 : 2);
   });
 
   test('H10 several currencies can be chosen at once', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {

@@ -10,8 +10,8 @@ import { topSheet } from './sheet';
  * filtered out, and a lone MoonPay opens straight on its amount.
  *
  * Settings → Buy Bitcoin: no buying at all, only the providers to switch on or
- * off and put in order. Cash App is listed on every network, marked "Mainnet
- * only" off mainnet.
+ * off and put in order. Cash App and Mt Pelerin are listed on every network,
+ * marked "Mainnet only" off mainnet.
  */
 export class BuyPage {
   readonly heading: Locator;
@@ -54,7 +54,7 @@ export class BuyPage {
   }
 
   /** A provider's name on Settings → Buy Bitcoin. */
-  listed(name: 'MoonPay' | 'Cash App'): Locator {
+  listed(name: 'MoonPay' | 'Cash App' | 'Mt Pelerin'): Locator {
     return this.page.getByText(name, { exact: true });
   }
 }

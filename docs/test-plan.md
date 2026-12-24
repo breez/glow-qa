@@ -596,7 +596,7 @@ This group covers Settings, Buy, and what the app says when something goes wrong
 | H6 | Downloads logs | Gets a file | regtest | mainnet + regtest [1] |
 | H7 | Looks for the version | Finds it | regtest | mainnet + regtest |
 | H8 | Opens the deletion guide | It opens | regtest | mainnet + regtest |
-| H9 | Opens Settings → Buy Bitcoin | MoonPay and Cash App are listed, both switched on; Cash App is marked "Mainnet only" off mainnet | mainnet + regtest | mainnet + regtest |
+| H9 | Opens Settings → Buy Bitcoin | MoonPay, Cash App and Mt Pelerin are listed, all switched on; Cash App and Mt Pelerin are marked "Mainnet only" off mainnet | mainnet + regtest | mainnet + regtest |
 | H10 | Chooses several currencies | All of them stay chosen | regtest | mainnet + regtest |
 | H11 | Is a normal user | Never sees the developer rows, and the version does not say "dev"; Unilateral Exit is offered all the same | regtest | mainnet + regtest |
 | H12 | Cancels the share sheet when exporting logs | That is the end of it: no second sheet, no download (#455) | regtest | mainnet + regtest |
