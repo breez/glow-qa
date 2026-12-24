@@ -82,6 +82,7 @@ jobs:
         # A help to the report, not the report: when it can't run, the report still goes out.
         continue-on-error: true
         if: ${{ !cancelled() && steps.run.outputs.code != '0' && steps.run.outputs.code != '' && env.HAS_CLAUDE == 'true' }}
+        id: claude
         uses: anthropics/claude-code-action@v1
         env:
           # Reruns must not overwrite the run's report.
@@ -93,9 +94,17 @@ jobs:
             Follow playbook/morning/2-results.md, with the differences in playbook/ci.md.
             The scratch folder is ${{ runner.temp }}/morning/, with run.log and run-exit.txt. The run's report is in report/.
           claude_args: |
-            --model claude-opus-5-5
             --max-turns 200
             --allowedTools "Read,Glob,Grep,Edit,Write,Bash(node scripts/only.mjs --regtest:*),Bash(node scripts/plan-update-fetch.mjs:*),Bash(npx playwright test --list:*)"
+      # The action keeps its output hidden. When it stops with an error, show
+      # only the error line, never the session.
+      - name: Say why Claude stopped
+        if: ${{ !cancelled() && steps.claude.outcome == 'failure' }}
+        env:
+          OUT: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          [ -f "$OUT" ] || { echo "Claude wrote no output."; exit 0; }
+          jq -r '[.[] | select(.type == "result")] | last | .result // "no message"' "$OUT" | head -c 400
       - name: Propose the test fixes
         continue-on-error: true
         if: ${{ !cancelled() && env.HAS_CLAUDE == 'true' }}
