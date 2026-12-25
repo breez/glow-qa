@@ -198,7 +198,7 @@ jobs:
               {"name":"Chrome 2/2","projects":"chrome-phone","shard":"2/2"},
               {"name":"Pair 1/2","projects":"pair-chrome","shard":"1/2"},
               {"name":"Pair 2/2","projects":"pair-chrome","shard":"2/2"}]'
-            mainnet='[{"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1","browsers":"chromium"}]'
+            mainnet='[{"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"}]'
           else
             regtest='[
               {"name":"Chrome 1/2","projects":"chrome-phone","shard":"1/2"},
@@ -210,8 +210,8 @@ jobs:
               {"name":"Pair 3/4","projects":"pair-chrome pair-safari","shard":"3/4"},
               {"name":"Pair 4/4","projects":"pair-chrome pair-safari","shard":"4/4"}]'
             mainnet='[
-              {"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1","browsers":"chromium"},
-              {"name":"Safari","target":"ci-mainnet-safari","wallets":"2","browsers":"webkit"}]'
+              {"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"},
+              {"name":"Safari","target":"ci-mainnet-safari","wallets":"2"}]'
           fi
           [ "$NETWORK" = mainnet ] && regtest='[]'
           [ "$NETWORK" = regtest ] && mainnet='[]'
@@ -421,9 +421,8 @@ jobs:
         with:
           name: glow-build
           path: glow-build
+      # Both browsers, in either job: wallet B opens in the other engine.
       - uses: ./.github/actions/prepare
-        with:
-          browsers: ${{ matrix.browsers }}
       # Each job reads only its own set: with set 1 missing, the Chrome job
       # fails here rather than falling through to the Safari job's wallets.
       - name: Open the CI wallets
