@@ -1,22 +1,27 @@
 {
   "glow_web": {
-    "since": "2026-12-24T11:39:05.578Z",
-    "last_commit": "3593769388fac7738f785d3f9aada589dde4e21f"
+    "since": "2026-12-25T03:11:49.462Z",
+    "last_commit": "0a450f7ab63768855a4ce8fc6c2e889673f16623"
   },
   "sdk": {
     "glow_build": {
       "kind": "vendored",
-      "ref": "1d34e096b2b0cae503a6b6779de4c8aa40962539",
+      "ref": "d6cd0c70adf913c42b5d953dcbc725324ce89149",
       "extras": [],
-      "vendored_by": "Vendor the SDK from main at 1d34e09"
+      "vendored_by": "Vendor the SDK from main at d6cd0c7"
     }
   },
-  "issues_since": "2026-12-24T11:39:05.578Z",
+  "issues_since": "2026-12-25T03:11:49.462Z",
   "undecided": [
     {
       "kind": "needs-local-test",
-      "repos": "glow-web #631, #643",
-      "proposal": "A send whose answer is lost to a network error now shows Payment Processing (with a warning not to send again) and lists the payment under Unconfirmed in the payment history, or says its status is unknown. Hosted regtest and mainnet cannot make a send lose its answer after it was accepted (C60 cuts the connection from the browser, which ends in sent or failed, not unknown). Needs a local setup that drops the reply to the send; not set up, not run. Question: set it up?"
+      "repos": "glow-web #631, #643, #644 (SDK #1538)",
+      "proposal": "A send whose answer is lost to a network error now shows Payment Processing (with a warning not to send again) and lists the payment under Unconfirmed in the payment history, or says its status is unknown. Hosted regtest and mainnet cannot make a send lose its answer after it was accepted (C60 cuts the connection from the browser, which ends in sent or failed, not unknown). Needs a local setup that drops the reply to the send; not set up, not run. Question: set it up? Glow now ships the SDK change that also shows the success message (such as a voucher code) of a Lightning address payment recovered after the lost answer; it needs the same local setup."
+    },
+    {
+      "kind": "needs-decision",
+      "repos": "SDK #1531",
+      "proposal": "Glow now ships the SDK fix that keeps the balance after a failed send when one operator is unreachable. Hosted regtest can block an operator in the browser (as I35 does), so a test may be possible: pay an invoice for almost the whole balance with one operator blocked, then check the balance stays. Not written. Question: add such a test?"
     }
   ],
   "watch": []
