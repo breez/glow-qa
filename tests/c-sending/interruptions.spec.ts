@@ -80,7 +80,13 @@ test.describe('C. Sending bitcoin: interrupted', () => {
     await glow.page.reload({ waitUntil: 'domcontentloaded' });
     await expect(glow.wallet.balance).toBeVisible({ timeout: 90_000 });
 
-    expectNothingLost(before, await settle(glow, payee), amount, LIGHTNING_FEE_CAP);
+    // A send cut short by the reload finishes after Glow comes back, which can
+    // take longer than a payment that was left alone, and the payee's open page
+    // may not hear of it. So the payee reloads too, and both balances must hold
+    // still for a minute, not 15 seconds, before they are compared.
+    await payee.page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(payee.wallet.balance).toBeVisible({ timeout: 90_000 });
+    expectNothingLost(before, await settle(glow, payee, 60_000, 300_000), amount, LIGHTNING_FEE_CAP);
   });
 
   test('C62 walking away from Send sends nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
