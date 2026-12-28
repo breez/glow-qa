@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 concurrency:
   group: local-recovery-${{ github.ref }}
@@ -43,17 +42,16 @@ jobs:
       # First, so a missing permission shows in seconds.
       - name: Pull the operators' image
         id: image
-        continue-on-error: true
         env:
-          TOKEN: ${{ secrets.ITEST_REGISTRY_TOKEN || github.token }}
-          OWN_TOKEN: ${{ secrets.ITEST_REGISTRY_TOKEN != '' }}
+          TOKEN: ${{ secrets.ITEST_REGISTRY_TOKEN }}
         run: |
-          echo "ITEST_REGISTRY_TOKEN set: $OWN_TOKEN"
+          [ -n "$TOKEN" ] || { echo "::error::ITEST_REGISTRY_TOKEN is empty"; exit 1; }
           rev=$(sed -n 's/^spark-itest .*rev = "\([0-9a-f]*\)".*/\1/p' _glow-web/local-regtest/cluster/Cargo.toml)
           version=$(curl -sSf "https://raw.githubusercontent.com/breez/spark-sdk/$rev/crates/spark-itest/docker/spark-so-private.dockerfile" | sed -n 's/^ARG VERSION=//p')
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker pull -q "ghcr.io/breez/spark-operator:$version"
           docker logout ghcr.io
+          docker image ls ghcr.io/breez/spark-operator --format '{{.Size}}'
 
       - uses: actions/setup-node@v6
         with:
@@ -98,9 +96,9 @@ jobs:
         continue-on-error: true
         run: |
           (while sleep 30; do echo "$(date +%T) $(free -m | awk '/Mem/{print $3" MB used"}') $(df -m / | awk 'END{print $4" MB free"}')"; done > "$RUNNER_TEMP/usage.txt") &
-          npm run local
+          date +%T; npm run local
       - name: What it used
-        if: steps.image.outcome == 'success'
+        if: always() && steps.image.outcome == 'success'
         run: |
           sort -k2 -n "$RUNNER_TEMP/usage.txt" | tail -1
           tail -1 "$RUNNER_TEMP/usage.txt"
