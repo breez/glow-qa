@@ -1,7 +1,7 @@
 import { test, expect } from '../../src/fixtures/glow';
 import type { GlowApp } from '../../src/pages/GlowApp';
 import { playLightningAddress, PLAYED_LIGHTNING_ADDRESS } from '../../src/utils/lnurl';
-import { blockOperators } from '../../src/utils/lostAnswers';
+import { blockOperators, loseSendAnswer } from '../../src/utils/lostAnswers';
 import { LIGHTNING_SATS, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
@@ -89,6 +89,34 @@ test.describe('C. Sending bitcoin: no answer', () => {
       await expect(glow.paymentDetails.valueFor('Message')).toHaveText(message);
       await glow.closeSheet();
     } finally {
+      await stop();
+    }
+  });
+
+  test('C102 a payment whose answer was lost comes back with its thank-you message', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    const message = `Glow QA voucher ${Date.now()}`;
+    await payee.openReceive();
+    const invoice = await payee.receive.createInvoice(LIGHTNING_SATS);
+    const stop = await playLightningAddress(glow.page, PLAYED_LIGHTNING_ADDRESS, { minSats: 1, maxSats: 1_000, payment: { invoice, successMessage: message } });
+    const lost = await loseSendAnswer(glow.page);
+    try {
+      await glow.openSend();
+      await glow.send.enterDestination(PLAYED_LIGHTNING_ADDRESS);
+      await glow.send.lnurlAmountInput.fill(String(LIGHTNING_SATS));
+      await glow.send.stepContinue.click();
+      await glow.send.confirm({ timeout: 60_000 });
+      await expect(glow.send.unconfirmed).toBeVisible({ timeout: 180_000 });
+      expect(lost.taken(), 'the send went out before its answer was lost').toBe(true);
+      await close(glow);
+
+      await lost.undo();
+      await glow.reopen();
+      await expect(glow.wallet.unconfirmedSends).toHaveCount(0, { timeout: 180_000 });
+      await glow.openLatestPayment();
+      await expect(glow.paymentDetails.valueFor('Message')).toHaveText(message);
+      await glow.closeSheet();
+    } finally {
+      await lost.undo();
       await stop();
     }
   });
