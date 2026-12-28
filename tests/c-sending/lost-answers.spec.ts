@@ -59,6 +59,24 @@ test.describe('C. Sending bitcoin: no answer', () => {
     }
   });
 
+  test('C101 a send that fails while the operators are down leaves the balance as it was', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    await payee.openReceive();
+    const invoice = await payee.receive.createInvoice(LIGHTNING_SATS);
+    const before = await glow.wallet.balanceSats();
+    const unblock = await sendUnanswered(glow, invoice);
+    try {
+      await expect(glow.send.unconfirmed).toBeVisible({ timeout: 180_000 });
+      await close(glow);
+      // Read while the operators are still down: back online, a sync would put
+      // the balance right whatever the failed send did to it.
+      await expect.poll(() => glow.wallet.shownSats(), { timeout: 30_000 }).toBe(before);
+      await glow.page.waitForTimeout(10_000);
+      expect(await glow.wallet.shownSats(), 'the money set aside for the send is back').toBe(before);
+    } finally {
+      await reconnect(glow, unblock);
+    }
+  });
+
   test('C100 paying a Lightning address, its thank-you message is in the payment details', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
     const message = 'Glow QA voucher 1234';
     await payee.openReceive();
