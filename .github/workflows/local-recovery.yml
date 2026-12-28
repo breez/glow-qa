@@ -69,6 +69,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # Public code only: the Rust program that starts the operators' containers.
+      # Without a cache it builds in about 5.5 minutes (2026-12-28).
       - name: Install Protoc
         run: |
           curl -sSfL -o "$RUNNER_TEMP/protoc.zip" https://github.com/protocolbuffers/protobuf/releases/download/v30.2/protoc-30.2-linux-x86_64.zip
