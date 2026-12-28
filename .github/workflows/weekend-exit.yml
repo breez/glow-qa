@@ -11,7 +11,7 @@ name: Weekend exit on regtest
 # since GitHub runs a schedule only from main. Nothing goes to Slack.
 on:
   push:
-    branches: [ci-weekend-exit-trial]
+    branches: [ci-weekend-exit-second-look]
 
 env:
   WEEKEND_EXIT_BRANCH: weekend-exit-trial
@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: weekend-exit-trial
+  group: weekend-exit-second-look
   cancel-in-progress: false
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
       max-parallel: 1
       fail-fast: false
       matrix:
-        look: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+        look: [1]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -48,6 +48,8 @@ jobs:
         if: matrix.look > 1
         run: |
           jq -e '.outcome.kind == "finished"' .qa-exit/watch.json > /dev/null 2>&1 || sleep 7200
+      - name: Make a visit due now (trial)
+        run: jq '.nextCheck = 0' .qa-exit/watch.json > w.json && mv w.json .qa-exit/watch.json
       - name: Start, visit or nothing
         id: plan
         run: |
