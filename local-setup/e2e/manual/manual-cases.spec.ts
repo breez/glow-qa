@@ -25,7 +25,7 @@ import {
   keptRecoveryTxid,
   quoteAtSlowRate,
   quoteRecovery,
-  renewedLeaf,
+  renewedLeaf as clusterRenewedLeaf,
   sat,
   setOperators,
   storedPending,
@@ -39,6 +39,23 @@ import {
  * failed check is recorded and the scenario goes on.
  */
 
+
+/**
+ * The cluster's renewed leaf, asked once more when its scratch wallet saw no
+ * leaf: right after a deposit, one operator can lag a few milliseconds behind
+ * the others, and the wallet ignores the leaf until all three hold it
+ * ("Ignoring leaf due to missing from operator 2", 2026-12-17). Nothing in the
+ * app has run by then.
+ */
+async function renewedLeaf(mnemonic: string, sats: number, renewals: number): Promise<string> {
+  try {
+    return await clusterRenewedLeaf(mnemonic, sats, renewals);
+  } catch (e) {
+    if (!/expected one leaf, the wallet holds 0/.test(String(e))) throw e;
+    await new Promise(resolve => setTimeout(resolve, 5_000));
+    return clusterRenewedLeaf(mnemonic, sats, renewals);
+  }
+}
 
 const row = (page: Page) => page.getByTestId('recoverable-funds-entry');
 const pendingRow = (page: Page) => page.getByTestId('unilateral-exit-entry');
