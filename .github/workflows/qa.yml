@@ -125,12 +125,30 @@ jobs:
           url=$(gh pr create --base main --head "$branch" --title "Test fixes, $(date -u +%F)" --body-file "$body")
           echo "FIXES_PR=$url" >> "$GITHUB_ENV"
           gh workflow run check.yml --ref "$branch"
+      # On Mondays, how the weekend's exit ended (weekend-exit.yml). Whatever happens
+      # here, this run's own report goes out.
+      - name: Read the weekend exit
+        if: ${{ !cancelled() && env.HAS_REPORTS_KEY == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
+          # The table of where each flow last ran takes the exit's flows, this run's report does not.
+          GLOW_REPORT_DIR: ''
+        run: |
+          [ "$(date -u +%u)" = 1 ] || exit 0
+          dir="$RUNNER_TEMP/weekend-exit"
+          trap 'rm -rf "$dir"' EXIT
+          bash scripts/weekend-exit-store.sh fetch "$dir"
+          node scripts/weekend-exit.mjs result "$dir"
+          cp "$dir/result.json" "$RUNNER_TEMP/morning/weekend-exit.json"
+          GLOW_RUNS="$dir/monday" node scripts/report.mjs
       # Again, now with the failures read and the problems still open after the last run.
       - name: Build the report
         if: ${{ !cancelled() }}
         run: |
           [ -f report/run.json ] || exit 0
-          node scripts/run-report.mjs report "$RUNNER_TEMP/morning/bugs.json" reports-repo/open-problems.json
+          node scripts/run-report.mjs report "$RUNNER_TEMP/morning/bugs.json" reports-repo/open-problems.json "$RUNNER_TEMP/morning/weekend-exit.json"
       - name: Summary
         if: ${{ !cancelled() }}
         run: |

@@ -1,0 +1,73 @@
+name: Weekend exit on regtest
+
+# A real unilateral exit (I18 to I21, I24), from Friday to Monday, on a regtest
+# wallet made for that weekend and used by nothing else. It takes about 33 to
+# 35 hours and moves on only while its wallet is open, so each run is one look:
+# it starts the exit or opens the wallet if a step is due, and otherwise ends
+# in seconds. Monday's Daily regtest QA report says how it ended.
+# See "The weekend exit on GitHub" in docs/runbook.md.
+
+on:
+  schedule:
+    # After Friday's regtest run, which uses the same faucet, until Monday's.
+    - cron: '17 10,13,16,19,22 * * 5'
+    - cron: '17 1,4,7,10,13,16,19,22 * * 6,0'
+    - cron: '17 1,4 * * 1'
+  # A look now. It starts an exit only from Friday to Saturday noon UTC, as the schedule does.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekend-exit
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Fetch the exit wallet
+        env:
+          REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
+        run: bash scripts/weekend-exit-store.sh fetch .qa-exit
+      - name: Start, visit or nothing
+        id: plan
+        run: |
+          todo=$(node scripts/weekend-exit.mjs plan)
+          echo "todo=$todo" | tee -a "$GITHUB_OUTPUT"
+      # Before the start, so a runner that dies still counts as a try.
+      - name: Note the try
+        if: steps.plan.outputs.todo == 'start'
+        env:
+          REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
+        run: bash scripts/weekend-exit-store.sh save .qa-exit
+      - name: Install Chrome
+        if: steps.plan.outputs.todo != 'nothing'
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Look
+        if: steps.plan.outputs.todo != 'nothing'
+        env:
+          TODO: ${{ steps.plan.outputs.todo }}
+          FAUCET_URL: ${{ secrets.FAUCET_URL }}
+          FAUCET_USERNAME: ${{ secrets.FAUCET_USERNAME }}
+          FAUCET_PASSWORD: ${{ secrets.FAUCET_PASSWORD }}
+        run: node scripts/weekend-exit.mjs "$TODO"
+      # Only after a start or a visit: a failed fetch must not replace the wallet with nothing.
+      - name: Keep the exit wallet
+        if: ${{ always() && (steps.plan.outputs.todo == 'start' || steps.plan.outputs.todo == 'visit') }}
+        env:
+          REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
+        run: bash scripts/weekend-exit-store.sh save .qa-exit
+      - name: Summary
+        if: always()
+        run: |
+          { echo '```'; tail -n 5 .qa-exit/log.txt 2>/dev/null || echo 'No exit is being followed.'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
