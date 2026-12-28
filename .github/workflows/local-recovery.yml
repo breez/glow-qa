@@ -23,7 +23,8 @@ concurrency:
 jobs:
   recovery:
     name: Recovery
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04 by now, which glow-web's Playwright can't install on.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       GLOW_LOCAL_DIR: ${{ github.workspace }}/_glow-web
