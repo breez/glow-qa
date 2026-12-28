@@ -7,7 +7,8 @@ name: QA run on any SDK version
 #   (repository_dispatch type glow-qa-run);
 # - every weekday at 05:30 UTC on mainnet: only what regtest can't test (the
 #   daily regtest QA run covers the rest), on glow-web main with the SDK it
-#   pins, so it checks what users get.
+#   pins, so it checks what users get. Beside it, the recovery flows I26 to I34
+#   on Glow's own test network (local-recovery.yml).
 #
 # Regtest runs on fresh wallets made from the faucet in each job. Mainnet runs
 # only in this repo, on the CI wallets in the `mainnet` environment, never on a
@@ -466,11 +467,20 @@ jobs:
         if: always()
         run: rm -f .qa-mainnet.json
 
+  # Glow's own test network, beside the weekday mainnet run: shorter than it, so
+  # the report waits for nothing more.
+  recovery:
+    needs: setup
+    if: github.event_name == 'schedule' && github.repository == 'breez/glow-qa'
+    uses: ./.github/workflows/local-recovery.yml
+    secrets:
+      ITEST_REGISTRY_TOKEN: ${{ secrets.ITEST_REGISTRY_TOKEN }}
+
   # One Slack message for the whole run, failing tests or not. This job decides
   # how the run ends: it fails when Slack refused the report. Called from
   # another repo, which passes no Slack token, it posts nothing.
   report:
-    needs: [setup, build, regtest, mainnet]
+    needs: [setup, build, regtest, mainnet, recovery]
     if: ${{ always() && needs.setup.result == 'success' }}
     runs-on: ubuntu-latest
     env:
@@ -492,6 +502,7 @@ jobs:
           BUILD: ${{ needs.build.result }}
           REGTEST_JOBS: ${{ needs.setup.outputs.regtest }}
           MAINNET_JOBS: ${{ needs.setup.outputs.mainnet }}
+          RECOVERY: ${{ needs.recovery.result != 'skipped' && '1' || '' }}
         run: node scripts/ci-slack.mjs results > slack.txt && cat slack.txt
       - name: Post to Slack
         if: env.SLACK_BOT_TOKEN != ''

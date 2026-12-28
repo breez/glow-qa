@@ -1,36 +1,43 @@
 name: Local recovery tests
 
-# I26 to I34 on Glow's own test network, on a runner instead of the tester's
-# machine (scripts/local.mjs). TRIAL: runs only on pushes to this branch.
+# I26 to I34 on Glow's own test network (scripts/local.mjs), on a fresh runner:
+# - every weekday beside the mainnet run, in the same Slack report (run.yml);
+# - by hand, in Actions > Local recovery tests: the result is in the summary.
 #
-# The operators' image is private (Lightspark's code). It is pulled in the job
-# that runs it and never cached, uploaded or printed: this repository is public,
-# and a fork's pull request can read its caches. The operators' own log stays on
-# the runner.
+# The operators' image is private (Lightspark's code) and this repository is
+# public. So the job never starts from a pull request, it pulls the image
+# itself, and it never caches, uploads or prints anything of the operators:
+# their own log stays on the runner. Results are counts and test titles.
 
 on:
   push:
     branches: [ci-local-recovery]
+  workflow_call:
+    secrets:
+      # Can only read packages: breez's private spark-operator image.
+      ITEST_REGISTRY_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 'Catalog IDs, space-separated, I26 to I34 (default: all)'
+        default: ''
 
 permissions:
   contents: read
-
-concurrency:
-  group: local-recovery-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   recovery:
     name: Recovery
     # ubuntu-latest is 26.04 by now, which glow-web's Playwright can't install on.
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       GLOW_LOCAL_DIR: ${{ github.workspace }}/_glow-web
     steps:
       - uses: actions/checkout@v6
-      - name: Runner before
-        run: nproc; free -h; df -h /
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v6
         with:
           repository: breez/glow-web
@@ -39,19 +46,18 @@ jobs:
       - name: Add this suite's files to the Glow copy
         run: cp -r local-setup/. _glow-web/
 
-      # First, so a missing permission shows in seconds.
+      # First, so a token that expired shows in seconds. The version is the one
+      # the SDK revision that glow-web pins builds from.
       - name: Pull the operators' image
-        id: image
         env:
           TOKEN: ${{ secrets.ITEST_REGISTRY_TOKEN }}
         run: |
-          [ -n "$TOKEN" ] || { echo "::error::ITEST_REGISTRY_TOKEN is empty"; exit 1; }
+          [ -n "$TOKEN" ] || { echo "::error::The operators' image needs the ITEST_REGISTRY_TOKEN secret"; exit 1; }
           rev=$(sed -n 's/^spark-itest .*rev = "\([0-9a-f]*\)".*/\1/p' _glow-web/local-regtest/cluster/Cargo.toml)
           version=$(curl -sSf "https://raw.githubusercontent.com/breez/spark-sdk/$rev/crates/spark-itest/docker/spark-so-private.dockerfile" | sed -n 's/^ARG VERSION=//p')
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker pull -q "ghcr.io/breez/spark-operator:$version"
+          docker pull -q "ghcr.io/breez/spark-operator:$version" || { echo "::error::ITEST_REGISTRY_TOKEN can't pull the operators' image: it may have expired"; exit 1; }
           docker logout ghcr.io
-          docker image ls ghcr.io/breez/spark-operator --format '{{.Size}}'
 
       - uses: actions/setup-node@v6
         with:
@@ -66,8 +72,9 @@ jobs:
         working-directory: _glow-web
         run: npx playwright install --with-deps chromium
 
-      # Public code only: the Rust program that starts the operators' containers.
-      # Without a cache it builds in about 5.5 minutes (2026-12-28).
+      # The program that starts the operators' containers, from public code: the
+      # one thing cached. About 30 seconds with the cache, 6 minutes without
+      # (when glow-web pins another SDK revision).
       - name: Install Protoc
         run: |
           curl -sSfL -o "$RUNNER_TEMP/protoc.zip" https://github.com/protocolbuffers/protobuf/releases/download/v30.2/protoc-30.2-linux-x86_64.zip
@@ -77,30 +84,31 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: _glow-web/local-regtest/cluster
-          cache-on-failure: true
       - name: Build the cluster runner
         working-directory: _glow-web/local-regtest/cluster
-        run: cargo build --release && du -sh target ~/.cargo && df -h /
+        run: cargo build --release
 
-      - name: Pull the public images
-        run: |
-          for i in mempool/electrs:latest mempool/backend:v3.3.1 mempool/frontend:v3.3.1 mariadb:10.5 \
-                   envoyproxy/envoy:v1.31-latest arigaio/atlas:0.36.0 debian:bookworm-20250721-slim postgres:11-alpine; do
-            docker pull -q "$i" &
-          done
-          wait
-          docker image ls; df -h /
-
-      - name: Run the tests
-        if: steps.image.outcome == 'success'
+      # Failing tests don't fail the job, as in run.yml: they are in the summary
+      # and the Slack report.
+      - name: Run
         continue-on-error: true
+        env:
+          IDS: ${{ inputs.ids }}
         run: |
-          (while sleep 30; do echo "$(date +%T) $(free -m | awk '/Mem/{print $3" MB used"}') $(df -m / | awk 'END{print $4" MB free"}')"; done > "$RUNNER_TEMP/usage.txt") &
-          date +%T; npm run local
-      - name: What it used
-        if: always() && steps.image.outcome == 'success'
+          for id in $IDS; do
+            [[ "$id" =~ ^I(2[6-9]|3[0-4])$ ]] || { echo "::error::Not one of I26 to I34: $id"; exit 1; }
+          done
+          npm run local -- $IDS
+      - name: Summary
+        if: always()
+        env:
+          GLOW_RUNS: artifacts/local-runs
         run: |
-          sort -k2 -n "$RUNNER_TEMP/usage.txt" | tail -1
-          tail -1 "$RUNNER_TEMP/usage.txt"
-          GLOW_RUNS=artifacts/local-runs node scripts/ci-summary.mjs "Local recovery" >> "$GITHUB_STEP_SUMMARY"
-          GLOW_RUNS=artifacts/local-runs node scripts/ci-summary.mjs --json "Local recovery"
+          node scripts/ci-summary.mjs "Local recovery" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci-summary.mjs --json "Local recovery" > results.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: results-local-recovery
+          path: results.json
+          retention-days: 1

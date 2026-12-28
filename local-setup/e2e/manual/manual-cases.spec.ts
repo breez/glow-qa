@@ -439,7 +439,7 @@ test('I33 Case 2g: speeding up a recovery with an exit-fee part', async ({ page 
       await expect(page.getByText('Network fees went up').first()).toBeVisible({ timeout: 2 * 60_000 });
     });
 
-    await check(page, S, 'top up unconfirmed: "Exit fee sent", Continue Recovery waits; confirmed: it continues', async () => {
+    await check(page, S, 'top up unconfirmed: "Exit fee sent", Continue Recovery waits; confirmed: it continues by itself', async () => {
       await page.getByTestId('unilateral-exit-top-up').click();
       const more = await amountUnder(page, 'Send to Continue Recovery');
       // The recovery's own fee address, the one its exit fee went to.
@@ -448,8 +448,8 @@ test('I33 Case 2g: speeding up a recovery with an exit-fee part', async ({ page 
       await expect(page.getByText('Waiting for a confirmation')).toBeVisible();
       await expect(page.getByTestId('unilateral-exit-build')).toBeDisabled();
       await mineBlocks(1);
-      await expect(page.getByTestId('unilateral-exit-build')).toBeEnabled({ timeout: 2 * 60_000 });
-      await page.getByTestId('unilateral-exit-build').click();
+      // No tap: since glow-web 86e2a9a (2026-12-18) the pay screen builds behind
+      // itself once the payment confirms, as a unilateral exit does (I23).
       await expect(tracker(page)).toBeVisible({ timeout: 2 * 60_000 });
     });
   } finally {
