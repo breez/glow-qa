@@ -81,9 +81,9 @@ if (process.argv.includes('--show')) console.log(first.slack, '\n-----\n', judge
 console.log('run-report: ok');
 
 // Mondays: how the weekend's exit ended, and only then.
-const landed = render(run, { bugs, weekendExit: { ok: true, text: 'The weekend exit landed on Sunday 02:10 UTC: ₿41842 back in the wallet' } });
+const landed = render({ ...run, weekendExit: { ok: true, text: 'The weekend exit landed on Sunday 02:10 UTC: ₿41842 back in the wallet' } }, { bugs });
 assert.match(landed.slack, /: 1 new problem\*\n.*\n\nThe weekend exit landed on Sunday 02:10 UTC: ₿41842 back in the wallet\.\n/);
 assert.match(landed.readme, /## Weekend exit\n\nThe weekend exit landed/);
-const stalled = render(run, { bugs: { bugs: [] }, weekendExit: { ok: false, text: 'The weekend exit did not run' } });
+const stalled = render({ ...run, weekendExit: { ok: false, text: 'The weekend exit did not run' } }, { bugs: { bugs: [] } });
 assert.match(stalled.slack, /^\*Glow QA · Tuesday 15 Dec: no problems, the weekend exit needs a look\*/);
 assert.doesNotMatch(first.slack + first.readme, /weekend exit/i);
