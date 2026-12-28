@@ -13,11 +13,6 @@
   },
   "issues_since": "2026-12-28T03:13:24.202Z",
   "undecided": [
-    {
-      "kind": "needs-decision",
-      "repos": "SDK #1531",
-      "proposal": "After a send fails on a network error while the operators cannot be reached, the balance keeps the funds set aside for the send (before: they were dropped and the balance showed too low until a refresh worked). Hosted regtest can block the operators in the browser (as I35 does), so a test may be possible: prepare a payment of almost the whole balance, block the operators, send, then check the send fails and the balance stays. Not written. Question: add such a test?"
-    }
   ],
   "watch": []
 }

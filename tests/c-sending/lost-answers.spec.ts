@@ -71,4 +71,19 @@ test.describe('C. Sending bitcoin: no answer', regtestOnly(NOT_ON_MAINNET.catalo
       await stop();
     }
   });
+
+  test('C101 a send that fails with Spark out of reach leaves the balance as it was', async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    const before = await glow.wallet.balanceSats();
+    await payee.openReceive();
+    const undo = await sendUnanswered(glow, await payee.receive.createInvoice(LIGHTNING_SATS));
+    await close(glow);
+
+    // Read while still cut off, and for a while: back online, a sync puts the
+    // balance right whatever the failed send did to it.
+    await expect.poll(() => glow.wallet.shownSats(), { timeout: 30_000 }).toBe(before);
+    await glow.page.waitForTimeout(10_000);
+    expect(await glow.wallet.shownSats(), 'the money set aside for the send is still in the balance').toBe(before);
+
+    await reconnect(glow, undo);
+  });
 });
