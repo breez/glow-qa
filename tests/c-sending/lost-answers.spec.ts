@@ -71,4 +71,46 @@ test.describe('C. Sending bitcoin: no answer', regtestOnly(NOT_ON_MAINNET.catalo
       await stop();
     }
   });
+
+  test('C101 a send that fails with Spark out of reach leaves the balance as it was', async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    const before = await glow.wallet.balanceSats();
+    await payee.openReceive();
+    const undo = await sendUnanswered(glow, await payee.receive.createInvoice(LIGHTNING_SATS));
+    await close(glow);
+
+    // Read while still cut off, and for a while: back online, a sync puts the
+    // balance right whatever the failed send did to it.
+    await expect.poll(() => glow.wallet.shownSats(), { timeout: 30_000 }).toBe(before);
+    await glow.page.waitForTimeout(10_000);
+    expect(await glow.wallet.shownSats(), 'the money set aside for the send is still in the balance').toBe(before);
+
+    await reconnect(glow, undo);
+  });
+
+  test('C102 a payment that went out without an answer comes back with its thank-you message', async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    const message = `Glow QA voucher ${Date.now()}`;
+    await payee.openReceive();
+    const invoice = await payee.receive.createInvoice(LIGHTNING_SATS);
+    await glow.reopen();
+    const stop = await playLightningAddress(glow.page, PLAYED_LIGHTNING_ADDRESS, { minSats: 1, maxSats: 1_000, payment: { invoice, successMessage: message } });
+    const cutOff = await cutOffDuringSend(glow.page, { delivered: true });
+    try {
+      await glow.openSend();
+      await glow.send.enterDestination(PLAYED_LIGHTNING_ADDRESS);
+      await glow.send.lnurlAmountInput.fill(String(LIGHTNING_SATS));
+      await glow.send.stepContinue.click();
+      await glow.send.confirm({ timeout: 60_000 });
+      await expect(glow.send.unconfirmed).toBeVisible({ timeout: 180_000 });
+      expect(cutOff.happened(), 'the payment went out before its answer was lost').toBe(true);
+
+      await cutOff.undo();
+      await glow.reopen();
+      await expect(glow.wallet.unconfirmedSends).toHaveCount(0, { timeout: 180_000 });
+      await glow.openLatestPayment();
+      await expect(glow.paymentDetails.valueFor('Message')).toHaveText(message);
+    } finally {
+      await cutOff.undo();
+      await stop();
+    }
+  });
 });
