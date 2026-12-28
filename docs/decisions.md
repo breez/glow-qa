@@ -11,9 +11,8 @@ Add a new decision to the [decision log](#decision-log) with its date, who made 
 3. **Which app to test.** A PR's Vercel preview (`GLOW_URL`) tests the PR's own code. A protected preview needs a bypass for the browser.
 4. **Whether a failed run blocks a merge.**
 5. **The local-only flows (I26–I34) in CI.** They need Docker and a Rust build of the operators: several GB and a long first build.
-6. **The real-money tests.** They stay in, tagged `@mainnet`. Whether and how they ever run outside the tester's machine is open.
 
-Settled by `qa.yml`: runs do not overlap (`concurrency: qa-regtest`), each run makes and funds a fresh wallet pair, and Safari runs headless on Linux. The GitHub copy is now the main copy of the tests and docs.
+Settled by `run.yml`: the real-money tests run on GitHub every weekday, on the CI wallets. Settled by `qa.yml`: runs do not overlap (`concurrency: qa-regtest`), each run makes and funds a fresh wallet pair, and Safari runs headless on Linux. The GitHub copy is now the main copy of the tests and docs.
 
 ## Accepted exceptions
 

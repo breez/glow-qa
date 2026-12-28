@@ -1,7 +1,7 @@
 {
   "glow_web": {
-    "since": "2026-12-28T03:13:24.202Z",
-    "last_commit": "0a450f7ab63768855a4ce8fc6c2e889673f16623"
+    "since": "2026-12-28T14:42:03.150Z",
+    "last_commit": "0f0b2c2e45f56e3446f6ed535325479000d55049"
   },
   "sdk": {
     "glow_build": {
@@ -11,7 +11,7 @@
       "vendored_by": "Vendor the SDK from main at d6cd0c7"
     }
   },
-  "issues_since": "2026-12-28T03:13:24.202Z",
+  "issues_since": "2026-12-28T14:42:03.150Z",
   "undecided": [
     {
       "kind": "needs-local-test",
