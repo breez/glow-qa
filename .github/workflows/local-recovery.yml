@@ -10,7 +10,7 @@ name: Local recovery tests
 
 on:
   push:
-    branches: [ci-local-recovery]
+    branches: [ci-local-recovery-2]
 
 permissions:
   contents: read
@@ -21,10 +21,14 @@ concurrency:
 
 jobs:
   recovery:
-    name: Recovery
+    name: Recovery ${{ matrix.ids }}
     # ubuntu-latest is 26.04 by now, which glow-web's Playwright can't install on.
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ids: ['I26', 'I27 I34', 'I28', 'I29', 'I30 I31', 'I32 I33']
     env:
       GLOW_LOCAL_DIR: ${{ github.workspace }}/_glow-web
     steps:
@@ -82,21 +86,12 @@ jobs:
         working-directory: _glow-web/local-regtest/cluster
         run: cargo build --release && du -sh target ~/.cargo && df -h /
 
-      - name: Pull the public images
-        run: |
-          for i in mempool/electrs:latest mempool/backend:v3.3.1 mempool/frontend:v3.3.1 mariadb:10.5 \
-                   envoyproxy/envoy:v1.31-latest arigaio/atlas:0.36.0 debian:bookworm-20250721-slim postgres:11-alpine; do
-            docker pull -q "$i" &
-          done
-          wait
-          docker image ls; df -h /
-
       - name: Run the tests
         if: steps.image.outcome == 'success'
         continue-on-error: true
         run: |
           (while sleep 30; do echo "$(date +%T) $(free -m | awk '/Mem/{print $3" MB used"}') $(df -m / | awk 'END{print $4" MB free"}')"; done > "$RUNNER_TEMP/usage.txt") &
-          date +%T; npm run local
+          date +%T; CI='' npm run local -- ${{ matrix.ids }}
       - name: What it used
         if: always() && steps.image.outcome == 'success'
         run: |
