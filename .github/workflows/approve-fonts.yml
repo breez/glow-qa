@@ -1,0 +1,40 @@
+name: Approve font changes
+
+# The tester's yes to the font changes in the last daily report, all of them:
+# they become the approved list (docs/runbook.md, "The font check"). It approves
+# exactly what that report listed, not what Glow has changed since.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Waits for a daily run under way: both push to the reports repo.
+    concurrency:
+      group: qa-regtest
+      queue: max
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: breez/glow-qa-reports
+          ssh-key: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
+          path: reports-repo
+      - name: Approve
+        run: |
+          set -o pipefail
+          node scripts/font-check.mjs approve --dir reports-repo/fonts | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the list
+        working-directory: reports-repo
+        run: |
+          git add -A fonts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm "Fonts approved by $GITHUB_ACTOR"
+          git push -q
