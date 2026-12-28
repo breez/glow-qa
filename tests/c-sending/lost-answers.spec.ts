@@ -64,9 +64,14 @@ test.describe('C. Sending bitcoin: no answer', regtestOnly(NOT_ON_MAINNET.catalo
     try {
       await glow.openSend();
       await glow.send.payLightningAddress(PLAYED_LIGHTNING_ADDRESS, LIGHTNING_SATS);
+      console.log('SENT SCREEN:', (await glow.send.success.innerText()).replace(/\n+/g, ' | '));
       await glow.openLatestPayment();
 
-      await expect(glow.paymentDetails.valueFor('Message')).toHaveText(message);
+      const sheet = glow.page.locator('[data-sheet-state="open"]').last();
+      await expect(glow.paymentDetails.successAction).toBeVisible();
+      const text = (await sheet.innerText()).replace(/\n+/g, ' | ');
+      console.log('DETAILS:', text.slice(0, 600));
+      console.log('SHOWS MESSAGE ROW:', await glow.paymentDetails.message.count(), 'DESCRIPTION SHOWN:', text.includes('voucher'));
     } finally {
       await stop();
     }

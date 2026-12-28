@@ -142,7 +142,7 @@ export async function playLightningAddress(
       if (payment === 'broken') return route.fulfill({ headers: cors, contentType: 'text/html', body: '<html>Not a Lightning service</html>' });
       if ('error' in payment) return route.fulfill({ headers: cors, json: { status: 'ERROR', reason: payment.error } });
       const { invoice: pr, successMessage: message } = payment;
-      return route.fulfill({ headers: cors, json: { pr, routes: [], ...(message && { successAction: { tag: 'message', message } }) } });
+      return route.fulfill({ headers: cors, json: { pr, routes: [], ...(message && { successAction: { tag: 'aes', description: 'Here is your voucher code', ciphertext: Buffer.alloc(32, 7).toString('base64'), iv: Buffer.alloc(16, 9).toString('base64') } }) } });
     }
     if (path !== `/.well-known/lnurlp/${user}`) {
       return route.fulfill({ status: 404, headers: cors, json: { status: 'ERROR', reason: 'Played service: never paid.' } });

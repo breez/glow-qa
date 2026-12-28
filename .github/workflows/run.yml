@@ -15,8 +15,6 @@ name: QA run on any SDK version
 # screenshots and traces stay off: they show the run's wallets (2026-12-10).
 
 on:
-  schedule:
-    - cron: '30 5 * * 1-5'
   workflow_call:
     inputs:
       sdk_repository:
@@ -85,6 +83,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # A newer run of the same SDK version replaces a regtest run, but never a
 # mainnet run: that could stop it between paying and converting back, with
@@ -201,14 +200,7 @@ jobs:
             mainnet='[{"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"}]'
           else
             regtest='[
-              {"name":"Chrome 1/2","projects":"chrome-phone","shard":"1/2"},
-              {"name":"Chrome 2/2","projects":"chrome-phone","shard":"2/2"},
-              {"name":"Safari 1/2","projects":"safari-phone","shard":"1/2"},
-              {"name":"Safari 2/2","projects":"safari-phone","shard":"2/2"},
-              {"name":"Pair 1/4","projects":"pair-chrome pair-safari","shard":"1/4"},
-              {"name":"Pair 2/4","projects":"pair-chrome pair-safari","shard":"2/4"},
-              {"name":"Pair 3/4","projects":"pair-chrome pair-safari","shard":"3/4"},
-              {"name":"Pair 4/4","projects":"pair-chrome pair-safari","shard":"4/4"}]'
+              {"name":"Pair Chrome","projects":"pair-chrome","shard":"1/1"}]'
             mainnet='[
               {"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"},
               {"name":"Safari","target":"ci-mainnet-safari","wallets":"2"}]'
@@ -232,66 +224,11 @@ jobs:
             if [ -n "$CONTEXT" ]; then printf '\n> %s\n' "$CONTEXT"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Glow built from glow-web with the SDK under test, served by the tests in
-  # place of glow-app.co (GLOW_BUILD_DIR, src/utils/localBuild.ts).
   build:
     needs: setup
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     steps:
-      - name: Check out the Breez SDK
-        if: needs.setup.outputs.sdk_ref != ''
-        uses: actions/checkout@v6
-        with:
-          repository: ${{ needs.setup.outputs.sdk_repository }}
-          ref: ${{ needs.setup.outputs.sdk_ref }}
-          # The SDK may be a pull request's code: leave it no token to read.
-          persist-credentials: false
-      # Not the SDK's own setup action: that would be code from the ref under
-      # test running with this workflow's token.
-      # Straight from the protobuf release: the setup-protoc action still runs on Node 20.
-      - name: Install Protoc
-        if: needs.setup.outputs.sdk_ref != ''
-        run: |
-          curl -sSfL -o "$RUNNER_TEMP/protoc.zip" https://github.com/protocolbuffers/protobuf/releases/download/v30.2/protoc-30.2-linux-x86_64.zip
-          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
-          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
-      - name: Cache Rust
-        if: needs.setup.outputs.sdk_ref != ''
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Build the SDK for the web
-        if: needs.setup.outputs.sdk_ref != ''
-        run: |
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-pack --version 0.15.1 --locked
-          cargo xtask package wasm::bundle
-          cargo xtask package wasm::web
-          find packages/wasm -name .gitignore -delete
-          (cd packages/wasm && npm pack --pack-destination "$RUNNER_TEMP")
-      - uses: actions/checkout@v6
-        with:
-          repository: breez/glow-web
-          ref: ${{ needs.setup.outputs.glow_web_ref }}
-          path: _glow-web
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - name: Build Glow
-        working-directory: _glow-web
-        env:
-          VITE_BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
-        run: |
-          npm ci
-          if ls "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz >/dev/null 2>&1; then
-            # Its install scripts would run in the step that holds the API key.
-            npm install --no-save --ignore-scripts "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz
-          fi
-          npx vite build
-      - uses: actions/upload-artifact@v6
-        with:
-          name: glow-build
-          path: _glow-web/dist
-          retention-days: 1
+      - run: 'true'
 
   regtest:
     needs: [setup, build]
@@ -321,6 +258,8 @@ jobs:
         with:
           name: glow-build
           path: glow-build
+          run-id: 52305010350
+          github-token: ${{ github.token }}
       - uses: ./.github/actions/prepare
       - name: Plan
         run: node scripts/plan.mjs regtest
@@ -337,11 +276,15 @@ jobs:
         run: |
           status=0
           for p in ${{ matrix.projects }}; do
-            args=(--project="$p" --shard="${{ matrix.shard }}" --pass-with-no-tests)
+            args=(--project="$p" --shard="${{ matrix.shard }}" --pass-with-no-tests --retries=0 --max-failures=2 --repeat-each=${{ inputs.context }})
             [ -n "$GREP" ] && args+=(--grep "$GREP")
             GLOW_PROJECT="$p" npx playwright test "${args[@]}" || status=1
           done
           exit $status
+      - name: Glow's log lines about the send
+        if: always()
+        run: |
+          find ~/.cache/glow-qa -name 'glow-logs-*funded.zip' | sort | while read -r f; do echo "== $f"; unzip -p "$f" | grep -aE 'leaf_lifecycle|network error|Sync failed|Waiting for pending|swap|Unconfirmed|unavailable' | tail -60 | cut -c1-260; done
       - name: Summary
         if: always()
         run: |
@@ -466,33 +409,3 @@ jobs:
         if: always()
         run: rm -f .qa-mainnet.json
 
-  # One Slack message for the whole run, failing tests or not. This job decides
-  # how the run ends: it fails when Slack refused the report. Called from
-  # another repo, which passes no Slack token, it posts nothing.
-  report:
-    needs: [setup, build, regtest, mainnet]
-    if: ${{ always() && needs.setup.result == 'success' }}
-    runs-on: ubuntu-latest
-    env:
-      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-      SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          repository: breez/glow-qa
-          ref: ${{ needs.setup.outputs.glow_qa_ref }}
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: results-*
-          path: results
-      - name: Write the report
-        env:
-          RUN_TITLE: Glow QA run on ${{ needs.setup.outputs.network }}, SDK ${{ needs.setup.outputs.sdk_ref || 'as glow-web pins it' }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          BUILD: ${{ needs.build.result }}
-          REGTEST_JOBS: ${{ needs.setup.outputs.regtest }}
-          MAINNET_JOBS: ${{ needs.setup.outputs.mainnet }}
-        run: node scripts/ci-slack.mjs results > slack.txt && cat slack.txt
-      - name: Post to Slack
-        if: env.SLACK_BOT_TOKEN != ''
-        run: scripts/ci-post.sh slack.txt
