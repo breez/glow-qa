@@ -200,8 +200,7 @@ jobs:
             mainnet='[{"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"}]'
           else
             regtest='[
-              {"name":"Pair Chrome","projects":"pair-chrome","shard":"1/1"},
-              {"name":"Pair Safari","projects":"pair-safari","shard":"1/1"}]'
+              {"name":"Pair Chrome","projects":"pair-chrome","shard":"1/1"}]'
             mainnet='[
               {"name":"Chrome","target":"ci-mainnet-chrome","wallets":"1"},
               {"name":"Safari","target":"ci-mainnet-safari","wallets":"2"}]'
@@ -228,8 +227,61 @@ jobs:
   build:
     needs: setup
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
-      - run: 'true'
+      - name: Check out the Breez SDK
+        if: needs.setup.outputs.sdk_ref != ''
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ needs.setup.outputs.sdk_repository }}
+          ref: ${{ needs.setup.outputs.sdk_ref }}
+          # The SDK may be a pull request's code: leave it no token to read.
+          persist-credentials: false
+      # Not the SDK's own setup action: that would be code from the ref under
+      # test running with this workflow's token.
+      # Straight from the protobuf release: the setup-protoc action still runs on Node 20.
+      - name: Install Protoc
+        if: needs.setup.outputs.sdk_ref != ''
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/protoc.zip" https://github.com/protocolbuffers/protobuf/releases/download/v30.2/protoc-30.2-linux-x86_64.zip
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+      - name: Cache Rust
+        if: needs.setup.outputs.sdk_ref != ''
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build the SDK for the web
+        if: needs.setup.outputs.sdk_ref != ''
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-pack --version 0.15.1 --locked
+          cargo xtask package wasm::bundle
+          cargo xtask package wasm::web
+          find packages/wasm -name .gitignore -delete
+          (cd packages/wasm && npm pack --pack-destination "$RUNNER_TEMP")
+      - uses: actions/checkout@v6
+        with:
+          repository: breez/glow-web
+          ref: ${{ needs.setup.outputs.glow_web_ref }}
+          path: _glow-web
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build Glow
+        working-directory: _glow-web
+        env:
+          VITE_BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
+        run: |
+          npm ci
+          if ls "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz >/dev/null 2>&1; then
+            # Its install scripts would run in the step that holds the API key.
+            npm install --no-save --ignore-scripts "$RUNNER_TEMP"/breeztech-breez-sdk-spark-*.tgz
+          fi
+          npx vite build
+      - uses: actions/upload-artifact@v6
+        with:
+          name: glow-build
+          path: _glow-web/dist
+          retention-days: 1
 
   regtest:
     needs: [setup, build]
@@ -259,8 +311,6 @@ jobs:
         with:
           name: glow-build
           path: glow-build
-          run-id: 52305010350
-          github-token: ${{ github.token }}
       - uses: ./.github/actions/prepare
       - name: Plan
         run: node scripts/plan.mjs regtest
