@@ -14,6 +14,9 @@ import { LIGHTNING_SATS, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/pla
 
 /** Tap Send on `invoice` with the operators cut off. Returns the undo. */
 async function sendUnanswered(glow: GlowApp, invoice: string): Promise<() => Promise<void>> {
+  // Waits out the swap of coins that follows a payment: cut off halfway, it
+  // leaves coins counted as taken for minutes, and the send waits for them.
+  await glow.reopen();
   await glow.openSend();
   await glow.send.enterDestination(invoice);
   await expect(glow.send.confirmButton).toBeEnabled();
