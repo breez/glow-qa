@@ -120,6 +120,7 @@ async function visit() {
   const until = Date.now() + FOLLOW;
   // A visit that breaks off leaves its old time behind: the next is still five minutes later.
   let soonest = 0;
+  let wrong = 0;
   for (;;) {
     const { weekend, watch } = await state();
     if (watch.outcome.kind === 'problem' && !weekend.problems?.includes(watch.outcome.message)) {
@@ -127,6 +128,8 @@ async function visit() {
       await write(path.join(DIR, 'weekend.json'), weekend);
     }
     if (watch.outcome.kind === 'finished') return 0;
+    // Still wrong after another visit: the next look tries again.
+    if (watch.outcome.kind === 'problem' && ++wrong > 2) return 0;
     const wait = Math.max(watch.nextCheck, soonest) - Date.now();
     if (wait > WAIT || Date.now() + Math.max(wait, 0) > until) return 0;
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));

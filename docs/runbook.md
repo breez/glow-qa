@@ -363,7 +363,7 @@ While an exit is still running, the next run's regtest exit flows skip, saying s
 
 The deployed build points Glow's regtest chain lookups at the user's own machine, which its own security rules then refuse. So on glow-app.co a regtest exit cannot read a fee rate. The exit wallet alone is opened with those rules relaxed and the lookups sent to Spark's public regtest explorer, the one the Breez SDK uses (`src/utils/regtestChain.ts`). Every other test keeps the rules as they are; H21 checks that nothing breaks them.
 
-The SDK follows a running exit by asking the explorer whether each output on the exit's path is spent, and by what. Spark's regtest explorer has no such lookup (mainnet's have it). Without help, a regtest exit never sees its first step confirm and stops there. For the exit wallet, that one lookup is answered from lookups the explorer does have, in the same file.
+The SDK follows a running exit by asking the explorer whether each output on the exit's path is spent, and by what. Spark's regtest explorer has no such lookup (mainnet's have it). Without help, a regtest exit never sees its first step confirm and stops there. For the exit wallet, that one lookup is answered from lookups the explorer does have, in the same file. The explorer turns callers away when it is busy, so it is asked again, never read as "not spent": a wrong answer there makes Glow rebuild the exit on a fee coin already spent, and it stalls.
 
 #### Following the exit
 
