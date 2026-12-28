@@ -31,6 +31,8 @@ export class SendSheet {
   readonly feeOptions: Locator;
   readonly failure: Locator;
   readonly success: Locator;
+  /** "Payment Processing": the send may have gone out, and Glow can't tell yet. */
+  readonly unconfirmed: Locator;
   /**
    * The amount on a Lightning address or LNURL payment. A different screen
    * from the invoice and on-chain amount step, with no test id: its field is
@@ -116,6 +118,7 @@ export class SendSheet {
     this.deliverySpeed = this.feeOptions.first().locator('xpath=..');
     this.failure = page.getByTestId('payment-failure');
     this.success = page.getByTestId('payment-success');
+    this.unconfirmed = page.getByTestId('payment-unconfirmed');
     this.lnurlAmountInput = sheet.getByPlaceholder(/^Between .* sats$/);
     this.insufficientFunds = page.getByText('Insufficient funds');
     this.sendAll = topSheet(page).getByRole('button', { name: 'Send All' });

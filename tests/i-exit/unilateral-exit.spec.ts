@@ -4,6 +4,7 @@ import type { GlowApp } from '../../src/pages/GlowApp';
 import { pairKey, storedPhrase } from '../../src/utils/funding';
 import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 import { exitBackup } from '../../src/utils/exitWallet';
+import { SPARK_OPERATORS } from '../../src/utils/lostAnswers';
 
 /**
  * Unilateral exit: leaving Spark without its operators.
@@ -238,7 +239,7 @@ test.describe('I. Unilateral exit: saving and restoring its data', regtestOnly(N
     const file = await saveFrom(glow);
     const { glow: fresh, close } = await openSecondWallet(browser, glow.network);
     try {
-      for (const host of ['0.spark.lightspark.com', 'spark-operator.breez.technology', '2.spark.flashnet.xyz']) {
+      for (const host of SPARK_OPERATORS) {
         await fresh.page.context().route(`https://${host}/**`, (route) => route.abort('connectionrefused'));
       }
       await fresh.open();

@@ -96,8 +96,8 @@ export type PlayedPayment =
   | { error: string }
   /** Answers with something that is not an answer at all. */
   | 'broken'
-  /** Hands back this invoice, whatever amount was asked for. */
-  | { invoice: string };
+  /** Hands back this invoice, whatever amount was asked for, with a message for once it is paid. */
+  | { invoice: string; successMessage?: string };
 
 /**
  * Answer a Lightning address's lookup inside the browser, as a service taking
@@ -141,7 +141,8 @@ export async function playLightningAddress(
     if (path === callback && payment !== 'refuse') {
       if (payment === 'broken') return route.fulfill({ headers: cors, contentType: 'text/html', body: '<html>Not a Lightning service</html>' });
       if ('error' in payment) return route.fulfill({ headers: cors, json: { status: 'ERROR', reason: payment.error } });
-      return route.fulfill({ headers: cors, json: { pr: payment.invoice, routes: [] } });
+      const { invoice: pr, successMessage: message } = payment;
+      return route.fulfill({ headers: cors, json: { pr, routes: [], ...(message && { successAction: { tag: 'message', message } }) } });
     }
     if (path !== `/.well-known/lnurlp/${user}`) {
       return route.fulfill({ status: 404, headers: cors, json: { status: 'ERROR', reason: 'Played service: never paid.' } });

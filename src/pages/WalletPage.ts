@@ -12,6 +12,8 @@ export class WalletPage {
   readonly emptyState: Locator;
   readonly emptyStateHeading: Locator;
   readonly transactions: Locator;
+  /** Sends whose outcome Glow does not know yet, in their own part at the top of the list. */
+  readonly unconfirmedSends: Locator;
   readonly syncingLabel: Locator;
   /** Funds found outside the balance, offered for recovery at the top of the list. */
   readonly recoverableFunds: Locator;
@@ -34,6 +36,10 @@ export class WalletPage {
     this.emptyState = page.getByTestId('empty-state');
     this.emptyStateHeading = page.getByRole('heading', { name: 'No payments yet' });
     this.transactions = page.getByTestId('transaction-item');
+    this.unconfirmedSends = page
+      .getByRole('heading', { name: 'Unconfirmed', exact: true })
+      .locator('xpath=../following-sibling::ul[1]')
+      .getByTestId('transaction-item');
     this.syncingLabel = page.getByText('Syncing', { exact: false });
     this.recoverableFunds = page.getByTestId('recoverable-funds-entry');
     /*
