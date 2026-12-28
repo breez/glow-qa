@@ -19,7 +19,7 @@ Every flow the suite checks, written from the user's point of view: what they do
 | `mainnet + regtest` | Mainnet when the run includes it, otherwise hosted regtest. In the third cycle (a run on both networks), regtest. Kept for flows that regtest turns off or does another way |
 | `mainnet` | Mainnet only |
 | `regtest` | Hosted regtest only. Every flow that mainnet adds nothing to runs here, so a run with mainnet stays small |
-| `local` | The local setup only (Docker on the tester's machine) |
+| `local` | The local setup only: Glow's own test network, on Docker, in GitHub Actions or on the tester's machine |
 | `manual` | Done by hand, not automated |
 | `—` | Not run there. Under Runs on, the flow is phone-only, and its automation is not in this repo. |
 
@@ -723,7 +723,7 @@ The exit is in Settings for every user, developer mode or not, and these tests o
 | I30 | Has the exit fee already at the fee address | The same rate again opens on "Exit fee received", nothing to send; Recover Funds starts it | local | — [19] |
 | I31 | Recovers both kinds at once | The co-signed part goes out first, the rest waits for the exit fee; operators refusing to co-sign: Glow goes on with the exit-fee part; the sheet closed after the co-signed part: both rows listed. Two tests | local | — [19] |
 | I32 | Asks to recover when nothing, or not everything, can be | Funds the fee would eat are not offered; already recovered elsewhere: "Nothing left to recover"; at a high rate: "Some funds stay behind"; the indexer down at the quote: the usual review. Four tests | local | — [19] |
-| I33 | Speeds up a recovery held out of blocks | Rebuilt at a higher fee. Operators refusing: "Could not continue the recovery"; a rate that eats a leaf: "Nothing to rebuild right now"; the original confirming first closes the sheet. With an exit-fee part: "The recovery needs more" with its breakdown, "Network fees went up", and a top-up seen before it confirms ("Exit fee sent", "Waiting for a confirmation"), then it continues. Three tests | local | — [19] |
+| I33 | Speeds up a recovery held out of blocks | Rebuilt at a higher fee. Operators refusing: "Could not continue the recovery"; a rate that eats a leaf: "Nothing to rebuild right now"; the original confirming first closes the sheet. With an exit-fee part: "The recovery needs more" with its breakdown, "Network fees went up", and a top-up seen before it confirms ("Exit fee sent", "Waiting for a confirmation"), then it continues by itself. Three tests | local | — [19] |
 | I34 | Has a refund the watchtower publishes while their exit runs | It counts as progress on the exit | local | — [19] |
 | I35 | Opens their wallet in a new browser while the operators can't be reached, restores the exit data | "Restored N leaves. You can start the exit." | regtest [1][4][20] | — [21] |
 | I36 | On a passkey wallet, starts an exit while the chain can't say whether its outputs are spent | Its row reads "Update needed" / "Tap to update"; tapped, "Glow couldn't check part of your exit on-chain. Please update your unilateral exit to continue." and "Update & Continue Exit" | regtest, Chrome only [22][23] | — [24] |
