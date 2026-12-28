@@ -1,0 +1,106 @@
+name: Local recovery tests
+
+# I26 to I34 on Glow's own test network, on a runner instead of the tester's
+# machine (scripts/local.mjs). TRIAL: runs only on pushes to this branch.
+#
+# The operators' image is private (Lightspark's code). It is pulled in the job
+# that runs it and never cached, uploaded or printed: this repository is public,
+# and a fork's pull request can read its caches. The operators' own log stays on
+# the runner.
+
+on:
+  push:
+    branches: [ci-local-recovery]
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: local-recovery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recovery:
+    name: Recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GLOW_LOCAL_DIR: ${{ github.workspace }}/_glow-web
+    steps:
+      - uses: actions/checkout@v6
+      - name: Runner before
+        run: nproc; free -h; df -h /
+      - uses: actions/checkout@v6
+        with:
+          repository: breez/glow-web
+          path: _glow-web
+          persist-credentials: false
+      - name: Add this suite's files to the Glow copy
+        run: cp -r local-setup/. _glow-web/
+
+      # First, so a missing permission shows in seconds.
+      - name: Pull the operators' image
+        id: image
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.ITEST_REGISTRY_TOKEN || github.token }}
+          OWN_TOKEN: ${{ secrets.ITEST_REGISTRY_TOKEN != '' }}
+        run: |
+          echo "ITEST_REGISTRY_TOKEN set: $OWN_TOKEN"
+          rev=$(sed -n 's/^spark-itest .*rev = "\([0-9a-f]*\)".*/\1/p' _glow-web/local-regtest/cluster/Cargo.toml)
+          version=$(curl -sSf "https://raw.githubusercontent.com/breez/spark-sdk/$rev/crates/spark-itest/docker/spark-so-private.dockerfile" | sed -n 's/^ARG VERSION=//p')
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull -q "ghcr.io/breez/spark-operator:$version"
+          docker logout ghcr.io
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            _glow-web/package-lock.json
+      - name: Install packages
+        run: npm ci --no-audit --no-fund && cd _glow-web && npm ci --no-audit --no-fund
+      - name: Install Chrome
+        working-directory: _glow-web
+        run: npx playwright install --with-deps chromium
+
+      # Public code only: the Rust program that starts the operators' containers.
+      - name: Install Protoc
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/protoc.zip" https://github.com/protocolbuffers/protobuf/releases/download/v30.2/protoc-30.2-linux-x86_64.zip
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: _glow-web/local-regtest/cluster
+          cache-on-failure: true
+      - name: Build the cluster runner
+        working-directory: _glow-web/local-regtest/cluster
+        run: cargo build --release && du -sh target ~/.cargo && df -h /
+
+      - name: Pull the public images
+        run: |
+          for i in mempool/electrs:latest mempool/backend:v3.3.1 mempool/frontend:v3.3.1 mariadb:10.5 \
+                   envoyproxy/envoy:v1.31-latest arigaio/atlas:0.36.0 debian:bookworm-20250721-slim postgres:11-alpine; do
+            docker pull -q "$i" &
+          done
+          wait
+          docker image ls; df -h /
+
+      - name: Run the tests
+        if: steps.image.outcome == 'success'
+        continue-on-error: true
+        run: |
+          (while sleep 30; do echo "$(date +%T) $(free -m | awk '/Mem/{print $3" MB used"}') $(df -m / | awk 'END{print $4" MB free"}')"; done > "$RUNNER_TEMP/usage.txt") &
+          npm run local
+      - name: What it used
+        if: steps.image.outcome == 'success'
+        run: |
+          sort -k2 -n "$RUNNER_TEMP/usage.txt" | tail -1
+          tail -1 "$RUNNER_TEMP/usage.txt"
+          GLOW_RUNS=artifacts/local-runs node scripts/ci-summary.mjs "Local recovery" >> "$GITHUB_STEP_SUMMARY"
+          GLOW_RUNS=artifacts/local-runs node scripts/ci-summary.mjs --json "Local recovery"
