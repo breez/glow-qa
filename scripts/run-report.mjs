@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
  * and what to do next, then what needs nothing from the Glow team, then the
  * detail. Built from the run (run.json, written by scripts/report.mjs), the
  * AI's reading of its failures (bugs.json, optional) and the problems still
- * open after the last run (open-problems.json, optional).
+ * open after the last run (open-problems.json, optional). On Mondays also how
+ * the weekend's exit ended (scripts/weekend-exit.mjs, optional).
  *
- *   node scripts/run-report.mjs <report dir> [bugs.json] [previous open-problems.json]
+ *   node scripts/run-report.mjs <report dir> [bugs.json] [previous open-problems.json] [weekend-exit.json]
  *
  * Writes README.md (the private report), slack.txt, summary.md (the public run
  * page: verdict and counts only) and open-problems.json (for the next run).
@@ -41,7 +42,7 @@ const prose = (p) =>
     ? ''
     : p.description ?? [p.wrong && sentence(p.wrong), p.should && `Expected: ${sentence(p.should)}`, p.impact && sentence(p.impact)].filter(Boolean).join(' ');
 
-export function render(run, { bugs = null, previous = {}, fixesPr = null } = {}) {
+export function render(run, { bugs = null, previous = {}, fixesPr = null, weekendExit = null } = {}) {
   const today = run.date.slice(0, 10);
   const rows = run.rows;
   const byId = new Map(rows.map((r) => [r.id, r]));
@@ -120,7 +121,9 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
       : unreviewed
         ? verdict.short
         : [fresh.length && `${fresh.length} new ${fresh.length === 1 ? 'problem' : 'problems'}`, stale.length && `${stale.length} still open`].filter(Boolean).join(', ');
-  const slack = [`*Glow QA · ${day(run.date)}: ${headline}*`, scope];
+  const exitLook = weekendExit && !weekendExit.ok ? ', the weekend exit needs a look' : '';
+  const slack = [`*Glow QA · ${day(run.date)}: ${headline}${exitLook}*`, scope];
+  if (weekendExit) slack.push('', sentence(weekendExit.text));
   const tag = (p) => `_(${[SEVERITY[p.severity].label, p.area, list(p.browsers)].filter(Boolean).join(', ')}${p.flaky ? ', some of the time' : ''})_`;
   if (fresh.length) slack.push('', '*New*');
   for (const p of fresh) {
@@ -144,6 +147,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
     '|:-:|:-:|:-:|:-:|',
     `| ${problems.length} | ${fixed.length} | ${noAction.length} | ${run.findings.length} |`,
   );
+  if (weekendExit) out.push('', '## Weekend exit', '', `${sentence(weekendExit.text)} Checks I19 to I21 and I24: [log and screenshots](https://github.com/breez/glow-qa-reports/tree/weekend-exit).`);
   if (problems.length) {
     out.push('', '## Problems in Glow');
     for (const p of problems) {
@@ -206,12 +210,13 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
 
 const readJson = (file) => (file ? readFile(file, 'utf8').then(JSON.parse, () => null) : Promise.resolve(null));
 
-export async function writeReport(dir, { bugsFile, previousFile } = {}) {
+export async function writeReport(dir, { bugsFile, previousFile, weekendFile } = {}) {
   const run = JSON.parse(await readFile(path.join(dir, 'run.json'), 'utf8'));
   const result = render(run, {
     bugs: await readJson(bugsFile),
     previous: (await readJson(previousFile)) ?? {},
     fixesPr: process.env.FIXES_PR || null,
+    weekendExit: await readJson(weekendFile),
   });
   await writeFile(path.join(dir, 'README.md'), result.readme);
   await writeFile(path.join(dir, 'slack.txt'), result.slack);
@@ -220,10 +225,10 @@ export async function writeReport(dir, { bugsFile, previousFile } = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [dir, bugsFile, previousFile] = process.argv.slice(2);
+  const [dir, bugsFile, previousFile, weekendFile] = process.argv.slice(2);
   if (!dir) {
-    console.error('usage: run-report.mjs <report dir> [bugs.json] [open-problems.json]');
+    console.error('usage: run-report.mjs <report dir> [bugs.json] [open-problems.json] [weekend-exit.json]');
     process.exit(1);
   }
-  await writeReport(dir, { bugsFile, previousFile });
+  await writeReport(dir, { bugsFile, previousFile, weekendFile });
 }

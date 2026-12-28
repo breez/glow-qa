@@ -79,3 +79,11 @@ assert.match(raw.readme, /- \*\*Actual:\*\* the check failed with `Timed out`/);
 assert.doesNotMatch(first.slack + judged.slack + judged.readme + raw.slack + clear.slack + judged.summary, /[\u{1F300}-\u{1FAFF}\u26AA]/u, 'no emojis');
 if (process.argv.includes('--show')) console.log(first.slack, '\n-----\n', judged.slack, '\n-----\n', raw.slack, '\n-----\n', clear.slack);
 console.log('run-report: ok');
+
+// Mondays: how the weekend's exit ended, and only then.
+const landed = render(run, { bugs, weekendExit: { ok: true, text: 'The weekend exit landed on Sunday 02:10 UTC: ₿41842 back in the wallet' } });
+assert.match(landed.slack, /: 1 new problem\*\n.*\n\nThe weekend exit landed on Sunday 02:10 UTC: ₿41842 back in the wallet\.\n/);
+assert.match(landed.readme, /## Weekend exit\n\nThe weekend exit landed/);
+const stalled = render(run, { bugs: { bugs: [] }, weekendExit: { ok: false, text: 'The weekend exit did not run' } });
+assert.match(stalled.slack, /^\*Glow QA · Tuesday 15 Dec: no problems, the weekend exit needs a look\*/);
+assert.doesNotMatch(first.slack + first.readme, /weekend exit/i);
