@@ -74,7 +74,7 @@ Every flow belongs to one of nine groups. A new feature goes into one of these. 
 |---|---|---|
 | A | Getting in and staying signed in | 51 |
 | B | Receiving bitcoin | 31 |
-| C | Sending bitcoin | 97 |
+| C | Sending bitcoin | 100 |
 | D | On-chain deposits and refunds | 21 |
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |
@@ -344,6 +344,9 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C95 | Sets Glow to Arabic in Settings, then types 50 sats for a Lightning address that takes only 100–200 | The refusal, in Arabic, keeps ₿ in front of its amount: on screen ₿, then 100, not 100₿ (played service). Ends back on English | regtest, paid [3] | — [24] |
 | C96 | With dollars and euros chosen and the balance shown in euros, reaches Send's amount step for its own Bitcoin address and taps the unit beside the amount until it is back on ₿ | The unit steps ₿, €, $, ₿, from the currency the balance shows, and the field asks for the amount in EUR, then USD, then sats; nothing sent. Ends back on dollars | regtest, paid | mainnet + regtest, paid |
 | C97 | Pastes a LNURL whose service names an address on another domain as its own | The amount screen does not say "Pay to" that address, and shows no such address; nothing paid (played service) | regtest, paid [3] | — [5] |
+| C98 | Taps Send on an invoice and is cut off from Spark just before the payment goes out | "Payment Processing", and told not to send it again; never "Payment Failed" | regtest, paid [3] | — [25] |
+| C99 | The same, then closes that screen | The send is in the payment history under Unconfirmed, with its amount | regtest, paid [3] | — [25] |
+| C100 | Pays a Lightning address whose service answers with a thank-you message, then opens the payment | The message is in the details (played service) | regtest, paid | — [5] |
 
 Rows with — under Runs on are phone-only; their automation runs from the tester's machine and is not in this repo.
 
@@ -373,10 +376,13 @@ Rows with — under Runs on are phone-only; their automation runs from the teste
 22. The phone checks the delivery speeds for that address and amount; nothing is sent.
 23. The tester holds the phone to the laptop screen.
 24. The phone can't run this flow: it needs a played service, and where each character sits on screen.
+25. The phone can't run this flow: the requests to Spark are cut off inside the browser.
 
 **Quick amounts.** The quick amounts are not fixed buttons. They scale to what the wallet can spend.
 
 **Interruptions (C59 to C63).** These cover a double tap, a dropped connection, a refresh and walking away. Money must not be created or destroyed by any of them.
+
+**No answer (C98 to C102).** The browser cuts Glow off from Spark, so Glow can't tell whether a send went out. It has to say so, because calling it failed leads to paying twice.
 
 **Contacts (C64 to C67)** run on mainnet only. Glow offers to save a contact only after paying a Lightning address that is not one already, once Send is closed, so A pays B's address. Contacts follow the wallet from run to run, so each test forgets B first and last.
 
