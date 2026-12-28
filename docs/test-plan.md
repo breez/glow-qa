@@ -743,11 +743,11 @@ The exit is in Settings for every user, developer mode or not, and these tests o
 9. On the phone, the copy is checked by pasting it into Send.
 10. Regtest only, because regtest is where the exit is carried out.
 11. The exit fee is paid from the faucet.
-12. Started with `npm run exit:start`.
+12. GitHub starts it every Friday on a wallet of its own, with no yes needed (see the runbook). On a laptop: `npm run exit:start`.
 13. This holds phone wallet A on regtest for days.
 14. Runs on a throwaway wallet (see the runbook).
 15. On the phone, this runs on a throwaway wallet, and phone wallet A is restored afterwards.
-16. The timer follows the exit, which takes two to four days.
+16. GitHub follows the weekend's exit, and Monday's report says how it ended. On a laptop the timer follows it. It takes two to four days.
 17. The laptop timer opens the app, so the phone stays on the cable.
 18. The phone does not run this: it needs a wallet with no payments.
 19. Local only: the app can't reach the local setup.

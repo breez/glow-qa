@@ -312,7 +312,7 @@ These parts still run from the tester's own machine:
 - **The phone**, over USB.
 - **The local setup** (I26–I34), on Docker.
 - **The font check**, which needs a GitHub token.
-- **The regtest unilateral exit** (I19–I24), followed for 2–4 days by a systemd timer. See [following the exit](#following-the-exit).
+- **The regtest unilateral exit** (I19–I21, I24) by hand, followed by a systemd timer. GitHub runs it every weekend: see [the weekend exit on GitHub](#the-weekend-exit-on-github).
 - **The morning report**: findings, screenshots and Glow's logs posted to the team's Slack canvas. Each log file is named by finding, browser, side (sender or receiver) and day, for example "Glow logs - <finding> - Chrome - sender - 1 Dec.zip". At most 2 logs per finding; an open finding keeps its first ones. The Slack tablet app can't show these files.
 - **Finding screenshots** go to the QA Testing `Files/` folder.
 - **Filing issues:** that machine has no GitHub token, so issues are drafted and filed by hand.
@@ -392,6 +392,16 @@ npm run exit:stop     the timer off
 ```
 
 The DATA drive has to be open for a visit to run. Until it is, the timer waits.
+
+#### The weekend exit on GitHub
+
+`weekend-exit.yml` runs the same exit every weekend with no laptop. A GitHub job lives 6 hours at most and the exit takes about 33 to 35, so it looks in every three hours from Friday 10:17 to Monday 04:17 UTC. The first look starts the exit (I18 to I21). Each later one opens the wallet if a step is due, stays while steps follow each other closely, and otherwise ends in seconds.
+
+- **The wallet:** a new one each weekend, funded from the faucet and used by nothing else. An exit that stalls is left behind with its wallet, so the next weekend starts clean and no daily run notices.
+- **Where it waits:** its phrase, its browser storage, the log and any problem screenshot are the `weekend-exit` branch of the private glow-qa-reports repo, one commit replaced at each save. Never this repo, its artifacts or its caches, which anyone can read. It uses the `QA_REPORTS_DEPLOY_KEY` and `FAUCET_*` secrets, nothing new.
+- **If the start fails**, the next look tries again, three times at most and until Saturday noon UTC. A look that GitHub skips or that fails only makes the exit later.
+- **The result** is a line in Monday's Daily regtest QA report, on Slack too: when it landed, or that it did not and what the last look saw. If reading it fails, the report goes out without the line.
+- **To look now:** Actions > Weekend exit on regtest > Run workflow. The last lines of the log are on each run's page.
 
 #### The throwaway wallet
 
