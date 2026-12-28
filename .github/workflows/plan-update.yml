@@ -1,8 +1,9 @@
 name: Daily test plan update
 
 # Part 1 of the morning (playbook/morning/1-plan-update.md): Claude brings the
-# tests in line with what merged on glow-web and in Glow's SDK build, as a PR a
-# person merges. Runs before the daily QA run.
+# tests in line with what merged on glow-web and in Glow's SDK build. Runs before
+# the daily QA run. Every run adds to one branch, plan/update, so there is at
+# most one plan update PR and nothing an earlier run found is lost.
 on:
   schedule:
     - cron: '0 3 * * 1-5'
@@ -11,8 +12,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  # Starts Check on the PR: a PR opened with the run's own token starts no workflow.
-  actions: write
 
 concurrency:
   group: plan-update
@@ -27,9 +26,35 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
-      # One review PR at a time: while it is open, each run adds to it.
-      - run: mkdir -p "$RUNNER_TEMP/morning"
+      - name: Start from what earlier runs left
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/morning"; mkdir -p "$scratch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git rev-parse -q --verify origin/plan/update > /dev/null; then
+            git checkout -q -B plan/update origin/plan/update
+            git merge -q --no-edit origin/main || true
+            # Of the saved state, the branch has the newer one.
+            if [ "$(git diff --name-only --diff-filter=U)" = .qa-plan-update.json ]; then
+              git checkout -q --ours .qa-plan-update.json
+              git add .qa-plan-update.json
+              git commit -q --no-edit
+            fi
+            if ! git merge-base --is-ancestor origin/main HEAD; then
+              echo "The plan update did not run: its branch, plan/update, conflicts with main." | tee "$scratch/plan-update.txt"
+              exit 1
+            fi
+          else
+            git checkout -q -B plan/update origin/main
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:plan/update" --jq '.[0].body // empty' > "$scratch/open-pr.md"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=all&per_page=100" --jq '
+            .[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY and (.head.ref | startswith("plan/decision-")))
+            | [(.head.ref | ltrimstr("plan/decision-")), (if .merged_at then "merged" else .state end), .title] | @tsv' > "$scratch/decisions.tsv"
 
       - uses: actions/setup-node@v6
         with:
@@ -59,19 +84,27 @@ jobs:
         run: |
           [ -f "$OUT" ] || { echo "Claude wrote no output."; exit 0; }
           jq -r '[.[] | select(.type == "result")] | last | .result // "no message"' "$OUT" | head -c 400
-      # What needs no decision is merged once Suite checks pass, before the
-      # morning's runs. Each decision gets a pull request of its own.
+      # A run that changed no test only saves its state on the branch, with no PR.
+      # Test changes go into the one plan update PR, merged once Suite checks
+      # pass. Each decision gets a pull request of its own.
       - name: Merge the changes, and open one PR per decision
+        env:
+          PLAN_DEPLOY_KEY: ${{ secrets.PLAN_DEPLOY_KEY }}
         run: |
           set -euo pipefail
           scratch="$RUNNER_TEMP/morning"
           report="$scratch/plan-update.txt"
           [ -f "$report" ] && cat "$report" >> "$GITHUB_STEP_SUMMARY"
           : > "$scratch/prs.txt"
-          day=$(date -u +%F)
           repo="$GITHUB_REPOSITORY"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          failed=''
+          # GitHub holds the checks of what the run's own token pushes until a
+          # person approves them. What the deploy key pushes is checked at once.
+          if [ -n "$PLAN_DEPLOY_KEY" ]; then
+            (umask 077; printf '%s\n' "$PLAN_DEPLOY_KEY" > "$RUNNER_TEMP/plan-key")
+            export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/plan-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+            git remote set-url --push origin "git@github.com:$repo.git"
+          fi
           refuse() {
             bad=$(grep -E '^(\.git/|src/utils/(safety|places|redact)\.ts|scripts/|playwright\.config\.ts|package(-lock)?\.json|\.github/|playbook/)' || true)
             [ -z "$bad" ] || { echo "::error::Refusing changes to: $bad"; exit 1; }
@@ -79,53 +112,73 @@ jobs:
           one_line() { head -n1 "$1" 2>/dev/null | tr -d '\r' | cut -c1-80; }
           footer=$'\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)'
           open_pr() { # branch, title, body file: prints the PR's number
-            git push -q -f origin "$1"
             gh api "repos/$repo/pulls" -f title="$2" -f head="$1" -f base=main -F body=@"$3" --jq .number
           }
+          note() { echo "$1: $GITHUB_SERVER_URL/$repo/pull/$2" >> "$scratch/prs.txt"; }
 
+          title=$(one_line "$scratch/title.txt" || true)
           git add -A
           if ! git diff --cached --quiet; then
             git diff --cached --name-only | refuse
-            title=$(one_line "$scratch/title.txt"); title=${title:-Plan update $day}
-            branch="plan/$day"
-            git checkout -q -B "$branch"
-            git commit -qm "plan: $title"
-            { cat "$report" 2>/dev/null || echo "Claude wrote no report."; printf '%s\n' "$footer"; } > "$scratch/body.md"
-            pr=$(open_pr "$branch" "plan: $title" "$scratch/body.md")
-            gh workflow run check.yml --ref "$branch"
-            sha=$(git rev-parse HEAD); state=''
-            for _ in $(seq 1 60); do
-              sleep 15
-              state=$(gh api "repos/$repo/commits/$sha/check-runs" --jq '[.check_runs[] | select(.name == "check")] | first | ((.status // "") + " " + (.conclusion // ""))')
-              case "$state" in completed*) break ;; esac
-            done
-            if [ "$state" != 'completed success' ]; then
-              echo "::error::Suite checks did not pass ($state), so PR #$pr stays open."
-              echo "Check failed: $GITHUB_SERVER_URL/$repo/pull/$pr" >> "$scratch/prs.txt"
-              exit 1
-            fi
-            gh api -X PUT "repos/$repo/pulls/$pr/merge" -f merge_method=merge > /dev/null
-            echo "Merged: $GITHUB_SERVER_URL/$repo/pull/$pr" >> "$scratch/prs.txt"
+            git commit -qm "plan: ${title:-Save the plan update state}"
+          fi
+          git push -q origin HEAD:refs/heads/plan/update
+
+          if git diff --quiet origin/main...HEAD -- . ':!.qa-plan-update.json'; then
+            echo "No test changed, so there is no PR."
           else
-            echo "Nothing to merge."
+            body=$({ cat "$scratch/pr.md" 2>/dev/null || cat "$scratch/open-pr.md"; } | sed '/^🤖 Generated with/d')
+            printf '%s%s\n' "$body" "$footer" > "$scratch/body.md"
+            pr=$(gh api "repos/$repo/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:plan/update" --jq '.[0].number // empty')
+            if [ -n "$pr" ]; then
+              gh api -X PATCH "repos/$repo/pulls/$pr" ${title:+-f title="plan: $title"} -F body=@"$scratch/body.md" > /dev/null
+            else
+              pr=$(open_pr plan/update "plan: ${title:-Update the tests}" "$scratch/body.md")
+            fi
+            if [ -z "$PLAN_DEPLOY_KEY" ]; then
+              note 'Checks wait for your approval' "$pr"
+            else
+              sha=$(git rev-parse HEAD); state=''
+              for _ in $(seq 1 60); do
+                sleep 15
+                state=$(gh api "repos/$repo/commits/$sha/check-runs?check_name=check" --jq '[.check_runs[] | .conclusion // "running"] | unique | join(" ")')
+                case "$state" in ''|*running*) ;; *) break ;; esac
+              done
+              if [ "$state" != success ]; then
+                echo "::error::Suite checks did not pass (${state:-never started}), so PR #$pr stays open."
+                note 'Check failed' "$pr"; failed=1
+              elif gh api -X PUT "repos/$repo/pulls/$pr/merge" -f merge_method=merge > /dev/null; then
+                note 'Merged' "$pr"
+              else
+                echo "::error::GitHub did not merge PR #$pr, so it stays open."
+                note 'Not merged' "$pr"; failed=1
+              fi
+            fi
           fi
 
           git fetch -q origin main
           for dir in "$scratch"/decisions/*/; do
             [ -d "$dir/files" ] || continue
-            name=$(basename "$dir"); name=$(printf '%s' "$name" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9-' '-' | cut -c1-40)
-            git checkout -q -B "plan/$day-$name" origin/main
+            name=$(basename "$dir" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-' | cut -c1-40)
+            # Still open, or closed as a no: not asked twice.
+            if awk -F'\t' -v n="$name" '$1 == n && $2 != "merged" { found = 1 } END { exit !found }' "$scratch/decisions.tsv"; then
+              echo "The decision $name already has a PR."
+              continue
+            fi
+            branch="plan/decision-$name"
+            git checkout -q -B "$branch" origin/main
             (cd "$dir/files" && find . -type f | sed 's|^\./||') | refuse
             cp -R "$dir/files/." .
             git add -A
             git diff --cached --quiet && continue
-            title=$(one_line "$dir/title.txt"); title=${title:-$name}
+            title=$(one_line "$dir/title.txt" || true); title=${title:-$name}
             git commit -qm "plan: $title"
             { cat "$dir/question.md" 2>/dev/null || echo "Needs your decision."; printf '%s\n' "$footer"; } > "$scratch/body.md"
-            pr=$(open_pr "plan/$day-$name" "plan: $title" "$scratch/body.md")
-            gh workflow run check.yml --ref "plan/$day-$name"
-            echo "Needs your decision: $GITHUB_SERVER_URL/$repo/pull/$pr" >> "$scratch/prs.txt"
+            git push -q -f origin "$branch"
+            pr=$(open_pr "$branch" "plan: $title" "$scratch/body.md")
+            note 'Needs your decision' "$pr"
           done
+          [ -z "$failed" ]
 
       - name: Post to Slack
         if: ${{ !cancelled() && vars.SLACK_CHANNEL != '' }}
