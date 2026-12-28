@@ -119,6 +119,8 @@ async function visit() {
   // The browser's storage opens the wallet; the phrase is for when it does not.
   await copyFile(path.join(DIR, 'wallet.json'), WALLET).catch(() => {});
   const until = Date.now() + FOLLOW;
+  // A visit that breaks off leaves its old time behind: the next is still five minutes later.
+  let soonest = 0;
   for (;;) {
     const { weekend, watch } = await state();
     if (watch.outcome.kind === 'problem' && !weekend.problems?.includes(watch.outcome.message)) {
@@ -126,10 +128,11 @@ async function visit() {
       await write(path.join(DIR, 'weekend.json'), weekend);
     }
     if (watch.outcome.kind === 'finished') return 0;
-    const wait = watch.nextCheck - Date.now();
+    const wait = Math.max(watch.nextCheck, soonest) - Date.now();
     if (wait > WAIT || Date.now() + Math.max(wait, 0) > until) return 0;
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     await playwright('exit-watch', 'watch');
+    soonest = Date.now() + 5 * MINUTE;
   }
 }
 

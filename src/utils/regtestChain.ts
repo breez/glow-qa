@@ -123,10 +123,32 @@ async function outspend(txid: string, vout: number): Promise<object | null> {
   return null;
 }
 
-/** Reads the regtest chain directly, to check what Glow says about it. */
+/**
+ * Reads the regtest chain directly, to check what Glow says about it. The
+ * explorer turns some requests away when it is busy, so it is asked up to five
+ * times. "Not found" is an answer: null.
+ */
+async function explorerOrNull(path: string): Promise<Response | null> {
+  let why = '';
+  for (const wait of [2_000, 5_000, 10_000, 20_000, 0]) {
+    const response = await fetch(REGTEST_EXPLORER + path, {
+      headers: { authorization: AUTH },
+      signal: AbortSignal.timeout(30_000),
+    }).catch((error: Error) => error);
+    if (response instanceof Response) {
+      if (response.ok) return response;
+      if (response.status === 404) return null;
+      why = `answered ${response.status}`;
+    } else why = `did not answer (${response.message})`;
+    console.log(`  explorer ${why}`); // TRIAL
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+  throw new Error(`Spark's regtest explorer ${why} for ${path}`);
+}
+
 async function explorer(path: string): Promise<Response> {
-  const response = await fetch(REGTEST_EXPLORER + path, { headers: { authorization: AUTH } });
-  if (!response.ok) throw new Error(`Spark's regtest explorer answered ${response.status} for ${path}`);
+  const response = await explorerOrNull(path);
+  if (!response) throw new Error(`Spark's regtest explorer answered 404 for ${path}`);
   return response;
 }
 
@@ -134,14 +156,14 @@ export async function tipHeight(): Promise<number> {
   return Number(await (await explorer('/blocks/tip/height')).text());
 }
 
-/** False for a transaction the chain has not seen or not yet confirmed. */
+/**
+ * False for a transaction the chain has not seen or not yet confirmed. Throws
+ * when the explorer cannot say: counting that as "not confirmed" once read as
+ * the tracker being ahead of the chain (2026-12-28).
+ */
 export async function isConfirmed(txid: string): Promise<boolean> {
-  try {
-    const status = (await (await explorer(`/tx/${txid}/status`)).json()) as { confirmed?: boolean };
-    return status.confirmed === true;
-  } catch {
-    return false;
-  }
+  const response = await explorerOrNull(`/tx/${txid}/status`);
+  return response ? ((await response.json()) as { confirmed?: boolean }).confirmed === true : false;
 }
 
 /** What a confirmed transaction paid to an address, or null if it is not confirmed. */

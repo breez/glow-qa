@@ -92,7 +92,12 @@ async function visitRunning(glow: GlowApp, s: WatchState, problems: string[]): P
     const plan = (await storedExit(glow.page)).plan as ExitPlan;
     const tip = await tipHeight();
     const total = plan.exit.transactions.length;
-    const onChain = (await Promise.all(plan.exit.transactions.map((tx) => isConfirmed(tx.txid)))).filter(Boolean).length;
+    // Six at a time: thirty-odd lookups at once are a lot for the explorer.
+    let onChain = 0;
+    for (let i = 0; i < total; i += 6) {
+      const batch = plan.exit.transactions.slice(i, i + 6);
+      onChain += (await Promise.all(batch.map((tx) => isConfirmed(tx.txid)))).filter(Boolean).length;
+    }
     // Glow read the chain a moment before this did: a block either side.
     const tips = [tip - 2, tip - 1, tip, tip + 1];
     const found: string[] = [];
