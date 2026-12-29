@@ -330,7 +330,7 @@ Operational details for individual flows that the sections above don't cover.
 ### Group B
 
 - **Which wallet (B1–B29):** most tests only ask for an invoice or an address, so they borrow the shared empty wallet. The paid ones (B9, B10, B19, B27) borrow the funded pair, so the money stays in the pair.
-- **LNbits (B24–B28):** the suite keeps two wallets on demo.lnbits.com in `.qa-lnbits.json`: an empty one, which always refuses to pay, and a funded one. For B27, wallet A tops the funded one up and the test withdraws from it. LNbits holds back 20 sats on every payout plus a 5% fee, so about 20 sats stay there and are lost when the demo is wiped each month. If the server is down, these tests skip and the report says so.
+- **LNbits (B24–B28):** the suite keeps two wallets on demo.lnbits.com in `.qa-lnbits.json`: an empty one, which always refuses to pay, and a funded one. For B27, wallet A tops the funded one up and the test withdraws from it. LNbits holds back 20 sats on every payout plus a 5% fee, so about 20 sats stay there and are lost when the demo is wiped each month. If a withdrawal doesn't arrive, B27's failure says whether LNbits paid it. If the server is down, these tests skip and the report says so.
 - **Developer probes (no ID, group A):** two probes make a new wallet each. One checks what the operator says about fronting a deposit. The other hands over a wallet with a deposit in the mempool, to be claimed by hand. Both run on regtest only, on faucet coins.
 
 ### Group C

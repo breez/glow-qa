@@ -161,8 +161,8 @@ export class LnbitsWallet {
   }
 
   /** A single-use withdraw link for `minSats` to `maxSats`, as the LNURL a user would scan. */
-  async withdrawLink({ title, minSats, maxSats }: { title: string; minSats: number; maxSats: number }): Promise<string> {
-    const { lnurl } = await ok<{ lnurl: string }>(
+  async withdrawLink({ title, minSats, maxSats }: { title: string; minSats: number; maxSats: number }): Promise<{ id: string; lnurl: string }> {
+    const { id, lnurl } = await ok<{ id: string; lnurl: string }>(
       '/withdraw/api/v1/links',
       {
         method: 'POST',
@@ -171,7 +171,36 @@ export class LnbitsWallet {
       },
       'making a withdraw link'
     );
-    return lnurl;
+    return { id, lnurl };
+  }
+
+  /**
+   * What LNbits says became of a withdraw link's payment, for a failure's
+   * message. LNbits tells the payer's wallet OK while the payment can still be
+   * on its way, so only this says whether it went through.
+   */
+  async withdrawalStatus(linkId: string): Promise<string> {
+    try {
+      const key = this.stored.inkey;
+      const payments = await ok<{ payment_hash: string; amount: number; extra?: { withdrawal_link_id?: string } }[]>(
+        '/api/v1/payments?limit=20',
+        { key },
+        'listing the payments'
+      );
+      // The list holds what is paid or on its way, never what failed.
+      const out = payments.find((p) => p.amount < 0 && p.extra?.withdrawal_link_id === linkId);
+      if (!out) return 'LNbits says its payment failed or was never made';
+      // Reading one payment has LNbits check it again.
+      const { paid, status } = await ok<{ paid: boolean; status?: string }>(
+        `/api/v1/payments/${out.payment_hash}`,
+        { key },
+        'reading the payment'
+      );
+      if (paid) return 'LNbits says it paid';
+      return status === 'failed' ? 'LNbits says its payment failed' : 'LNbits says its payment is still on its way';
+    } catch {
+      return 'LNbits could not be asked whether it paid';
+    }
   }
 
   /** What LNbits holds back to pay `invoice`, fees and service fee together, in millisats. */
