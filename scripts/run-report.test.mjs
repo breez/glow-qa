@@ -74,6 +74,21 @@ const clear = render({ ...run, rows: run.rows.filter((r) => r.id === 'G16') });
 assert.match(clear.slack, /\*Glow QA · Tuesday 15 Dec: no problems\*/);
 assert.match(clear.slack, /2 of 2 checks passed/);
 
+// Fonts: today's changes in full, earlier ones in a line; a check that could not run stops nothing.
+const fonts = { changes: [
+  { text: 'Send dialog, button: 14px → 16px', file: 'src/SendDialog.tsx', since: '2026-12-15' },
+  { text: 'Font file removed: Manrope', since: '2026-12-14' },
+] };
+const passing = { ...run, rows: run.rows.filter((r) => r.id === 'G16') };
+const changed = render(passing, { fonts });
+assert.match(changed.slack, /: no problems, fonts changed\*/);
+assert.match(changed.slack, /\*Font changes to approve or report: 2\*\n• Send dialog, button: 14px → 16px\n• 1 waiting since Monday 14 Dec\n/);
+assert.match(changed.slack, /approve-fonts\.yml\|Approve the fonts>/);
+assert.match(changed.readme, /- Send dialog, button: 14px → 16px \(`src\/SendDialog\.tsx`\), since Tuesday 15 Dec\n- Font file removed: Manrope, since Monday 14 Dec/);
+assert.doesNotMatch(render(passing, { fonts: { changes: [fonts.changes[1]] } }).slack, /fonts changed/);
+assert.match(render(passing, { fonts: { changes: [], error: 'GitHub answered 502' } }).slack, /: no problems\*[^]*_Not checked: Glow's fonts\. GitHub answered 502\._/);
+assert.equal(render(passing, { fonts: { changes: [] } }).slack, render(passing).slack, 'no changes, nothing said');
+
 assert.match(clear.readme, /> \[!TIP\]\n> \*\*All clear/);
 assert.match(raw.readme, /- \*\*Actual:\*\* the check failed with `Timed out`/);
 assert.doesNotMatch(first.slack + judged.slack + judged.readme + raw.slack + clear.slack + judged.summary, /[\u{1F300}-\u{1FAFF}\u26AA]/u, 'no emojis');

@@ -214,7 +214,7 @@ The Glow Android app from Google Play, on the tester's Redmi A5 (Android 15), dr
 
 ## The font check
 
-Every morning, `scripts/font-check.mjs check` compares the fonts in Glow's latest code with an approved list (`docs/font-reference.json`). It reads code, not screens, so it covers every screen and costs no AI tokens. The phone app is built from the same code, so it is covered too.
+Every weekday, `scripts/font-check.mjs check` compares the fonts in Glow's latest code with an approved list. It reads code, not screens, so it covers every screen and costs no AI tokens. The phone app is built from the same code, so it is covered too.
 
 The list holds the font files Glow loads, its three fonts, and every place in the code that styles text, with font, weight and size:
 
@@ -228,7 +228,13 @@ It reports, naming the place and the change:
 - A new place that breaks the rule for its kind. Example: "A new button in Send uses JetBrains Mono; buttons use Plus Jakarta Sans".
 - A style never seen before, once, for the tester to approve or flag.
 
-When the team changes a font on purpose, the tester approves it and the list is taken again: `node scripts/font-check.mjs record`. A morning with no changes updates the list by itself: new places that passed their kind's rule join it. The check reads GitHub with a token from `git credential fill`, which GitHub Actions does not have by default.
+It runs in the daily regtest run (`qa.yml`). Changes go into that run's Slack post and full report, each new one in full and the earlier ones in a line. Neither a change nor a check that could not run stops the tests or the report.
+
+- **A change the team meant:** tap *Approve the fonts* in the Slack post, then **Run workflow** (`approve-fonts.yml`). It approves every change that the last report listed, and nothing newer. While a daily run is under way it waits for it to end.
+- **A change nobody meant:** report it. It leaves the list once Glow is fixed. Approve the others after that.
+- **A font file that does not load** can't be approved.
+
+The approved list is `fonts/approved.json` in the private glow-qa-reports repo, with what waits for approval in `fonts/waiting.json` beside it. The first run on GitHub starts from `docs/font-reference.json`; nothing reads that file after that. A run with no changes updates the list by itself: new places that passed their kind's rule join it.
 
 ## When a test fails
 
@@ -312,7 +318,6 @@ These parts still run from the tester's own machine:
 
 - **Mainnet runs on the tester's wallets**, and all `mainnet:` commands. (CI has its own wallets: see `run.yml` above.)
 - **The phone**, over USB.
-- **The font check**, which needs a GitHub token.
 - **The regtest unilateral exit** (I19–I24), followed for 2–4 days by a systemd timer. See [following the exit](#following-the-exit).
 - **The morning report**: findings, screenshots and Glow's logs posted to the team's Slack canvas. Each log file is named by finding, browser, side (sender or receiver) and day, for example "Glow logs - <finding> - Chrome - sender - 1 Dec.zip". At most 2 logs per finding; an open finding keeps its first ones. The Slack tablet app can't show these files.
 - **Finding screenshots** go to the QA Testing `Files/` folder.
