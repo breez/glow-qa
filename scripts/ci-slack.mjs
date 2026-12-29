@@ -11,6 +11,7 @@
  * build job's result: when Glow could not be built, nothing ran.
  * REGTEST_JOBS and MAINNET_JOBS are the setup job's matrices: a job among them
  * that left no test results stopped before its tests, and the report names it.
+ * RECOVERY=1 expects the recovery flows' job too (local-recovery.yml).
  *
  * Files from `ci-balances.mjs` add the CI wallets that need something: funding,
  * or a fix. The others are left out. With BALANCES_ONLY=1 (ci-balances.yml)
@@ -48,6 +49,7 @@ const tests = jobs.flatMap((j) => j.tests);
 const expected = [
   ...JSON.parse(process.env.REGTEST_JOBS || '[]').map((j) => `Regtest ${j.name}`),
   ...JSON.parse(process.env.MAINNET_JOBS || '[]').map((j) => `Mainnet ${j.name}`),
+  ...(process.env.RECOVERY ? ['Local recovery'] : []),
 ];
 const stopped = expected.filter((name) => !jobs.some((j) => j.job === name && j.tests.length));
 const balancesOnly = process.env.BALANCES_ONLY === '1';
