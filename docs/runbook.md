@@ -187,11 +187,13 @@ On mainnet the tester funds wallet A by hand, about 15 000 sats (`npm run mainne
 
 ## The local setup
 
-Glow's own test network, running on the tester's laptop: three operators, a Bitcoin node and a chain indexer. A test can cut the operators or the indexer off, hold a transaction out of blocks, mine on demand and have the operators' watchtower act. Hosted regtest allows none of that.
+Glow's own test network, on Docker: three operators, a Bitcoin node and a chain indexer. A test can cut the operators or the indexer off, hold a transaction out of blocks, mine on demand and have the operators' watchtower act. Hosted regtest allows none of that.
 
 - **Same code as glow-app.co.** `npm run local` first moves the local copy of glow-web to the latest merged main. It reinstalls packages when they changed, and restarts the setup when the operators' SDK changed.
 - **Chrome at phone size only**, one test at a time: the tests share one chain.
-- **When it runs:** every weekday morning after the hosted regtest run, or on the tester's yes. Results go into the Local column of `results/where-it-ran.md`.
+- **When it runs:** in GitHub Actions every weekday, beside the mainnet run (`local-recovery.yml`), in its Slack report. By hand: Actions > Local recovery tests, or `npm run local` on your machine, which writes the Local column of `results/where-it-ran.md`.
+- **Secret:** `ITEST_REGISTRY_TOKEN`, a classic GitHub token with only `read:packages`, from an account that can see breez's private `spark-operator` image. When the job stops at "Pull the operators' image", the token has expired: make a new one and run `gh secret set ITEST_REGISTRY_TOKEN -R breez/glow-qa`.
+- **Keep the image private:** this repo is public, so the job must never cache or upload the image, print the operators' log (`cluster.log`), or start from a pull request.
 - **Off after every run**, even a failed or stopped one: its logs once filled 88 GB in four days. `-- --keep` leaves it up to look into a failure; `npm run local:off` switches it off. Each service keeps at most 100 MB of logs, and the explorer's mining indexing is off.
 - **The tests:** glow-web's own Recover Funds tests ([e2e/README.md](https://github.com/breez/glow-web/blob/main/e2e/README.md)) and ours (`local-setup/e2e/manual/`), which follow the cases of glow-web's [Recover Funds testing guide](https://github.com/breez/glow-web/blob/main/docs/recoverable-funds-testing.md). `scripts/local.mjs` maps them to I26–I34.
 - **Setup:** glow-web's [local regtest guide](https://github.com/breez/glow-web/blob/main/local-regtest/README.md) covers the stack itself: starting it, funding a wallet, its commands, and what to do when something looks wrong. On top of that, this suite needs a glow-web checkout next to this folder (or `GLOW_LOCAL_DIR`) with the files in `local-setup/` copied in: `playwright.local.config.ts` and `e2e/manual/` at the root, `docker-compose.override.yml` into `local-regtest/`. It needs Docker and a Rust build of the operators: several GB and a long first build.
@@ -310,7 +312,6 @@ These parts still run from the tester's own machine:
 
 - **Mainnet runs on the tester's wallets**, and all `mainnet:` commands. (CI has its own wallets: see `run.yml` above.)
 - **The phone**, over USB.
-- **The local setup** (I26–I34), on Docker.
 - **The font check**, which needs a GitHub token.
 - **The regtest unilateral exit** (I19–I24), followed for 2–4 days by a systemd timer. See [following the exit](#following-the-exit).
 - **The morning report**: findings, screenshots and Glow's logs posted to the team's Slack canvas. Each log file is named by finding, browser, side (sender or receiver) and day, for example "Glow logs - <finding> - Chrome - sender - 1 Dec.zip". At most 2 logs per finding; an open finding keeps its first ones. The Slack tablet app can't show these files.
