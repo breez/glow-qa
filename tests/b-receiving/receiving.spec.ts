@@ -495,7 +495,7 @@ test.describe('B. Receiving bitcoin: from a withdraw link', () => {
       await noteDown('B24');
       test.skip(true, LNBITS_DOWN);
     }
-    const link = await (await lnbitsWallet('empty')).withdrawLink({ title: 'Glow QA B24', minSats: 10, maxSats: 20 });
+    const { lnurl: link } = await (await lnbitsWallet('empty')).withdrawLink({ title: 'Glow QA B24', minSats: 10, maxSats: 20 });
 
     await glow.openSend();
     await glow.send.enterDestination(link);
@@ -557,7 +557,7 @@ test.describe('B. Receiving bitcoin: from a withdraw link', () => {
         test.info().annotations.push({ type: 'not run', description: `The refusal half. ${LNBITS_DOWN}` });
         return;
       }
-      const link = await (await lnbitsWallet('empty')).withdrawLink({ title: 'Glow QA B26', minSats: 1, maxSats: 5 });
+      const { lnurl: link } = await (await lnbitsWallet('empty')).withdrawLink({ title: 'Glow QA B26', minSats: 1, maxSats: 5 });
       await glow.openSend();
       await glow.send.enterDestination(link);
       await glow.send.withdrawReceive.click();
@@ -749,7 +749,7 @@ test.describe('B. Receiving bitcoin: from a withdraw link, paid', { tag: '@mainn
     const amount = first ? LNBITS_FIRST_WITHDRAWAL : can;
     test.skip(amount < 1 || can < amount, `LNbits can pay out ${can} sats, short of the ${amount} B27 withdraws. Nothing was withdrawn.`);
 
-    const link = await lnbits.withdrawLink({ title: 'Glow QA B27', minSats: 1, maxSats: can });
+    const { id: linkId, lnurl: link } = await lnbits.withdrawLink({ title: 'Glow QA B27', minSats: 1, maxSats: can });
     const before = await syncedBalance(a);
     await a.openSend();
     await a.send.enterDestination(link);
@@ -763,13 +763,29 @@ test.describe('B. Receiving bitcoin: from a withdraw link, paid', { tag: '@mainn
     }
     await a.send.withdrawReceive.click();
 
-    const failed = a.send.withdrawMessage(/^Withdraw failed:|did not arrive in time/);
-    await expect
-      .poll(
-        async () => ((await failed.isVisible()) ? `Glow says: ${await failed.innerText()}` : (await a.wallet.balanceSats()) - before),
-        { timeout: 180_000, message: 'the withdrawal arrives in full' }
-      )
-      .toBe(amount);
+    const failed = a.send.withdrawMessage(/^Withdraw failed:/);
+    const late = a.send.withdrawMessage(/did not arrive in time/);
+    let toldLate = false;
+    try {
+      await expect
+        .poll(
+          async () => {
+            if (await failed.isVisible()) return `Glow says: ${await failed.innerText()}`;
+            // Glow gives up after a minute, but the payment can still come, so
+            // the balance is read to the end.
+            toldLate ||= await late.isVisible();
+            return (await a.wallet.balanceSats()) - before;
+          },
+          { timeout: 180_000, message: 'the withdrawal arrives in full' }
+        )
+        .toBe(amount);
+    } catch (error) {
+      // Whether LNbits paid says which side to look at.
+      const said = await lnbits.withdrawalStatus(linkId);
+      const gaveUp = toldLate ? ', and Glow stopped waiting for it' : '';
+      throw new Error(`The withdrawal did not arrive in full: ${said}${gaveUp}.\n${(error as Error).message}`);
+    }
+    expect(toldLate, 'Glow does not say the withdrawal is late: it arrived, but after Glow gave up on it').toBe(false);
     await a.goHome();
     const left = await noteFunded(lnbits);
     console.log(`  A withdrew ${amount} sats from LNbits, which holds ${left} sats now`);
