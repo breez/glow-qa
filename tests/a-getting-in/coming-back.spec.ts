@@ -6,6 +6,9 @@ import { syncedBalance } from '../../src/utils/mainnet';
 
 /** Group A: coming back later, and staying signed in. */
 
+/** A page on another site, answered by the test itself, for leaving Glow. */
+const ELSEWHERE = 'https://elsewhere.test/';
+
 test.describe('A. Getting in and staying signed in: coming back', () => {
   test('A19 a refresh keeps the wallet signed in @smoke', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ glow }) => {
     await glow.open();
@@ -22,8 +25,13 @@ test.describe('A. Getting in and staying signed in: coming back', () => {
     await glow.createWallet();
 
     // Navigating away and back is the closest a test gets to closing the tab
-    // while keeping the same storage behind it.
-    await glow.page.goto('about:blank');
+    // while keeping the same storage behind it. Away means another site,
+    // answered inside the browser: in WebKit, about:blank in the same tab
+    // never lets go of a page with a wallet open (the page stops answering and
+    // the browser process aborts), while another site loads at once
+    // (2026-12-29). Going to another site is also what a person leaving does.
+    await glow.page.route(ELSEWHERE, (route) => route.fulfill({ contentType: 'text/html', body: '<title>Elsewhere</title>' }));
+    await glow.page.goto(ELSEWHERE);
     await glow.page.goto(glow.url(), { waitUntil: 'domcontentloaded' });
 
     await expect(glow.wallet.balance).toBeVisible({ timeout: 90_000 });
