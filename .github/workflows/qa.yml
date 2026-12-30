@@ -22,9 +22,10 @@ jobs:
     # About 70 minutes, up to 3 hours when the on-chain run waits on blocks.
     timeout-minutes: 300
     # The pair flows share wallets A and B within a run, and the faucet takes few callers.
+    # approve-fonts.yml waits in the same line: both push to the reports repo.
     concurrency:
       group: qa-regtest
-      cancel-in-progress: false
+      queue: max
     # Test fixes from reading the failures go up as a PR, which starts Check itself.
     permissions:
       contents: write
@@ -125,12 +126,21 @@ jobs:
           url=$(gh pr create --base main --head "$branch" --title "Test fixes, $(date -u +%F)" --body-file "$body")
           echo "FIXES_PR=$url" >> "$GITHUB_ENV"
           gh workflow run check.yml --ref "$branch"
+      # Glow's fonts against the approved list, which the reports repo keeps (docs/runbook.md,
+      # "The font check"). Changes go into the report; they never stop it, nor does a failed check.
+      - name: Check the fonts
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          node scripts/font-check.mjs check --dir reports-repo/fonts --out "$RUNNER_TEMP/morning/fonts.json" \
+            || echo "::warning::The fonts changed or could not be checked: the report says which."
       # Again, now with the failures read and the problems still open after the last run.
       - name: Build the report
         if: ${{ !cancelled() }}
         run: |
           [ -f report/run.json ] || exit 0
-          node scripts/run-report.mjs report "$RUNNER_TEMP/morning/bugs.json" reports-repo/open-problems.json
+          node scripts/run-report.mjs report "$RUNNER_TEMP/morning/bugs.json" reports-repo/open-problems.json "$RUNNER_TEMP/morning/fonts.json"
       - name: Summary
         if: ${{ !cancelled() }}
         run: |

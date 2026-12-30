@@ -187,11 +187,13 @@ On mainnet the tester funds wallet A by hand, about 15 000 sats (`npm run mainne
 
 ## The local setup
 
-Glow's own test network, running on the tester's laptop: three operators, a Bitcoin node and a chain indexer. A test can cut the operators or the indexer off, hold a transaction out of blocks, mine on demand and have the operators' watchtower act. Hosted regtest allows none of that.
+Glow's own test network, on Docker: three operators, a Bitcoin node and a chain indexer. A test can cut the operators or the indexer off, hold a transaction out of blocks, mine on demand and have the operators' watchtower act. Hosted regtest allows none of that.
 
 - **Same code as glow-app.co.** `npm run local` first moves the local copy of glow-web to the latest merged main. It reinstalls packages when they changed, and restarts the setup when the operators' SDK changed.
 - **Chrome at phone size only**, one test at a time: the tests share one chain.
-- **When it runs:** every weekday morning after the hosted regtest run, or on the tester's yes. Results go into the Local column of `results/where-it-ran.md`.
+- **When it runs:** in GitHub Actions every weekday, beside the mainnet run (`local-recovery.yml`), in its Slack report. By hand: Actions > Local recovery tests, or `npm run local` on your machine, which writes the Local column of `results/where-it-ran.md`.
+- **Secret:** `ITEST_REGISTRY_TOKEN`, a classic GitHub token with only `read:packages`, from an account that can see breez's private `spark-operator` image. When the job stops at "Pull the operators' image", the token has expired: make a new one and run `gh secret set ITEST_REGISTRY_TOKEN -R breez/glow-qa`.
+- **Keep the image private:** this repo is public, so the job must never cache or upload the image, print the operators' log (`cluster.log`), or start from a pull request.
 - **Off after every run**, even a failed or stopped one: its logs once filled 88 GB in four days. `-- --keep` leaves it up to look into a failure; `npm run local:off` switches it off. Each service keeps at most 100 MB of logs, and the explorer's mining indexing is off.
 - **The tests:** glow-web's own Recover Funds tests ([e2e/README.md](https://github.com/breez/glow-web/blob/main/e2e/README.md)) and ours (`local-setup/e2e/manual/`), which follow the cases of glow-web's [Recover Funds testing guide](https://github.com/breez/glow-web/blob/main/docs/recoverable-funds-testing.md). `scripts/local.mjs` maps them to I26–I34.
 - **Setup:** glow-web's [local regtest guide](https://github.com/breez/glow-web/blob/main/local-regtest/README.md) covers the stack itself: starting it, funding a wallet, its commands, and what to do when something looks wrong. On top of that, this suite needs a glow-web checkout next to this folder (or `GLOW_LOCAL_DIR`) with the files in `local-setup/` copied in: `playwright.local.config.ts` and `e2e/manual/` at the root, `docker-compose.override.yml` into `local-regtest/`. It needs Docker and a Rust build of the operators: several GB and a long first build.
@@ -212,7 +214,7 @@ The Glow Android app from Google Play, on the tester's Redmi A5 (Android 15), dr
 
 ## The font check
 
-Every morning, `scripts/font-check.mjs check` compares the fonts in Glow's latest code with an approved list (`docs/font-reference.json`). It reads code, not screens, so it covers every screen and costs no AI tokens. The phone app is built from the same code, so it is covered too.
+Every weekday, `scripts/font-check.mjs check` compares the fonts in Glow's latest code with an approved list. It reads code, not screens, so it covers every screen and costs no AI tokens. The phone app is built from the same code, so it is covered too.
 
 The list holds the font files Glow loads, its three fonts, and every place in the code that styles text, with font, weight and size:
 
@@ -226,7 +228,13 @@ It reports, naming the place and the change:
 - A new place that breaks the rule for its kind. Example: "A new button in Send uses JetBrains Mono; buttons use Plus Jakarta Sans".
 - A style never seen before, once, for the tester to approve or flag.
 
-When the team changes a font on purpose, the tester approves it and the list is taken again: `node scripts/font-check.mjs record`. A morning with no changes updates the list by itself: new places that passed their kind's rule join it. The check reads GitHub with a token from `git credential fill`, which GitHub Actions does not have by default.
+It runs in the daily regtest run (`qa.yml`). Changes go into that run's Slack post and full report, each new one in full and the earlier ones in a line. Neither a change nor a check that could not run stops the tests or the report.
+
+- **A change the team meant:** tap *Approve the fonts* in the Slack post, then **Run workflow** (`approve-fonts.yml`). It approves every change that the last report listed, and nothing newer. While a daily run is under way it waits for it to end.
+- **A change nobody meant:** report it. It leaves the list once Glow is fixed. Approve the others after that.
+- **A font file that does not load** can't be approved.
+
+The approved list is `fonts/approved.json` in the private glow-qa-reports repo, with what waits for approval in `fonts/waiting.json` beside it. The first run on GitHub starts from `docs/font-reference.json`; nothing reads that file after that. A run with no changes updates the list by itself: new places that passed their kind's rule join it.
 
 ## When a test fails
 
@@ -310,8 +318,6 @@ These parts still run from the tester's own machine:
 
 - **Mainnet runs on the tester's wallets**, and all `mainnet:` commands. (CI has its own wallets: see `run.yml` above.)
 - **The phone**, over USB.
-- **The local setup** (I26–I34), on Docker.
-- **The font check**, which needs a GitHub token.
 - **The regtest unilateral exit** (I19–I24), followed for 2–4 days by a systemd timer. See [following the exit](#following-the-exit).
 - **The morning report**: findings, screenshots and Glow's logs posted to the team's Slack canvas. Each log file is named by finding, browser, side (sender or receiver) and day, for example "Glow logs - <finding> - Chrome - sender - 1 Dec.zip". At most 2 logs per finding; an open finding keeps its first ones. The Slack tablet app can't show these files.
 - **Finding screenshots** go to the QA Testing `Files/` folder.
@@ -324,7 +330,7 @@ Operational details for individual flows that the sections above don't cover.
 ### Group B
 
 - **Which wallet (B1–B29):** most tests only ask for an invoice or an address, so they borrow the shared empty wallet. The paid ones (B9, B10, B19, B27) borrow the funded pair, so the money stays in the pair.
-- **LNbits (B24–B28):** the suite keeps two wallets on demo.lnbits.com in `.qa-lnbits.json`: an empty one, which always refuses to pay, and a funded one. For B27, wallet A tops the funded one up and the test withdraws from it. LNbits holds back 20 sats on every payout plus a 5% fee, so about 20 sats stay there and are lost when the demo is wiped each month. If the server is down, these tests skip and the report says so.
+- **LNbits (B24–B28):** the suite keeps two wallets on demo.lnbits.com in `.qa-lnbits.json`: an empty one, which always refuses to pay, and a funded one. For B27, wallet A tops the funded one up and the test withdraws from it. LNbits holds back 20 sats on every payout plus a 5% fee, so about 20 sats stay there and are lost when the demo is wiped each month. If a withdrawal doesn't arrive, B27's failure says whether LNbits paid it. If the server is down, these tests skip and the report says so.
 - **Developer probes (no ID, group A):** two probes make a new wallet each. One checks what the operator says about fronting a deposit. The other hands over a wallet with a deposit in the mempool, to be claimed by hand. Both run on regtest only, on faucet coins.
 
 ### Group C

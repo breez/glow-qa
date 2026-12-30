@@ -25,7 +25,7 @@ import {
   keptRecoveryTxid,
   quoteAtSlowRate,
   quoteRecovery,
-  renewedLeaf,
+  renewedLeaf as clusterRenewedLeaf,
   sat,
   setOperators,
   storedPending,
@@ -39,6 +39,23 @@ import {
  * failed check is recorded and the scenario goes on.
  */
 
+
+/**
+ * The cluster's renewed leaf, asked once more when its scratch wallet saw no
+ * leaf: right after a deposit, one operator can lag a few milliseconds behind
+ * the others, and the wallet ignores the leaf until all three hold it
+ * ("Ignoring leaf due to missing from operator 2", 2026-12-17). Nothing in the
+ * app has run by then.
+ */
+async function renewedLeaf(mnemonic: string, sats: number, renewals: number): Promise<string> {
+  try {
+    return await clusterRenewedLeaf(mnemonic, sats, renewals);
+  } catch (e) {
+    if (!/expected one leaf, the wallet holds 0/.test(String(e))) throw e;
+    await new Promise(resolve => setTimeout(resolve, 5_000));
+    return clusterRenewedLeaf(mnemonic, sats, renewals);
+  }
+}
 
 const row = (page: Page) => page.getByTestId('recoverable-funds-entry');
 const pendingRow = (page: Page) => page.getByTestId('unilateral-exit-entry');
@@ -439,7 +456,7 @@ test('I33 Case 2g: speeding up a recovery with an exit-fee part', async ({ page 
       await expect(page.getByText('Network fees went up').first()).toBeVisible({ timeout: 2 * 60_000 });
     });
 
-    await check(page, S, 'top up unconfirmed: "Exit fee sent", Continue Recovery waits; confirmed: it continues', async () => {
+    await check(page, S, 'top up unconfirmed: "Exit fee sent", Continue Recovery waits; confirmed: it continues by itself', async () => {
       await page.getByTestId('unilateral-exit-top-up').click();
       const more = await amountUnder(page, 'Send to Continue Recovery');
       // The recovery's own fee address, the one its exit fee went to.
@@ -448,8 +465,8 @@ test('I33 Case 2g: speeding up a recovery with an exit-fee part', async ({ page 
       await expect(page.getByText('Waiting for a confirmation')).toBeVisible();
       await expect(page.getByTestId('unilateral-exit-build')).toBeDisabled();
       await mineBlocks(1);
-      await expect(page.getByTestId('unilateral-exit-build')).toBeEnabled({ timeout: 2 * 60_000 });
-      await page.getByTestId('unilateral-exit-build').click();
+      // No tap: since glow-web #642 (2026-12-18) the pay screen builds behind
+      // itself once the payment confirms, as a unilateral exit does (I23).
       await expect(tracker(page)).toBeVisible({ timeout: 2 * 60_000 });
     });
   } finally {
