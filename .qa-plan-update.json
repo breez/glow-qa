@@ -1,18 +1,33 @@
 {
   "glow_web": {
-    "since": "2026-12-29T03:15:20.047Z",
-    "last_commit": "0f0b2c2e45f56e3446f6ed535325479000d55049"
+    "since": "2026-12-30T03:12:10.915Z",
+    "last_commit": "3c8839ad213d4f658be050c396262dc6d57e668f"
   },
   "sdk": {
     "glow_build": {
       "kind": "vendored",
-      "ref": "d6cd0c70adf913c42b5d953dcbc725324ce89149",
+      "ref": "bb9f4b29c8cb89423207730c6352fc477871478e",
       "extras": [],
-      "vendored_by": "Vendor the SDK from main at d6cd0c7"
+      "vendored_by": "fix: say when the conversion fee changed before a payment (#648)"
     }
   },
-  "issues_since": "2026-12-29T03:15:20.047Z",
+  "issues_since": "2026-12-30T03:12:10.915Z",
   "undecided": [
+    {
+      "repo": "glow-web",
+      "pr": 647,
+      "proposal": "Remove the four translation feedback tests (H43 to H46) and move the tests after them up by four. Needs a person to merge: it changes plan.mjs, which the automatic update may not touch. Waiting in its own pull request."
+    },
+    {
+      "repo": "glow-web",
+      "pr": 648,
+      "proposal": "Needs a local test: the 'Conversion fee changed before the payment was sent' message appears only when the conversion price moves between review and send, which neither mainnet nor hosted regtest can force. Local setup with a mocked conversion price (glow-web's local regtest with a stubbed token conversion), or a browser-side stub of the send call; moderate setup. Never checked locally."
+    },
+    {
+      "repo": "spark-sdk",
+      "pr": 1546,
+      "proposal": "Needs a local test: the SDK now looks up Lightning transfers at the operators in batches of 50; it only shows with more than 1,000 Lightning payments claimed at once (a wallet restore), which no shared network wallet can reach. Local regtest with a wallet holding over 1,000 pending Lightning payments; large setup. Never checked locally."
+    }
   ],
   "watch": []
 }
