@@ -5,7 +5,9 @@ import { stoppedMoving } from '../../src/pages/sheet';
 import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
- * Group H: Glow's language, and feedback on a translation.
+ * Group H: Glow's language. Translation feedback is gone (glow-web #647,
+ * 2026-12-29): H43 checks that holding text brings up nothing; H44 to H46 were
+ * the feedback sheet and are removed.
  *
  * Settings → Display → Language opens a page of Glow's languages, for
  * everyone. In any language but English, holding a piece of Glow's text for
@@ -37,13 +39,6 @@ const SUPPORT_DE = 'Glow-Support';
 /** Glow's Arabic for what H51 taps (src/locales/ar in glow-web). */
 const AR = { settings: 'الإعدادات', goBack: 'رجوع', close: 'إغلاق' };
 
-/** What H44 and H45 add to the wording already in the field, and what it then reads. */
-const ADDED = ' (QA)';
-const SUGGESTION = `${SETTINGS_DE}${ADDED}`;
-
-/** The explanation H46 sends with the wording left as it is. */
-const NOTE = 'QA: the title of the Settings page';
-
 interface Feedback {
   language: string;
   keys: string[];
@@ -72,14 +67,6 @@ const settingsTitle = (glow: GlowApp, name: string): Locator =>
   glow.page.getByRole('heading', { name, level: 1 });
 const chip = (page: Page): Locator => page.locator('button[data-translation-feedback]');
 const sheet = (page: Page): Locator => page.locator('div[data-translation-feedback]');
-/** The text held, shown at the top of the sheet ("Current translation"). */
-const currentText = (page: Page): Locator => page.locator('#translation-current');
-/** The suggested translation field, which opens holding the text held. */
-const suggestionField = (page: Page): Locator => page.locator('#translation-suggestion');
-/** The field under it for why the wording should change ("Explanation"). */
-const noteField = (page: Page): Locator => page.locator('#translation-explanation');
-/** The sheet's own button at the bottom; the first one is its close. */
-const sendButton = (page: Page): Locator => sheet(page).getByRole('button').last();
 const closeButton = (page: Page): Locator => sheet(page).getByRole('button').first();
 
 /** Press on the middle of it and keep the finger there. */
@@ -179,27 +166,6 @@ async function settingsFromMenu(glow: GlowApp, name: string): Promise<void> {
   await expect(settingsTitle(glow, name)).toBeVisible({ timeout: 15_000 });
 }
 
-/** In German: hold the Settings title, tap the chip, and the sheet opens on it. */
-async function openFeedbackOnTitle(glow: GlowApp): Promise<void> {
-  await hold(glow.page, settingsTitle(glow, SETTINGS_DE));
-  await expect(chip(glow.page)).toBeVisible();
-  // For half a second after the chip shows, Glow ignores the next tap, so the
-  // finger lifting off does not tap what is under it (TranslationFeedback.tsx
-  // in glow-web). A person taps the chip later than that; the test tapped it
-  // 15 ms after letting go, and nothing opened (2026-11-27).
-  await glow.page.waitForTimeout(600);
-  await chip(glow.page).click();
-  await expect(sheet(glow.page)).toBeVisible();
-}
-
-/** Add to the end of the wording already in the field, key by key. */
-async function addToWording(page: Page, added: string): Promise<void> {
-  const field = suggestionField(page);
-  await field.click();
-  await page.keyboard.press('End');
-  await field.pressSequentially(added);
-}
-
 test.describe('H. Settings, buying bitcoin, error messages: language', () => {
   test('H42 the Language page offers Glow\'s languages, and the one picked is read at once', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.openSettings();
@@ -237,105 +203,18 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H43 holding text in German offers feedback on that text', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
+  test('H43 holding text in German brings up nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
+    // Glow stopped taking translation feedback (glow-web #647, 2026-12-29):
+    // holding translated text does nothing now, and nothing is sent.
     const sent = await catchFeedback(glow.page, 'unreachable');
     await glow.openSettings();
     try {
       await pickGerman(glow);
-      await openFeedbackOnTitle(glow);
-
-      // The text held is the text the feedback is about: shown as the current
-      // translation, above the suggested one, and already in that field, so a
-      // small fix is a small edit.
-      await expect(currentText(glow.page)).toHaveText(SETTINGS_DE);
-      // Both measured in the same moment: the sheet is still sliding up when it
-      // opens, and two boxes read one after the other were taken at two heights
-      // (2026-12-02).
-      await expect(suggestionField(glow.page)).toBeVisible();
-      const above = await currentText(glow.page).evaluate((el) => {
-        const field = document.getElementById('translation-suggestion');
-        return !!field && el.getBoundingClientRect().bottom <= field.getBoundingClientRect().top;
-      });
-      expect(above, 'the current translation sits above the suggested one').toBe(true);
-      await expect(suggestionField(glow.page)).toHaveValue(SETTINGS_DE);
-      // Nothing to send until that wording is changed.
-      await expect(sendButton(glow.page)).toBeDisabled();
-      await addToWording(glow.page, ADDED);
-      await expect(suggestionField(glow.page)).toHaveValue(SUGGESTION);
-      await expect(sendButton(glow.page)).toBeEnabled();
-      await view.check('translation feedback, in German');
-
-      await closeButton(glow.page).click();
-      await expect(sheet(glow.page)).toBeHidden();
-      expect(sent(), 'closing sends nothing').toHaveLength(0);
-    } finally {
-      await pickEnglish(glow);
-    }
-    await expect(glow.settings.heading).toBeVisible({ timeout: 15_000 });
-    await glow.settings.close();
-  });
-
-  test('H44 a suggestion sent goes out with its language and text, and the sheet closes', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
-    const sent = await catchFeedback(glow.page, 'played');
-    await glow.openSettings();
-    try {
-      await pickGerman(glow);
-      await openFeedbackOnTitle(glow);
-      await addToWording(glow.page, ADDED);
-      await sendButton(glow.page).click();
-
-      await expect(sheet(glow.page)).toBeHidden({ timeout: 15_000 });
-      expect(sent(), 'sent once').toHaveLength(1);
-      expect(sent()[0]).toMatchObject({ language: 'de', text: SETTINGS_DE, suggestion: SUGGESTION });
-      // The team finds the string by its key, so at least one has to go with it.
-      expect(sent()[0]!.keys.length, 'the text\'s key goes with it').toBeGreaterThan(0);
-    } finally {
-      await pickEnglish(glow);
-    }
-    await expect(glow.settings.heading).toBeVisible({ timeout: 15_000 });
-    await glow.settings.close();
-  });
-
-  test('H45 a suggestion that can\'t be sent stays on screen to try again', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
-    const sent = await catchFeedback(glow.page, 'unreachable');
-    await glow.openSettings();
-    try {
-      await pickGerman(glow);
-      await openFeedbackOnTitle(glow);
-      await addToWording(glow.page, ADDED);
-      await sendButton(glow.page).click();
-
-      await expect.poll(() => sent().length, { timeout: 15_000, message: 'Glow tried to send it' }).toBe(1);
-      // Kept, so a second tap can send it.
-      await expect(sheet(glow.page)).toBeVisible();
-      await expect(suggestionField(glow.page)).toHaveValue(SUGGESTION);
-      await expect(sendButton(glow.page)).toBeEnabled({ timeout: 15_000 });
-    } finally {
-      await pickEnglish(glow);
-    }
-    await expect(glow.settings.heading).toBeVisible({ timeout: 15_000 });
-    await glow.settings.close();
-  });
-
-  test('H46 an explanation alone, with the wording left as it is, is sent as feedback', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
-    const sent = await catchFeedback(glow.page, 'played');
-    await glow.openSettings();
-    try {
-      await pickGerman(glow);
-      await openFeedbackOnTitle(glow);
-      await expect(suggestionField(glow.page)).toHaveValue(SETTINGS_DE);
-      // Tapped first, as a person does, and as addToWording does: the tap
-      // waits for the sheet to stop sliding up. Typed into while it still
-      // moved, the field took none of it and Send stayed off (Safari,
-      // 2026-12-07).
-      await noteField(glow.page).click();
-      await noteField(glow.page).pressSequentially(NOTE);
-      await expect(noteField(glow.page)).toHaveValue(NOTE);
-      await sendButton(glow.page).click();
-
-      await expect(sheet(glow.page)).toBeHidden({ timeout: 15_000 });
-      expect(sent(), 'sent once').toHaveLength(1);
-      expect(sent()[0]).toMatchObject({ language: 'de', text: SETTINGS_DE, suggestion: SETTINGS_DE, context: NOTE });
+      await hold(glow.page, settingsTitle(glow, SETTINGS_DE));
+      await glow.page.waitForTimeout(1_000);
+      await expect(chip(glow.page)).toHaveCount(0);
+      await expect(sheet(glow.page)).toHaveCount(0);
+      expect(sent(), 'nothing is sent').toHaveLength(0);
     } finally {
       await pickEnglish(glow);
     }
@@ -354,6 +233,10 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
       // dollar is "US-Dollar", not the English "US Dollar".
       await expect(glow.fiat.row('USD')).toContainText(USD_DE, { timeout: 15_000 });
       await expect(glow.fiat.row('USD')).not.toContainText('US Dollar');
+      // The page slides in from the side: checked before it stops, it spans
+      // 4 to 379 px in a 375 px screen (Safari, 2026-12-30).
+      await stoppedMoving(glow.fiat.row('USD'));
+      await glow.page.waitForTimeout(500);
       await view.check('fiat currencies, in German');
 
       await glow.page.getByRole('button', { name: BACK_DE, exact: true }).click();

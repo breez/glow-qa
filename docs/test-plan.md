@@ -639,10 +639,7 @@ This group covers Settings, Buy, and what the app says when something goes wrong
 | H40 | Selects a label on Send's amount step, then the address beside it (a double click; on the phone a long press) | The label can't be selected; the address can, whole | regtest | mainnet + regtest |
 | H41 | Taps the scan button and closes the scanner | Its corners go back as they were, not left lit | — | mainnet + regtest |
 | H42 | Opens Settings → Language (under Display), picks Deutsch, goes back; then English | A page of Glow's languages, English chosen, none marked "(unreviewed)"; Deutsch turns Glow German at once (the page reads "Sprache", Settings "Einstellungen"), English turns it back | regtest | mainnet + regtest |
-| H43 | Holds the Settings title for two seconds, in English; separately, in German, and taps the chip that comes up | English: nothing comes up. German: "Translation Feedback" (in German) opens on the text held: shown as the current translation, and below it already in the suggested translation field, its Send off until that wording is changed; closed, nothing is sent. Two tests | regtest [9] | mainnet + regtest [10] |
-| H44 | In German, types a better wording for the Settings title and taps Send | The feedback goes out once, with the language, the text held, its key and the wording typed; the sheet closes | regtest [11] | — [12] |
-| H45 | The same, with the feedback service unreachable | The sheet stays open, the wording kept, Send ready to try again | regtest [13] | — [14] |
-| H46 | In German, leaves the wording as it is, types why it should change under "Explanation" (in German) and taps Send | The feedback goes out once, with the wording unchanged and the explanation; the sheet closes | regtest [11] | — [12] |
+| H43 | Holds the Settings title for two seconds, in English; separately, in German | Nothing comes up in either, and nothing is sent: Glow no longer takes translation feedback. Two tests | regtest | mainnet + regtest |
 | H47 | Chooses euros alone, then opens Settings | The Fiat Currencies row is marked €, not $. Ends back on dollars | regtest | mainnet + regtest |
 | H48 | Sets Glow to German in Settings, then opens the currencies page ("Fiat-Währungen") | The currencies are named in German: the dollar is "US-Dollar", not "US Dollar". Ends back on English | regtest | mainnet + regtest |
 | H49 | Chooses Saudi riyals alone, then opens Settings; separately, UAE dirhams alone | The Fiat Currencies row is marked with the currency's official sign, drawn in Glow's own font for it, not with the currency code. Ends back on dollars. Two tests | mainnet + regtest [15] | mainnet + regtest [15][16] |
@@ -677,9 +674,7 @@ Rows with — under Runs on are phone-only; their automation runs from the teste
 
 H41 is the phone's own: a tap on a touch screen used to leave the scanner's corners lit. A mouse on the laptop can't show that.
 
-**Language and translation feedback** (H42 to H46, H48, H51, H52). Language, a row under Display, opens a page of Glow's languages for everyone; developer mode adds languages not yet ready. In any language but English, holding Glow's text for two seconds offers a "Translation Feedback" chip. Its sheet shows the text as the current translation, starts the suggested translation with it, has an Explanation field, and sends either or both to the team.
-
-No test lets feedback reach the team: each one is caught in the browser, then answered (H44, H46) or refused (H43, H45). The currencies page names each currency in the language in use (H48). In Arabic the side menu opens on the right (H51). Support opens the support page in the language in use; in English it is the page the app stores link to (H52).
+**Language** (H42, H43, H48, H51, H52). Language, a row under Display, opens a page of Glow's languages for everyone; developer mode adds languages not yet ready. Holding Glow's text for two seconds brings up nothing: translation feedback was removed (glow-web #647). The currencies page names each currency in the language in use (H48). In Arabic the side menu opens on the right (H51). Support opens the support page in the language in use; in English it is the page the app stores link to (H52).
 
 **Buying.** The purchase itself is MoonPay's or Mt Pelerin's flow, not Glow's (H15, H54). Sending a user to the wrong place is Glow's to get wrong, so the test stops there. Cash App and Mt Pelerin are correctly filtered out on anything but mainnet.
 
