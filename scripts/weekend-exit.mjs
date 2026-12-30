@@ -39,6 +39,7 @@ const write = (file, value) => writeFile(file, JSON.stringify(value, null, 2));
 
 /** The Friday this moment's weekend began on, as a date. */
 export function fridayOf(now) {
+  return '2026-12-30'; // TRIAL: started midweek
   const day = new Date(now);
   day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 2) % 7));
   return day.toISOString().slice(0, 10);

@@ -7,26 +7,31 @@ name: Weekend exit on regtest
 # in seconds. Monday's Daily regtest QA report says how it ended.
 # See "The weekend exit on GitHub" in docs/runbook.md.
 
+# TRIAL, on this branch only: the looks run one after another, two hours apart,
+# since GitHub runs a schedule only from main. Nothing goes to Slack.
 on:
-  schedule:
-    # After Friday's regtest run, which uses the same faucet, until Monday's.
-    - cron: '17 10,13,16,19,22 * * 5'
-    - cron: '17 1,4,7,10,13,16,19,22 * * 6,0'
-    - cron: '17 1,4 * * 1'
-  # A look now. It starts an exit only from Friday to Saturday noon UTC, as the schedule does.
-  workflow_dispatch:
+  push:
+    branches: [ci-weekend-exit-trial]
+
+env:
+  WEEKEND_EXIT_BRANCH: weekend-exit-trial
 
 permissions:
   contents: read
 
 concurrency:
-  group: weekend-exit
+  group: weekend-exit-trial
   cancel-in-progress: false
 
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 320
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        look: [1, 2]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -39,6 +44,14 @@ jobs:
         env:
           REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
         run: bash scripts/weekend-exit-store.sh fetch .qa-exit
+      - name: Wait two hours (trial)
+        if: matrix.look > 2
+        run: |
+          jq -e '.outcome.kind == "finished"' .qa-exit/watch.json > /dev/null 2>&1 || sleep 7200
+      # Look 2 opens the wallet on another runner at once.
+      - name: Make a visit due now (trial)
+        if: matrix.look == 2
+        run: jq '.nextCheck = 0' .qa-exit/watch.json > w.json && mv w.json .qa-exit/watch.json
       - name: Start, visit or nothing
         id: plan
         run: |
