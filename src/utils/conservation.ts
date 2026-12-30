@@ -105,19 +105,20 @@ async function recentPayments(glow: GlowApp, rows = 5): Promise<string> {
  * back: on hosted regtest up to three (2026-11-10), and a 15 s quiet spell
  * once fell after the sender was charged and before anything else moved (C60,
  * 2026-11-10). So the balances must be quiet for a minute, within five; a
- * mismatch is read once more two minutes later before it counts, and the
- * failure lists both wallets' payments.
+ * mismatch is read once more two minutes later (or `recheckAfterMs`) before it
+ * counts, and the failure lists both wallets' payments.
  */
 export async function expectNothingLostOnceFinal(
   sender: GlowApp,
   receiver: GlowApp,
   before: Ledger,
   amount: number,
-  maxFee = amount
+  maxFee = amount,
+  recheckAfterMs = 120_000
 ): Promise<void> {
   let after = await settle(sender, receiver, 60_000, 5 * 60_000);
   if (!agrees(before, after, amount, maxFee)) {
-    await sender.page.waitForTimeout(120_000);
+    await sender.page.waitForTimeout(recheckAfterMs);
     after = await settle(sender, receiver);
   }
   const lists = agrees(before, after, amount, maxFee)

@@ -1,7 +1,7 @@
 import { test, expect } from '../../src/fixtures/glow';
 import { LIGHTNING_FEE_CAP, LIGHTNING_SATS, lightningCost, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
-import { expectNothingLost, expectNothingLostOnceFinal, reading, settle } from '../../src/utils/conservation';
+import { expectNothingLostOnceFinal, reading, settle } from '../../src/utils/conservation';
 
 /**
  * Group C: things going wrong mid-payment.
@@ -69,6 +69,9 @@ test.describe('C. Sending bitcoin: interrupted', () => {
   });
 
   test('C61 a refresh mid-payment does not lose the money', { tag: '@pair', annotation: lightningCost() }, async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    // Judged once the outcome is final, which can take over seven minutes
+    // (below), more than test.slow() gives.
+    test.setTimeout(20 * 60_000);
     const amount = LIGHTNING_SATS;
     await payee.openReceive();
     const invoice = await payee.receive.createInvoice(amount);
@@ -84,9 +87,16 @@ test.describe('C. Sending bitcoin: interrupted', () => {
     // take longer than a payment that was left alone, and the payee's open page
     // may not hear of it. So the payee reloads too, and both balances must hold
     // still for a minute, not 15 seconds, before they are compared.
+    //
+    // Or the send never goes out. Then the SDK holds the money it set aside for
+    // it for five minutes (its reservation timeout) before giving it back, and
+    // the balances sit still in between: sender short, payee unpaid, nothing
+    // lost yet. So a mismatch is read again five minutes later before it
+    // counts (2026-12-29: on regtest, the 7 sats came back 5 min 20 s after the
+    // reload in each of three runs watched that long; the payment never arrived).
     await payee.page.reload({ waitUntil: 'domcontentloaded' });
     await expect(payee.wallet.balance).toBeVisible({ timeout: 90_000 });
-    expectNothingLost(before, await settle(glow, payee, 60_000, 300_000), amount, LIGHTNING_FEE_CAP);
+    await expectNothingLostOnceFinal(glow, payee, before, amount, LIGHTNING_FEE_CAP, 5 * 60_000);
   });
 
   test('C62 walking away from Send sends nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow, fundedPeer: payee }) => {
