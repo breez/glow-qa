@@ -5,19 +5,10 @@ import { stoppedMoving } from '../../src/pages/sheet';
 import { NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
 
 /**
- * Group H: Glow's language. Translation feedback is gone (glow-web #647,
- * 2026-12-29): H43 checks that holding text brings up nothing; H44 to H46 were
- * the feedback sheet and are removed.
+ * Group H: Glow's language.
  *
  * Settings → Display → Language opens a page of Glow's languages, for
- * everyone. In any language but English, holding a piece of Glow's text for
- * two seconds brings up a "Translation Feedback" chip; its sheet shows that
- * text as the current translation, starts the suggested translation field
- * with it, ready to edit, has an Explanation field for why it should change,
- * and sends either or both to the team's Slack.
- *
- * Nothing here ever reaches the team: every feedback the page tries to send is
- * caught in the browser, and answered there (H44, H46) or refused (H43, H45).
+ * everyone.
  *
  * Every test borrows the shared empty wallet and ends by picking English
  * again, on screen. One that fails before that throws the wallet away, so the
@@ -36,55 +27,17 @@ const USD_DE = 'US-Dollar';
 /** Glow's German support page: its title (src/locales/de in glow-web, supportPage). */
 const SUPPORT_DE = 'Glow-Support';
 
-/** Glow's Arabic for what H51 taps (src/locales/ar in glow-web). */
+/** Glow's Arabic for what H47 taps (src/locales/ar in glow-web). */
 const AR = { settings: 'الإعدادات', goBack: 'رجوع', close: 'إغلاق' };
-
-interface Feedback {
-  language: string;
-  keys: string[];
-  text: string;
-  suggestion: string;
-  context: string;
-}
-
-/**
- * Catch every feedback the page sends, before it leaves the browser: answered
- * as the service would ('played'), or as a service that can't be reached.
- * Only posts are caught; the page's own files load as usual.
- */
-async function catchFeedback(page: Page, answer: 'played' | 'unreachable'): Promise<() => Feedback[]> {
-  const caught: Feedback[] = [];
-  await page.route(/feedback/i, async (route) => {
-    const request = route.request();
-    if (request.method() !== 'POST') return route.continue();
-    caught.push(request.postDataJSON() as Feedback);
-    return answer === 'played' ? route.fulfill({ status: 204 }) : route.abort('connectionrefused');
-  });
-  return () => caught;
-}
 
 const settingsTitle = (glow: GlowApp, name: string): Locator =>
   glow.page.getByRole('heading', { name, level: 1 });
-const chip = (page: Page): Locator => page.locator('button[data-translation-feedback]');
-const sheet = (page: Page): Locator => page.locator('div[data-translation-feedback]');
-const closeButton = (page: Page): Locator => sheet(page).getByRole('button').first();
-
-/** Press on the middle of it and keep the finger there. */
-async function hold(page: Page, target: Locator, ms = 2_300): Promise<void> {
-  await target.scrollIntoViewIfNeeded();
-  const box = await target.boundingBox();
-  if (!box) throw new Error('Nothing on screen to hold');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(ms);
-  await page.mouse.up();
-}
 
 /**
  * A language on the Language page, once the page has slid all the way in. It
  * waits off the screen for a moment before it moves: Deutsch tapped there, as
  * soon as the page was asked for, was a tap on nothing, and Glow stayed in
- * English (H44, Safari, 2026-12-04). Nobody taps that fast.
+ * English (Safari, 2026-12-04). Nobody taps that fast.
  */
 async function languageArrived(glow: GlowApp, name: RegExp): Promise<Locator> {
   const choice = glow.settings.languageChoice(name);
@@ -113,9 +66,6 @@ async function pickGerman(glow: GlowApp): Promise<void> {
 /** Back to English, whatever happened, and on Settings again. */
 async function pickEnglish(glow: GlowApp): Promise<void> {
   const page = glow.page;
-  if (await sheet(page).isVisible().catch(() => false)) {
-    await closeButton(page).click().catch(() => {});
-  }
   if (!(await glow.settings.languageChoices.first().isVisible().catch(() => false))) {
     await glow.settings.languageRow.click().catch(() => {});
   }
@@ -133,7 +83,7 @@ async function openSupport(glow: GlowApp): Promise<Page> {
   const support = glow.page.getByRole('button', { name: 'Support', exact: true });
   // The side menu slides in. Support tapped before it had arrived was tapped
   // off to the side: the menu came in and stayed open, and nothing opened
-  // (H52, Safari, 2026-12-09). Nobody taps that fast.
+  // (H48, Safari, 2026-12-09). Nobody taps that fast.
   await expect(support).toBeInViewport({ ratio: 1, timeout: 15_000 });
   await stoppedMoving(support);
   const opened = glow.page.context().waitForEvent('page', { timeout: 30_000 }).catch(() => null);
@@ -191,38 +141,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H43 holding text in English brings up nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
-    const sent = await catchFeedback(glow.page, 'unreachable');
-    await glow.openSettings();
-
-    await hold(glow.page, glow.settings.heading);
-    await glow.page.waitForTimeout(500);
-    await expect(chip(glow.page)).toHaveCount(0);
-    expect(sent(), 'nothing is sent').toHaveLength(0);
-
-    await glow.settings.close();
-  });
-
-  test('H43 holding text in German brings up nothing', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
-    // Glow stopped taking translation feedback (glow-web #647, 2026-12-29):
-    // holding translated text does nothing now, and nothing is sent.
-    const sent = await catchFeedback(glow.page, 'unreachable');
-    await glow.openSettings();
-    try {
-      await pickGerman(glow);
-      await hold(glow.page, settingsTitle(glow, SETTINGS_DE));
-      await glow.page.waitForTimeout(1_000);
-      await expect(chip(glow.page)).toHaveCount(0);
-      await expect(sheet(glow.page)).toHaveCount(0);
-      expect(sent(), 'nothing is sent').toHaveLength(0);
-    } finally {
-      await pickEnglish(glow);
-    }
-    await expect(glow.settings.heading).toBeVisible({ timeout: 15_000 });
-    await glow.settings.close();
-  });
-
-  test('H48 the currencies are named in the language picked', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
+  test('H44 the currencies are named in the language picked', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow, view }) => {
     await glow.openSettings();
     try {
       await pickGerman(glow);
@@ -248,7 +167,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H51 in Arabic, the side menu opens on the right', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
+  test('H47 in Arabic, the side menu opens on the right', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * Arabic reads right to left, so the side menu comes in from the right
      * and sits against the right edge (glow-web #603). Glow centres its
@@ -290,7 +209,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H52 in English, Support in the side menu opens Glow\'s support page', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
+  test('H48 in English, Support in the side menu opens Glow\'s support page', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * The page in English is support.html, the address the app stores point
      * at; every other language has its own (glow-web #618).
@@ -307,7 +226,7 @@ test.describe('H. Settings, buying bitcoin, error messages: language', () => {
     await glow.settings.close();
   });
 
-  test('H52 in German, Support in the side menu opens the support page in German', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
+  test('H48 in German, Support in the side menu opens the support page in German', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * The support page opens in the language Glow is in (glow-web #618), its
      * steps naming Settings as Glow does on screen: "Einstellungen". German

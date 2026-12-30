@@ -117,7 +117,7 @@ test.describe('H. Settings, buying bitcoin, error messages: buying bitcoin', () 
     }
   });
 
-  test('H53 Mt Pelerin asks for an amount in dollars and says it arrives as bitcoin', { tag: '@mainnet' }, async ({ emptyWallet: glow, view }) => {
+  test('H49 Mt Pelerin asks for an amount in dollars and says it arrives as bitcoin', { tag: '@mainnet' }, async ({ emptyWallet: glow, view }) => {
     await glow.wallet.buyButton.click();
     await glow.buy.provider('Mt Pelerin').click();
 
@@ -129,7 +129,7 @@ test.describe('H. Settings, buying bitcoin, error messages: buying bitcoin', () 
     await glow.closeSheet();
   });
 
-  test('H54 Mt Pelerin with an amount lands on mtpelerin.com', { tag: '@mainnet' }, async ({ emptyWallet: glow }) => {
+  test('H50 Mt Pelerin with an amount lands on mtpelerin.com', { tag: '@mainnet' }, async ({ emptyWallet: glow }) => {
     await glow.wallet.buyButton.click();
     await glow.buy.provider('Mt Pelerin').click();
     await glow.buy.mtPelerinQuick(50).click();
