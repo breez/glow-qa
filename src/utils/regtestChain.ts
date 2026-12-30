@@ -40,7 +40,8 @@ export async function openChainContext(
       const path = url.pathname.replace(/^\/api/, '') + url.search;
       // Glow's own outspend lookups come this way too, and the explorer lacks them.
       const [, txid, vout] = url.pathname.match(OUTSPEND) ?? [];
-      const answer = txid ? await outspend(txid, Number(vout)).catch(() => null) : null;
+      const answer = txid ? await outspend(txid, Number(vout)).catch(() => BUSY) : null;
+      if (answer === BUSY) return refuse(route);
       if (answer) return route.fulfill({ json: answer, headers: { 'access-control-allow-origin': '*' } });
       const response = await route
         .fetch({ url: REGTEST_EXPLORER + path, headers: { ...route.request().headers(), authorization: AUTH } })
@@ -51,7 +52,8 @@ export async function openChainContext(
   }
   await context.route(`${REGTEST_EXPLORER}/tx/*/outspend/*`, async (route) => {
     const [, txid, vout] = new URL(route.request().url()).pathname.match(OUTSPEND) ?? [];
-    const answer = txid ? await outspend(txid, Number(vout)).catch(() => null) : null;
+    const answer = txid ? await outspend(txid, Number(vout)).catch(() => BUSY) : null;
+    if (answer === BUSY) return refuse(route);
     if (!answer) return route.continue();
     await route.fulfill({
       json: answer,
@@ -61,21 +63,27 @@ export async function openChainContext(
   return context;
 }
 
+/** The explorer could not say whether an output is spent. */
+const BUSY = Symbol('busy');
+
+/**
+ * As a chain service that is down answers. A 502: the SDK neither retries it
+ * nor reads it as "unspent", which a 404 would be.
+ */
+const refuse = (route: Route) =>
+  route.fulfill({
+    status: 502,
+    body: 'refused by the test',
+    headers: { 'access-control-allow-origin': route.request().headers()['origin'] ?? '*' },
+  });
+
 /**
  * Every lookup of whether an output is spent refused, whichever chain service
- * asks (the SDK's and Glow's own), as a chain service that is down answers.
- * A 502: the SDK neither retries it nor reads it as "unspent", which a 404
- * would be. Registered last, so it wins over the answers above. Returns what
+ * asks (the SDK's and Glow's own). Registered last, so it wins over the answers above. Returns what
  * lifts it.
  */
 export async function refuseOutspends(context: BrowserContext): Promise<() => Promise<void>> {
   const outspend = (url: URL) => OUTSPEND.test(url.pathname);
-  const refuse = (route: Route) =>
-    route.fulfill({
-      status: 502,
-      body: 'refused by the test',
-      headers: { 'access-control-allow-origin': route.request().headers()['origin'] ?? '*' },
-    });
   await context.route(outspend, refuse);
   return () => context.unroute(outspend, refuse);
 }
@@ -87,18 +95,59 @@ type ExplorerTx = {
   vout: { scriptpubkey_address?: string }[];
 };
 
-/** The explorer's answer, or null when it has none. */
+/** Requests of our own to the explorer at any one time: it turns callers away (429) past some number. */
+const AT_ONCE = 6;
+let asking = 0;
+const line: (() => void)[] = [];
+
+/**
+ * The explorer's answer, null only when it says "not found". When it is busy or
+ * out of reach it is asked again, up to five times, and then this throws:
+ * reading that as "not found" once told Glow that a spent fee coin was unspent,
+ * and it rebuilt an exit that could never carry on (2026-12-28).
+ */
+async function ask(path: string): Promise<Response | null> {
+  if (asking >= AT_ONCE) await new Promise<void>((resolve) => line.push(resolve));
+  else asking += 1;
+  try {
+    let why = '';
+    for (const wait of [1_000, 3_000, 6_000, 12_000, 0]) {
+      const response = await fetch(REGTEST_EXPLORER + path, {
+        headers: { authorization: AUTH },
+        signal: AbortSignal.timeout(20_000),
+      }).catch((error: Error) => error);
+      if (response instanceof Response) {
+        if (response.ok) return response;
+        if (response.status === 404) return null;
+        why = `answered ${response.status}`;
+      } else {
+        why = `did not answer (${response.message})`;
+      }
+      if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+    throw new Error(`Spark's regtest explorer ${why} for ${path}`);
+  } finally {
+    const next = line.shift();
+    if (next) next();
+    else asking -= 1;
+  }
+}
+
 async function lookup<T>(path: string): Promise<T | null> {
-  const response = await fetch(REGTEST_EXPLORER + path, { headers: { authorization: AUTH } });
-  return response.ok ? ((await response.json()) as T) : null;
+  const response = await ask(path);
+  return response ? ((await response.json()) as T) : null;
 }
 
 /**
  * An output's spend as Esplora gives it: unspent, or the transaction and input
  * that spend it and that transaction's status. Null when it cannot be worked
- * out, which leaves the SDK's own lookup to go ahead and fail as before.
+ * out, which leaves the SDK's own lookup to go ahead and fail as before. A
+ * spend in a block is remembered, so a long exit asks for each only once.
  */
+const spends = new Map<string, object>();
 async function outspend(txid: string, vout: number): Promise<object | null> {
+  const known = spends.get(`${txid}:${vout}`);
+  if (known) return known;
   const tx = await lookup<ExplorerTx>(`/tx/${txid}`);
   // Esplora calls an output of a transaction it does not know unspent.
   if (!tx) return { spent: false };
@@ -114,7 +163,10 @@ async function outspend(txid: string, vout: number): Promise<object | null> {
   for (let pages = 0; page?.length && pages < 20; pages++) {
     for (const spender of page) {
       const vin = spender.vin.findIndex((input) => input.txid === txid && input.vout === vout);
-      if (vin >= 0) return { spent: true, txid: spender.txid, vin, status: spender.status };
+      if (vin < 0) continue;
+      const answer = { spent: true, txid: spender.txid, vin, status: spender.status };
+      if (spender.status.confirmed) spends.set(`${txid}:${vout}`, answer);
+      return answer;
     }
     const last = page.filter((t) => t.status.confirmed).at(-1);
     if (!last) return null;
@@ -125,8 +177,8 @@ async function outspend(txid: string, vout: number): Promise<object | null> {
 
 /** Reads the regtest chain directly, to check what Glow says about it. */
 async function explorer(path: string): Promise<Response> {
-  const response = await fetch(REGTEST_EXPLORER + path, { headers: { authorization: AUTH } });
-  if (!response.ok) throw new Error(`Spark's regtest explorer answered ${response.status} for ${path}`);
+  const response = await ask(path);
+  if (!response) throw new Error(`Spark's regtest explorer answered 404 for ${path}`);
   return response;
 }
 
@@ -134,14 +186,9 @@ export async function tipHeight(): Promise<number> {
   return Number(await (await explorer('/blocks/tip/height')).text());
 }
 
-/** False for a transaction the chain has not seen or not yet confirmed. */
+/** False for a transaction the chain has not seen or not yet confirmed. Throws when the explorer cannot say. */
 export async function isConfirmed(txid: string): Promise<boolean> {
-  try {
-    const status = (await (await explorer(`/tx/${txid}/status`)).json()) as { confirmed?: boolean };
-    return status.confirmed === true;
-  } catch {
-    return false;
-  }
+  return (await lookup<{ confirmed?: boolean }>(`/tx/${txid}/status`))?.confirmed === true;
 }
 
 /** What a confirmed transaction paid to an address, or null if it is not confirmed. */
