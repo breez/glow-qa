@@ -369,7 +369,7 @@ The SDK follows a running exit by asking the explorer whether each output on the
 
 After the tester's yes, `npm run exit:start` starts the exit (I19–I21). Each step waits a timelock of 900 to 2 000 blocks. Spark's regtest mines one about every 31 seconds, and nobody but Lightspark can change that. Glow sends each step only while the wallet is open. So a systemd timer on this laptop (`scripts/exit.mjs`; it survives a restart) looks every ten minutes and does nothing until the next step is due. Then it opens the wallet, which moves the exit on, and checks the progress screen against the chain:
 
-- processed transactions match what the chain has confirmed, and never go down; the total stays the same;
+- processed transactions match what the chain has confirmed, and never go down (the total can change: when the operators send a step first, Glow builds the exit again, and the log says so);
 - days left match the blocks still to wait (Glow counts days at mainnet's ten minutes a block);
 - the status matches what is happening ("Waiting for timelock", "Waiting for confirmations", "Sending …");
 - the amount on its way stays the same;
