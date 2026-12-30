@@ -63,6 +63,8 @@ export default defineConfig({
   ],
   grepInvert: /exits the balance on-chain, driving itself to the sweep/,
   timeout: 30 * 60_000,
+  // One retry in GitHub Actions, not glow-web's two: some of these take minutes.
+  retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   use: { ...base.use, actionTimeout: 30_000, trace: 'off', video: 'off', screenshot: 'only-on-failure' },
   projects: [{ name: 'local', use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 } } }],

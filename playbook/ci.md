@@ -49,7 +49,8 @@ with these differences; everything else in them and in RULES.md holds.
   from `undecided`, and never propose a `closed` one again.
 - **Only hosted regtest.** No local-only flows, no font check, no Friday exit
   start, no laptop that slept: skip those parts and leave `LOCAL` and `FONTS`
-  out of `not_tested`.
+  out of `not_tested`. The workflow checks the fonts itself, after you, and its
+  report says what changed.
 - **Part 2, screenshots and logs.** Skip step 1. The run's report, with its
   screenshots and traces, is in `report/` (`report/README.md` lists every
   failure). In `bugs.json` give `shots` and `logs` as empty lists: the full

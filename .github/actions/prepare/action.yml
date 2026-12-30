@@ -15,9 +15,16 @@ runs:
       run: npm ci
     # A slow package mirror can stall this for the job's whole time limit, so
     # each try gets ten minutes, and a second try follows a stalled first.
+    # Playwright runs apt-get as root, which `timeout` can't stop: left alone it
+    # would hold apt's lock and fail the second try at once. That try picks up
+    # the packages already downloaded.
     - shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}
       run: |
-        timeout 600 npx playwright install --with-deps $BROWSERS \
-          || timeout 600 npx playwright install --with-deps $BROWSERS
+        install() { timeout 600 npx playwright install --with-deps $BROWSERS; }
+        install && exit 0
+        sudo pkill -x apt-get || true
+        for _ in $(seq 60); do pgrep -x 'apt-get|dpkg' > /dev/null || break; sleep 1; done
+        sudo dpkg --configure -a
+        install

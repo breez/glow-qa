@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
  * A run's report for people: Glow problems first, each with why it matters
  * and what to do next, then what needs nothing from the Glow team, then the
  * detail. Built from the run (run.json, written by scripts/report.mjs), the
- * AI's reading of its failures (bugs.json, optional) and the problems still
- * open after the last run (open-problems.json, optional).
+ * AI's reading of its failures (bugs.json, optional), the problems still
+ * open after the last run (open-problems.json, optional) and what the font
+ * check found (font-check.mjs's --out, optional).
  *
- *   node scripts/run-report.mjs <report dir> [bugs.json] [previous open-problems.json]
+ *   node scripts/run-report.mjs <report dir> [bugs.json] [previous open-problems.json] [fonts.json]
  *
  * Writes README.md (the private report), slack.txt, summary.md (the public run
  * page: verdict and counts only) and open-problems.json (for the next run).
@@ -22,6 +23,7 @@ const SEVERITY = {
   low: { alert: 'NOTE', rank: 2, label: 'Low severity', means: 'wording or layout' },
   unreviewed: { alert: 'IMPORTANT', rank: 3, label: 'Not reviewed', means: 'a failure nobody has judged yet' },
 };
+const APPROVE_FONTS = 'https://github.com/breez/glow-qa/actions/workflows/approve-fonts.yml';
 const NETWORK = { regtest: 'test network', mainnet: 'mainnet', local: 'local test network' };
 const BROWSER = (project) => (/safari/.test(project) ? 'Safari' : 'Chrome');
 
@@ -41,7 +43,7 @@ const prose = (p) =>
     ? ''
     : p.description ?? [p.wrong && sentence(p.wrong), p.should && `Expected: ${sentence(p.should)}`, p.impact && sentence(p.impact)].filter(Boolean).join(' ');
 
-export function render(run, { bugs = null, previous = {}, fixesPr = null } = {}) {
+export function render(run, { bugs = null, previous = {}, fixesPr = null, fonts = null } = {}) {
   const today = run.date.slice(0, 10);
   const rows = run.rows;
   const byId = new Map(rows.map((r) => [r.id, r]));
@@ -107,6 +109,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
     unexplained.length ? `${plural(unexplained.length, 'check')} failed because of the test, not Glow${fixesPr ? '. The fixes wait for review' : ''}` : null,
     ...notTested.map((n) => `Not checked: ${n.what}. ${n.why}`),
     flaky.length ? `${plural(flaky.length, 'check')} failed once, then passed on retry` : null,
+    fonts?.error ? `Not checked: Glow's fonts. ${fonts.error}` : null,
   ].filter(Boolean);
 
   // Slack: the hook. New problems in full, ones already reported in a line, the rest in the report.
@@ -120,7 +123,11 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
       : unreviewed
         ? verdict.short
         : [fresh.length && `${fresh.length} new ${fresh.length === 1 ? 'problem' : 'problems'}`, stale.length && `${stale.length} still open`].filter(Boolean).join(', ');
-  const slack = [`*Glow QA · ${day(run.date)}: ${headline}*`, scope];
+  // Font changes are neither problems nor fine: the tester approves or reports them.
+  const fontChanges = fonts?.changes ?? [];
+  const newFonts = fontChanges.filter((c) => c.since === today);
+  const oldFonts = fontChanges.filter((c) => c.since !== today);
+  const slack = [`*Glow QA · ${day(run.date)}: ${headline}${newFonts.length ? ', fonts changed' : ''}*`, scope];
   const tag = (p) => `_(${[SEVERITY[p.severity].label, p.area, list(p.browsers)].filter(Boolean).join(', ')}${p.flaky ? ', some of the time' : ''})_`;
   if (fresh.length) slack.push('', '*New*');
   for (const p of fresh) {
@@ -129,8 +136,14 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
   }
   if (stale.length) slack.push('', '*Still open*', ...stale.map((p) => `• *${p.title}* ${tag(p)}. Since ${day(p.since)}.`));
   if (fixed.length) slack.push('', '*Fixed since the last run*', ...fixed.map((p) => `• ~${p.title}~`));
+  if (fontChanges.length) {
+    const plain = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    slack.push('', `*Font changes to approve or report: ${fontChanges.length}*`, ...newFonts.slice(0, 5).map((c) => `• ${plain(c.text)}`));
+    if (newFonts.length > 5) slack.push(`• ${newFonts.length - 5} more in the full report`);
+    if (oldFonts.length) slack.push(`• ${oldFonts.length} waiting since ${day(oldFonts.map((c) => c.since).sort()[0])}`);
+  }
   if (noAction.length) slack.push('', ...noAction.map((n) => `_${sentence(n)}_`));
-  const links = [fixesPr && `<${fixesPr}|Test fixes to review>`, run.reportUrl && `<${run.reportUrl}|Full report>`].filter(Boolean);
+  const links = [fontChanges.length && `<${APPROVE_FONTS}|Approve the fonts>`, fixesPr && `<${fixesPr}|Test fixes to review>`, run.reportUrl && `<${run.reportUrl}|Full report>`].filter(Boolean);
   if (links.length) slack.push('', links.join(' · '));
 
   // Mondays: how the weekend's exit ended (scripts/weekend-exit.mjs), right under the headline.
@@ -177,6 +190,9 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
     }
   }
   if (fixed.length) out.push('', '## Fixed since the last run', '', ...fixed.map((p) => `- ~~${p.title}~~ (open since ${day(p.since)})`));
+  if (fontChanges.length)
+    out.push('', '## Font changes to approve or report', '', `Glow's fonts differ from the approved list. If all of these are meant, [approve them](${APPROVE_FONTS}) with **Run workflow**. If one is not, report it: it leaves this list once Glow is fixed.`, '',
+      ...fontChanges.map((c) => `- ${c.text}${c.file ? ` (\`${c.file}\`)` : ''}, since ${day(c.since)}`));
   if (noAction.length) out.push('', '## No action for the Glow team', '', ...noAction.map((n) => `- ${n}${fixesPr && n.includes('because of the test') ? ` ([review the fixes](${fixesPr}))` : ''}`));
   if (run.findings.length) {
     out.push('', '## Worth a look', '', 'Things passing checks noticed. Not failures.');
@@ -212,13 +228,15 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null } = {})
 
 const readJson = (file) => (file ? readFile(file, 'utf8').then(JSON.parse, () => null) : Promise.resolve(null));
 
-export async function writeReport(dir, { bugsFile, previousFile } = {}) {
+export async function writeReport(dir, { bugsFile, previousFile, fontsFile } = {}) {
   const run = JSON.parse(await readFile(path.join(dir, 'run.json'), 'utf8'));
   run.weekendExit = await readJson(process.env.WEEKEND_EXIT);
   const result = render(run, {
     bugs: await readJson(bugsFile),
     previous: (await readJson(previousFile)) ?? {},
     fixesPr: process.env.FIXES_PR || null,
+    // Asked for but not there: the check was stopped before it could say.
+    fonts: fontsFile ? ((await readJson(fontsFile)) ?? { error: 'The check did not finish' }) : null,
   });
   await writeFile(path.join(dir, 'README.md'), result.readme);
   await writeFile(path.join(dir, 'slack.txt'), result.slack);
@@ -227,10 +245,10 @@ export async function writeReport(dir, { bugsFile, previousFile } = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [dir, bugsFile, previousFile] = process.argv.slice(2);
+  const [dir, bugsFile, previousFile, fontsFile] = process.argv.slice(2);
   if (!dir) {
-    console.error('usage: run-report.mjs <report dir> [bugs.json] [open-problems.json]');
+    console.error('usage: run-report.mjs <report dir> [bugs.json] [open-problems.json] [fonts.json]');
     process.exit(1);
   }
-  await writeReport(dir, { bugsFile, previousFile });
+  await writeReport(dir, { bugsFile, previousFile, fontsFile });
 }

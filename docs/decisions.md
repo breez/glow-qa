@@ -10,10 +10,8 @@ Add a new decision to the [decision log](#decision-log) with its date, who made 
 2. **What runs on every PR.** `qa.yml` runs the whole regtest list every weekday (about an hour). A short set on every glow-web PR is still open.
 3. **Which app to test.** A PR's Vercel preview (`GLOW_URL`) tests the PR's own code. A protected preview needs a bypass for the browser.
 4. **Whether a failed run blocks a merge.**
-5. **The local-only flows (I26–I34) in CI.** They need Docker and a Rust build of the operators: several GB and a long first build.
-6. **The real-money tests.** They stay in, tagged `@mainnet`. Whether and how they ever run outside the tester's machine is open.
 
-Settled by `qa.yml`: runs do not overlap (`concurrency: qa-regtest`), each run makes and funds a fresh wallet pair, and Safari runs headless on Linux. The GitHub copy is now the main copy of the tests and docs.
+Settled by `run.yml`: the real-money tests run on GitHub every weekday, on the CI wallets, with the local-only flows (I26–I34) beside them. Settled by `qa.yml`: runs do not overlap (`concurrency: qa-regtest`), each run makes and funds a fresh wallet pair, and Safari runs headless on Linux. The GitHub copy is now the main copy of the tests and docs.
 
 ## Accepted exceptions
 
@@ -88,6 +86,7 @@ One row per feature. **Covered** is what runs automatically; **Stops at** is the
 Newest first.
 
 - **2026-12-28** — The real regtest exit (I19 to I21, I24) runs on GitHub every weekend, on a wallet used only for it, so it needs no laptop and cannot disturb the daily runs (Erdem). Monday's report says whether it landed.
+- **2026-12-28** — The local-only flows (I26–I34) run in GitHub Actions every weekday, beside the mainnet run and in its Slack report, so the suite no longer needs the tester's machine for them (Erdem). The operators' image is private: the job pulls it with a read-only token, never caches or uploads it, and never runs for a pull request.
 - **2026-12-18** — One catalog for both networks, each flow in one place (from the Dec 17 meeting). A flow runs on mainnet only when regtest turns its feature off or does it another way; the other 169 shared flows are tagged `@regtest` with the reason `catalogSplit`. A run with mainnet now picks 48 flows per browser instead of 182, and 42 paying ones instead of 105. The on-chain run stays whole on either network, because its flows share their transactions (D1–D21).
 - **2026-12-21** — A run on both networks follows the third cycle: regtest runs every flow it can, and mainnet only what regtest can't test (about 50 flows), so the 29 everyday payment flows that went to mainnet first now stay on regtest, and the dollar sends F30–F32 stay out. The CI budget default goes from 300 to 2 000 sats, since a run sets aside about 1 750. Mainnet alone still runs every flow that can run there.
 - **2026-12-18 (proposed, needs the team's yes)** — GitHub Actions may run mainnet, only on its own wallets (`glowqa-*` Lightning addresses on breez.cash, kept in repository secrets), never Ivan's, within the per-run budget and the safety lock. The team funds them. Until then Actions stays on regtest.
