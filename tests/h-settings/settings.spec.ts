@@ -41,7 +41,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await expect(glow.settings.fiatCurrencies).toBeVisible();
     // The Display rows carry plain signs, not icons: the currencies row the
     // sign of the currency in use (dollars alone, on this wallet), Buy
-    // Bitcoin the bitcoin sign. H47 has the currencies row in euros.
+    // Bitcoin the bitcoin sign. H43 has the currencies row in euros.
     await expect(glow.settings.fiatCurrencies).toContainText('$');
     await expect(glow.settings.buyBitcoin).toContainText('₿');
     // Language sits under Display, beside the currencies, naming the one in use.
@@ -224,7 +224,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     await expect(glow.settings.unilateralExit).toBeVisible();
   });
 
-  test('H47 the currencies row in Settings carries the sign of the currency in use', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
+  test('H43 the currencies row in Settings carries the sign of the currency in use', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     // Euros alone: the balance is in euros, and so is the row's sign
     // (glow-web #587; H1 has it in dollars).
     await glow.showOnlyCurrency('EUR');
@@ -248,7 +248,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     ['SAR', '⃁', 'Saudi riyal'],
     ['AED', '⃃', 'UAE dirham'],
   ] as const) {
-    test(`H49 ${name}s alone: the currencies row in Settings carries the official sign, in Glow's own font`, async ({ emptyWallet: glow, view }) => {
+    test(`H45 ${name}s alone: the currencies row in Settings carries the official sign, in Glow's own font`, async ({ emptyWallet: glow, view }) => {
       // Fake money's currency list has no Saudi riyal (2026-12-03), so there is
       // none to choose on regtest; the dirham has the same new kind of sign.
       test.skip(code === 'SAR' && glow.network === 'regtest', "Hosted regtest's currency list has no Saudi riyal: the riyal sign is checked on mainnet.");
@@ -277,7 +277,7 @@ test.describe('H. Settings, buying bitcoin, error messages: settings', () => {
     });
   }
 
-  test('H50 a currency dragged by its handle stays where it was dropped', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
+  test('H46 a currency dragged by its handle stays where it was dropped', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     /*
      * The Fiat Currencies page reorders the chosen currencies with the arrows
      * (H2) or by dragging a row's handle, on a touch screen too (glow-web

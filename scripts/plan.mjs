@@ -65,8 +65,8 @@ const START_FILE = 'artifacts/mainnet-start.json';
 const wanted = (process.argv[2] ?? 'mainnet,regtest').split(',').filter(Boolean);
 const devScope = process.env.GLOW_SCOPE === 'dev';
 const thirdCycle = process.env.GLOW_THIRD === '1';
-/** Runs on both, but its mainnet half checks what regtest lacks: the riyal (H49). */
-const MAINNET_TOO = new Set(['H49']);
+/** Runs on both, but its mainnet half checks what regtest lacks: the riyal (H45). */
+const MAINNET_TOO = new Set(['H45']);
 /** Left off the third cycle to keep it cheap: the dollar sends to the tester's Ethereum address (2026-12-17). */
 const LEFT_OFF_THIRD = new Set(['F30', 'F31', 'F32']);
 const budgetAsked = Number(process.env.GLOW_BUDGET ?? 0) || 0;

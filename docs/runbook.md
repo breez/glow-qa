@@ -134,7 +134,7 @@ Before a run, `scripts/plan.mjs` gives every flow one place and prints the plan.
 
 ### Developer-mode flows
 
-Flows with a `DEV-` prefix run only with `npm run qa:dev`. Those that move no money run on mainnet first (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38, DEV-H55). DEV-C80 runs on mainnet first, like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which changes the wallet's Lightning address, stay on regtest.
+Flows with a `DEV-` prefix run only with `npm run qa:dev`. Those that move no money run on mainnet first (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38, DEV-H51). DEV-C80 runs on mainnet first, like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which changes the wallet's Lightning address, stay on regtest.
 
 ## Wallets
 
@@ -161,7 +161,7 @@ The faucet caps one deposit at 50 000 sats, so a top-up arrives as two.
 
 After each test the shared wallet returns to the home screen. Anything still open is closed. If the screen is still not clear, the page reloads, which keeps the wallet. A failed test throws its shared wallet away, with a screenshot, a trace and Glow's own logs attached.
 
-What a test changes is put back when it hands the wallet on. The currencies, the claim fee limit, developer mode and an exit's saved plan are read when the wallet is lent and written back when it returns. On mainnet that also keeps A and B at a claim limit of zero. Every test that changes the currencies (B21, B29, B30, C94, C96, G6, G7, G16, H2, H3, H10, H47, H49, H50) also ends by choosing dollars alone again in Settings. Tests that walk the dollar receive flow reload the page first, because Glow keeps that flow's step in memory on purpose. `src/fixtures/shared-wallets.ts` has the details.
+What a test changes is put back when it hands the wallet on. The currencies, the claim fee limit, developer mode and an exit's saved plan are read when the wallet is lent and written back when it returns. On mainnet that also keeps A and B at a claim limit of zero. Every test that changes the currencies (B21, B29, B30, C94, C96, G6, G7, G16, H2, H3, H10, H43, H45, H46) also ends by choosing dollars alone again in Settings. Tests that walk the dollar receive flow reload the page first, because Glow keeps that flow's step in memory on purpose. `src/fixtures/shared-wallets.ts` has the details.
 
 ### One wallet, four projects
 
@@ -307,7 +307,7 @@ Node 24 is used.
 
 `npm run qa:third` is one run in two parts: every flow that can run on regtest runs there, on-chain included, then on mainnet only the flows regtest can't do. Regtest has no USD token, no dollar routes, no Cash App, no MoonPay and no Lightning addresses on breez.cash, so without the mainnet part those features go untested. `run.yml` uses the same rule when a run covers both networks (`GLOW_THIRD=1`).
 
-- **On mainnet:** the flows tagged `@mainnet`, except the on-chain D3–D6 and the dollar sends F30–F32, plus H49's riyal half (regtest's currency list has no riyal). That is Stable Balance (E1, E3–E6, E8–E11), receiving dollars (F7–F14), dollar quotes that send nothing (F3, F20, F21, F26, F28), Lightning addresses (B18, B19, B22, B23, B31, C47), contacts (C64–C67), Cash App (C73–C77, H22, H23), MoonPay up to its page (H14–H16, H24–H26), and B27, C11, C18, C71, H49.
+- **On mainnet:** the flows tagged `@mainnet`, except the on-chain D3–D6 and the dollar sends F30–F32, plus H45's riyal half (regtest's currency list has no riyal). That is Stable Balance (E1, E3–E6, E8–E11), receiving dollars (F7–F14), dollar quotes that send nothing (F3, F20, F21, F26, F28), Lightning addresses (B18, B19, B22, B23, B31, C47), contacts (C64–C67), Cash App (C73–C77, H22, H23), MoonPay up to its page (H14–H16, H24–H26), and B27, C11, C18, C71, H45.
 - **Money:** A needs about 8 000 sats ($3.50) for F20 and F21, 5 000 for the rest; B about 100. A run sets aside at most about 1 750 sats and spends about 250.
 - **Cash App outside the US:** Cash App refuses some countries. `GLOW_CASHAPP_SSH_HOST` (see `.env.example`) sends the Cash App flows, and nothing else, through an SSH tunnel to a server where it works. GitHub's runners don't need it.
 - **Still in the full mainnet run** (`npm run qa:mainnet`): D3–D6 and F30–F32.
@@ -357,7 +357,6 @@ Operational details for individual flows that the sections above don't cover.
 
 - **Wallet A on mainnet (G1, G6, G7, G15–G18):** these read wallet A's history and spend nothing.
 - **H26:** switches the shared empty wallet to USD with nothing to convert, and back.
-- **Translation feedback (H43–H46):** Glow posts feedback to the team's Slack (see glow-web's [translations guide](https://github.com/breez/glow-web/blob/main/src/locales/README.md)). No test lets one reach it: each is caught in the browser, then answered (H44, H46) or refused (H43, H45).
 
 #### The exit wallet
 
