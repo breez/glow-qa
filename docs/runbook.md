@@ -134,7 +134,7 @@ Before a run, `scripts/plan.mjs` gives every flow one place and prints the plan.
 
 ### Developer-mode flows
 
-Flows with a `DEV-` prefix run only with `npm run qa:dev`. Those that move no money run on mainnet first (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38, DEV-H55). DEV-C80 runs on mainnet first, like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which changes the wallet's Lightning address, stay on regtest.
+Flows with a `DEV-` prefix run only with `npm run qa:dev`. Those that move no money run on mainnet first (DEV-H27 to DEV-H33, DEV-H35 to DEV-H38, DEV-H51). DEV-C80 runs on mainnet first, like any paying flow. The passkey ones (DEV-A30 to DEV-A40) and DEV-H34, which changes the wallet's Lightning address, stay on regtest.
 
 ## Wallets
 
@@ -161,7 +161,7 @@ The faucet caps one deposit at 50 000 sats, so a top-up arrives as two.
 
 After each test the shared wallet returns to the home screen. Anything still open is closed. If the screen is still not clear, the page reloads, which keeps the wallet. A failed test throws its shared wallet away, with a screenshot, a trace and Glow's own logs attached.
 
-What a test changes is put back when it hands the wallet on. The currencies, the claim fee limit, developer mode and an exit's saved plan are read when the wallet is lent and written back when it returns. On mainnet that also keeps A and B at a claim limit of zero. Every test that changes the currencies (B21, B29, B30, C94, C96, G6, G7, G16, H2, H3, H10, H47, H49, H50) also ends by choosing dollars alone again in Settings. Tests that walk the dollar receive flow reload the page first, because Glow keeps that flow's step in memory on purpose. `src/fixtures/shared-wallets.ts` has the details.
+What a test changes is put back when it hands the wallet on. The currencies, the claim fee limit, developer mode and an exit's saved plan are read when the wallet is lent and written back when it returns. On mainnet that also keeps A and B at a claim limit of zero. Every test that changes the currencies (B21, B29, B30, C94, C96, G6, G7, G16, H2, H3, H10, H43, H45, H46) also ends by choosing dollars alone again in Settings. Tests that walk the dollar receive flow reload the page first, because Glow keeps that flow's step in memory on purpose. `src/fixtures/shared-wallets.ts` has the details.
 
 ### One wallet, four projects
 
@@ -307,7 +307,7 @@ Node 24 is used.
 
 `npm run qa:third` is one run in two parts: every flow that can run on regtest runs there, on-chain included, then on mainnet only the flows regtest can't do. Regtest has no USD token, no dollar routes, no Cash App, no MoonPay and no Lightning addresses on breez.cash, so without the mainnet part those features go untested. `run.yml` uses the same rule when a run covers both networks (`GLOW_THIRD=1`).
 
-- **On mainnet:** the flows tagged `@mainnet`, except the on-chain D3–D6 and the dollar sends F30–F32, plus H49's riyal half (regtest's currency list has no riyal). That is Stable Balance (E1, E3–E6, E8–E11), receiving dollars (F7–F14), dollar quotes that send nothing (F3, F20, F21, F26, F28), Lightning addresses (B18, B19, B22, B23, B31, C47), contacts (C64–C67), Cash App (C73–C77, H22, H23), MoonPay up to its page (H14–H16, H24–H26), and B27, C11, C18, C71, H49.
+- **On mainnet:** the flows tagged `@mainnet`, except the on-chain D3–D6 and the dollar sends F30–F32, plus H45's riyal half (regtest's currency list has no riyal). That is Stable Balance (E1, E3–E6, E8–E11), receiving dollars (F7–F14), dollar quotes that send nothing (F3, F20, F21, F26, F28), Lightning addresses (B18, B19, B22, B23, B31, C47), contacts (C64–C67), Cash App (C73–C77, H22, H23), MoonPay up to its page (H14–H16, H24–H26), and B27, C11, C18, C71, H45.
 - **Money:** A needs about 8 000 sats ($3.50) for F20 and F21, 5 000 for the rest; B about 100. A run sets aside at most about 1 750 sats and spends about 250.
 - **Cash App outside the US:** Cash App refuses some countries. `GLOW_CASHAPP_SSH_HOST` (see `.env.example`) sends the Cash App flows, and nothing else, through an SSH tunnel to a server where it works. GitHub's runners don't need it.
 - **Still in the full mainnet run** (`npm run qa:mainnet`): D3–D6 and F30–F32.
@@ -318,7 +318,7 @@ These parts still run from the tester's own machine:
 
 - **Mainnet runs on the tester's wallets**, and all `mainnet:` commands. (CI has its own wallets: see `run.yml` above.)
 - **The phone**, over USB.
-- **The regtest unilateral exit** (I19–I24), followed for 2–4 days by a systemd timer. See [following the exit](#following-the-exit).
+- **The regtest unilateral exit** (I19–I21, I24) by hand, followed by a systemd timer. GitHub runs it every weekend: see [the weekend exit on GitHub](#the-weekend-exit-on-github).
 - **The morning report**: findings, screenshots and Glow's logs posted to the team's Slack canvas. Each log file is named by finding, browser, side (sender or receiver) and day, for example "Glow logs - <finding> - Chrome - sender - 1 Dec.zip". At most 2 logs per finding; an open finding keeps its first ones. The Slack tablet app can't show these files.
 - **Finding screenshots** go to the QA Testing `Files/` folder.
 - **Filing issues:** that machine has no GitHub token, so issues are drafted and filed by hand.
@@ -357,7 +357,6 @@ Operational details for individual flows that the sections above don't cover.
 
 - **Wallet A on mainnet (G1, G6, G7, G15–G18):** these read wallet A's history and spend nothing.
 - **H26:** switches the shared empty wallet to USD with nothing to convert, and back.
-- **Translation feedback (H43–H46):** Glow posts feedback to the team's Slack (see glow-web's [translations guide](https://github.com/breez/glow-web/blob/main/src/locales/README.md)). No test lets one reach it: each is caught in the browser, then answered (H44, H46) or refused (H43, H45).
 
 #### The exit wallet
 
@@ -369,13 +368,13 @@ While an exit is still running, the next run's regtest exit flows skip, saying s
 
 The deployed build points Glow's regtest chain lookups at the user's own machine, which its own security rules then refuse. So on glow-app.co a regtest exit cannot read a fee rate. The exit wallet alone is opened with those rules relaxed and the lookups sent to Spark's public regtest explorer, the one the Breez SDK uses (`src/utils/regtestChain.ts`). Every other test keeps the rules as they are; H21 checks that nothing breaks them.
 
-The SDK follows a running exit by asking the explorer whether each output on the exit's path is spent, and by what. Spark's regtest explorer has no such lookup (mainnet's have it). Without help, a regtest exit never sees its first step confirm and stops there. For the exit wallet, that one lookup is answered from lookups the explorer does have, in the same file.
+The SDK follows a running exit by asking the explorer whether each output on the exit's path is spent, and by what. Spark's regtest explorer has no such lookup (mainnet's have it). Without help, a regtest exit never sees its first step confirm and stops there. For the exit wallet, that one lookup is answered from lookups the explorer does have, in the same file. The explorer turns callers away when it is busy, so it is asked again, never read as "not spent": a wrong answer there makes Glow rebuild the exit on a fee coin already spent, and it stalls.
 
 #### Following the exit
 
 After the tester's yes, `npm run exit:start` starts the exit (I19–I21). Each step waits a timelock of 900 to 2 000 blocks. Spark's regtest mines one about every 31 seconds, and nobody but Lightspark can change that. Glow sends each step only while the wallet is open. So a systemd timer on this laptop (`scripts/exit.mjs`; it survives a restart) looks every ten minutes and does nothing until the next step is due. Then it opens the wallet, which moves the exit on, and checks the progress screen against the chain:
 
-- processed transactions match what the chain has confirmed, and never go down; the total stays the same;
+- processed transactions match what the chain has confirmed, and never go down (the total can change: when the operators send a step first, Glow builds the exit again, and the log says so);
 - days left match the blocks still to wait (Glow counts days at mainnet's ten minutes a block);
 - the status matches what is happening ("Waiting for timelock", "Waiting for confirmations", "Sending …");
 - the amount on its way stays the same;
@@ -398,6 +397,16 @@ npm run exit:stop     the timer off
 ```
 
 The DATA drive has to be open for a visit to run. Until it is, the timer waits.
+
+#### The weekend exit on GitHub
+
+`weekend-exit.yml` runs the same exit every weekend with no laptop. A GitHub job lives 6 hours at most and the exit takes about 33 to 35, so it looks in every three hours from Friday 10:17 to Monday 04:17 UTC. The first look starts the exit (I18 to I21). Each later one opens the wallet if a step is due, stays while steps follow each other closely, and otherwise ends in seconds.
+
+- **The wallet:** a new one each weekend, funded from the faucet and used by nothing else. An exit that stalls is left behind with its wallet, so the next weekend starts clean and no daily run notices.
+- **Where it waits:** its phrase, its browser storage, the log and any problem screenshot are the `weekend-exit` branch of the private glow-qa-reports repo, one commit replaced at each save. Never this repo, its artifacts or its caches, which anyone can read. It uses the `QA_REPORTS_DEPLOY_KEY` and `FAUCET_*` secrets, nothing new.
+- **If the start fails**, the next look tries again, three times at most and until Saturday noon UTC. A look that GitHub skips or that fails only makes the exit later.
+- **The result** is a line in Monday's Daily regtest QA report, on Slack too: when it landed, or that it did not and what the last look saw. If reading it fails, the report goes out without the line.
+- **To look now:** Actions > Weekend exit on regtest > Run workflow. The last lines of the log are on each run's page.
 
 #### The throwaway wallet
 

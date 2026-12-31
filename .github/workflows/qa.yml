@@ -106,6 +106,25 @@ jobs:
         run: |
           [ -f "$OUT" ] || { echo "Claude wrote no output."; exit 0; }
           jq -r '[.[] | select(.type == "result")] | last | .result // "no message"' "$OUT" | head -c 400
+      # On Mondays, how the weekend's exit ended (weekend-exit.yml). Whatever happens
+      # here, this run's own report goes out.
+      - name: Read the weekend exit
+        if: ${{ !cancelled() && env.HAS_REPORTS_KEY == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
+          # The table of where each flow last ran takes the exit's flows, this run's report does not.
+          GLOW_REPORT_DIR: ''
+        run: |
+          [ "$(date -u +%u)" = 1 ] || exit 0
+          dir="$RUNNER_TEMP/weekend-exit"
+          trap 'rm -rf "$dir"' EXIT
+          bash scripts/weekend-exit-store.sh fetch "$dir"
+          node scripts/weekend-exit.mjs result "$dir"
+          cp "$dir/result.json" "$RUNNER_TEMP/weekend-exit.json"
+          echo "WEEKEND_EXIT=$RUNNER_TEMP/weekend-exit.json" >> "$GITHUB_ENV"
+          GLOW_RUNS="$dir/monday" node scripts/report.mjs
       - name: Propose the test fixes
         continue-on-error: true
         if: ${{ !cancelled() && env.HAS_CLAUDE == 'true' }}

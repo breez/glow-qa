@@ -146,6 +146,11 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null, fonts 
   const links = [fontChanges.length && `<${APPROVE_FONTS}|Approve the fonts>`, fixesPr && `<${fixesPr}|Test fixes to review>`, run.reportUrl && `<${run.reportUrl}|Full report>`].filter(Boolean);
   if (links.length) slack.push('', links.join(' · '));
 
+  // Mondays: how the weekend's exit ended (scripts/weekend-exit.mjs), right under the headline.
+  const exit = run.weekendExit;
+  if (exit) slack.splice(2, 0, '', sentence(exit.text));
+  if (exit && !exit.ok) slack[0] = slack[0].replace(/\*$/, ', the weekend exit needs a look*');
+
   // README
   const md = (t) => String(t ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
   // GitHub's alert boxes carry the colour, so a severity is seen before it is read.
@@ -157,6 +162,7 @@ export function render(run, { bugs = null, previous = {}, fixesPr = null, fonts 
     '|:-:|:-:|:-:|:-:|',
     `| ${problems.length} | ${fixed.length} | ${noAction.length} | ${run.findings.length} |`,
   );
+  if (exit) out.push('', '## Weekend exit', '', `${sentence(exit.text)} Checks I19 to I21 and I24: [log and screenshots](https://github.com/breez/glow-qa-reports/tree/weekend-exit).`);
   if (problems.length) {
     out.push('', '## Problems in Glow');
     for (const p of problems) {
@@ -224,6 +230,7 @@ const readJson = (file) => (file ? readFile(file, 'utf8').then(JSON.parse, () =>
 
 export async function writeReport(dir, { bugsFile, previousFile, fontsFile } = {}) {
   const run = JSON.parse(await readFile(path.join(dir, 'run.json'), 'utf8'));
+  run.weekendExit = await readJson(process.env.WEEKEND_EXIT);
   const result = render(run, {
     bugs: await readJson(bugsFile),
     previous: (await readJson(previousFile)) ?? {},

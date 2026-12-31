@@ -41,7 +41,7 @@ export async function readingOrder(amount: Locator): Promise<string> {
  * Safari that scroll glides, and a tap made mid-glide opened nothing: Glow
  * stayed on Settings, in English, until the test gave up (G15, Safari,
  * 2026-12-10), as I11 found for the exit entry. The language is then waited
- * for as H44 does: the page slides in, and a tap on it before it arrives is a
+ * for too: the page slides in, and a tap on it before it arrives is a
  * tap on nothing. Nobody taps that fast.
  */
 export async function languageOnItsPage(glow: GlowApp, name: RegExp): Promise<Locator> {

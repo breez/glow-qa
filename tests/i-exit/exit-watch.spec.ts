@@ -106,17 +106,15 @@ async function visitRunning(glow: GlowApp, s: WatchState, problems: string[]): P
     if ((reading.processed ?? 0) < s.lastConfirmed) {
       found.push(`processed went down, from ${s.lastConfirmed} to ${reading.processed}`);
     }
-    // A paused exit is rebuilt, and may come back as a different set.
-    if (!reading.paused && s.paused === 0 && reading.total !== s.total) {
-      found.push(`the exit was ${s.total} transactions, now ${reading.total}`);
-    }
     if (reading.amountSat !== s.amountSat) found.push(`the amount was ₿${s.amountSat}, now ₿${reading.amountSat}`);
     // While Glow retries what the exit left behind there is nothing to count down.
     const retrying = reading.status === 'Updating automatically';
     if (!retrying && !tips.some((t) => daysLeftText(blocksToFinish(plan, t)) === reading.daysLeft)) {
       found.push(`days left says ${reading.daysLeft}, the blocks left make it ${daysLeftText(blocksToFinish(plan, tip))}`);
     }
-    if (!reading.paused && !retrying && !tips.some((t) => statusText(plan, t) === reading.status)) {
+    // Shown over the status whenever Glow's look at the chain takes a moment, so it says nothing of the exit.
+    const checking = reading.status === 'Checking the blockchain...';
+    if (!reading.paused && !retrying && !checking && !tips.some((t) => statusText(plan, t) === reading.status)) {
       found.push(`the status says "${reading.status}", the exit is at "${statusText(plan, tip)}"`);
     }
     return { reading, plan, tip, found };
@@ -134,9 +132,12 @@ async function visitRunning(glow: GlowApp, s: WatchState, problems: string[]): P
 
   // The exit's row in the activity list says the same as the tracker.
   await glow.closeSheet();
+  // A step can confirm between the two, so the row may be ahead, as far as Glow's own record.
   const row = glow.page.getByText(/\d+ of \d+ processed/).first();
   const rowText = (await row.innerText({ timeout: 30_000 }).catch(() => '')).trim();
-  if (!rowText.startsWith(`${reading.processed} of ${reading.total} processed`)) {
+  const now = (await storedExit(glow.page)).plan ?? plan;
+  const agrees = [`${reading.processed} of ${reading.total}`, `${confirmedCount(now)} of ${now.exit.transactions.length}`];
+  if (!agrees.some((count) => rowText.startsWith(`${count} processed`))) {
     problems.push(`the activity row says "${rowText}", the tracker ${reading.processed}/${reading.total}`);
   }
 
@@ -149,7 +150,10 @@ async function visitRunning(glow: GlowApp, s: WatchState, problems: string[]): P
   if (s.paused >= 2) problems.push('the exit is paused and has not recovered in two checks');
 
   const next = nextTimelock(plan, tip);
-  if (reading.paused || s.paused) s.total = reading.total ?? s.total;
+  // The operators may send a step of their own first, and Glow then builds the exit
+  // again over what is on-chain. Routine (glow-web rebuild.ts), so logged, not a problem.
+  const rebuilt = reading.total !== null && reading.total !== s.total ? `, rebuilt from ${s.total}` : '';
+  s.total = reading.total ?? s.total;
   s.lastConfirmed = Math.max(s.lastConfirmed, processed);
   s.lastTip = tip;
   s.lastNextBlocks = next?.blocks ?? null;
@@ -164,7 +168,7 @@ async function visitRunning(glow: GlowApp, s: WatchState, problems: string[]): P
 
   const at = new Date(s.nextCheck).toISOString().slice(11, 16);
   await logLine(
-    `${processed}/${reading.total} processed, days left ${reading.daysLeft}, "${reading.status}"` +
+    `${processed}/${reading.total} processed${rebuilt}, days left ${reading.daysLeft}, "${reading.status}"` +
       `${next ? `, next step in ${next.blocks} blocks` : ''}; next check ${at} UTC` +
       (problems.length ? ` | PROBLEM: ${problems.join('; ')}` : ' | screen matches the chain')
   );

@@ -79,7 +79,7 @@ Every flow belongs to one of nine groups. A new feature goes into one of these. 
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |
 | G | Balance and payment history | 18 |
-| H | Settings, buying bitcoin, error messages | 55 |
+| H | Settings, buying bitcoin, error messages | 51 |
 | I | Unilateral exit | 38 |
 
 ---
@@ -639,19 +639,15 @@ This group covers Settings, Buy, and what the app says when something goes wrong
 | H40 | Selects a label on Send's amount step, then the address beside it (a double click; on the phone a long press) | The label can't be selected; the address can, whole | regtest | mainnet + regtest |
 | H41 | Taps the scan button and closes the scanner | Its corners go back as they were, not left lit | — | mainnet + regtest |
 | H42 | Opens Settings → Language (under Display), picks Deutsch, goes back; then English | A page of Glow's languages, English chosen, none marked "(unreviewed)"; Deutsch turns Glow German at once (the page reads "Sprache", Settings "Einstellungen"), English turns it back | regtest | mainnet + regtest |
-| H43 | Holds the Settings title for two seconds, in English; separately, in German, and taps the chip that comes up | English: nothing comes up. German: "Translation Feedback" (in German) opens on the text held: shown as the current translation, and below it already in the suggested translation field, its Send off until that wording is changed; closed, nothing is sent. Two tests | regtest [9] | mainnet + regtest [10] |
-| H44 | In German, types a better wording for the Settings title and taps Send | The feedback goes out once, with the language, the text held, its key and the wording typed; the sheet closes | regtest [11] | — [12] |
-| H45 | The same, with the feedback service unreachable | The sheet stays open, the wording kept, Send ready to try again | regtest [13] | — [14] |
-| H46 | In German, leaves the wording as it is, types why it should change under "Explanation" (in German) and taps Send | The feedback goes out once, with the wording unchanged and the explanation; the sheet closes | regtest [11] | — [12] |
-| H47 | Chooses euros alone, then opens Settings | The Fiat Currencies row is marked €, not $. Ends back on dollars | regtest | mainnet + regtest |
-| H48 | Sets Glow to German in Settings, then opens the currencies page ("Fiat-Währungen") | The currencies are named in German: the dollar is "US-Dollar", not "US Dollar". Ends back on English | regtest | mainnet + regtest |
-| H49 | Chooses Saudi riyals alone, then opens Settings; separately, UAE dirhams alone | The Fiat Currencies row is marked with the currency's official sign, drawn in Glow's own font for it, not with the currency code. Ends back on dollars. Two tests | mainnet + regtest [15] | mainnet + regtest [15][16] |
-| H50 | On the currencies page, drags the first chosen currency by its handle onto the last (in Chrome a touch, in Safari the mouse) | It lands last, and stays there after leaving the page and coming back. Ends back on dollars | regtest | mainnet + regtest [17] |
-| H51 | Sets Glow to Arabic in Settings, then opens the side menu | The menu sits on the right of the screen, not the left. Ends back on English | regtest | mainnet + regtest |
-| H52 | Taps Support at the foot of the side menu, in English; separately, with Glow set to German in Settings | English: Glow's support page, "Glow Support". German: the support page in German, "Glow-Support", its steps naming Settings as Glow does on screen, "Einstellungen". Ends back on English. Two tests | regtest | mainnet + regtest |
-| H53 | Picks Mt Pelerin | Asked for an amount in dollars ("Enter amount in USD"), with $50, $100 and $200, and "Arrives as bitcoin. Mt Pelerin shows its fees at checkout." | mainnet | mainnet |
-| H54 | Picks Mt Pelerin, taps $50, Continue | Lands on mtpelerin.com, and nowhere else | mainnet | mainnet |
-| DEV-H55 | Flips Prefer Spark and saves, leaving Sync interval and Custom domain untouched | Reopened, Sync interval and Custom domain are still empty, Glow's defaults shown in them only as hints (on mainnet the domain hint is breez.cash): only what was changed is kept | regtest (developer mode) | mainnet + regtest |
+| H43 | Chooses euros alone, then opens Settings | The Fiat Currencies row is marked €, not $. Ends back on dollars | regtest | mainnet + regtest |
+| H44 | Sets Glow to German in Settings, then opens the currencies page ("Fiat-Währungen") | The currencies are named in German: the dollar is "US-Dollar", not "US Dollar". Ends back on English | regtest | mainnet + regtest |
+| H45 | Chooses Saudi riyals alone, then opens Settings; separately, UAE dirhams alone | The Fiat Currencies row is marked with the currency's official sign, drawn in Glow's own font for it, not with the currency code. Ends back on dollars. Two tests | mainnet + regtest [9] | mainnet + regtest [9][10] |
+| H46 | On the currencies page, drags the first chosen currency by its handle onto the last (in Chrome a touch, in Safari the mouse) | It lands last, and stays there after leaving the page and coming back. Ends back on dollars | regtest | mainnet + regtest [11] |
+| H47 | Sets Glow to Arabic in Settings, then opens the side menu | The menu sits on the right of the screen, not the left. Ends back on English | regtest | mainnet + regtest |
+| H48 | Taps Support at the foot of the side menu, in English; separately, with Glow set to German in Settings | English: Glow's support page, "Glow Support". German: the support page in German, "Glow-Support", its steps naming Settings as Glow does on screen, "Einstellungen". Ends back on English. Two tests | regtest | mainnet + regtest |
+| H49 | Picks Mt Pelerin | Asked for an amount in dollars ("Enter amount in USD"), with $50, $100 and $200, and "Arrives as bitcoin. Mt Pelerin shows its fees at checkout." | mainnet | mainnet |
+| H50 | Picks Mt Pelerin, taps $50, Continue | Lands on mtpelerin.com, and nowhere else | mainnet | mainnet |
+| DEV-H51 | Flips Prefer Spark and saves, leaving Sync interval and Custom domain untouched | Reopened, Sync interval and Custom domain are still empty, Glow's defaults shown in them only as hints (on mainnet the domain hint is breez.cash): only what was changed is kept | regtest (developer mode) | mainnet + regtest |
 
 **Notes**
 
@@ -663,27 +659,19 @@ This group covers Settings, Buy, and what the app says when something goes wrong
 6. Developer mode: runs only with `npm run qa:dev`.
 7. On the phone, the reload is closing and reopening the app.
 8. The phone does not run this: the app has no address bar.
-9. Every feedback is caught in the browser.
-10. On the phone, the hold is a long press, and the sheet is closed before Send.
-11. The feedback service is played in the browser, so nothing reaches the team.
-12. The phone does not run this: it needs a played service.
-13. The feedback service is refused in the browser.
-14. The phone does not run this: it needs the service refused in the browser.
-15. Saudi riyals run on mainnet only, because regtest's currency list has none.
-16. On the phone, the sign is checked on screen.
-17. On the phone, a finger drags the handle.
+9. Saudi riyals run on mainnet only, because regtest's currency list has none.
+10. On the phone, the sign is checked on screen.
+11. On the phone, a finger drags the handle.
 
 Rows with — under Runs on are phone-only; their automation runs from the tester's machine and is not in this repo.
 
 H41 is the phone's own: a tap on a touch screen used to leave the scanner's corners lit. A mouse on the laptop can't show that.
 
-**Language and translation feedback** (H42 to H46, H48, H51, H52). Language, a row under Display, opens a page of Glow's languages for everyone; developer mode adds languages not yet ready. In any language but English, holding Glow's text for two seconds offers a "Translation Feedback" chip. Its sheet shows the text as the current translation, starts the suggested translation with it, has an Explanation field, and sends either or both to the team.
+**Language** (H42, H44, H47, H48). Language, a row under Display, opens a page of Glow's languages for everyone; developer mode adds languages not yet ready. The currencies page names each currency in the language in use (H44). In Arabic the side menu opens on the right (H47). Support opens the support page in the language in use; in English it is the page the app stores link to (H48).
 
-No test lets feedback reach the team: each one is caught in the browser, then answered (H44, H46) or refused (H43, H45). The currencies page names each currency in the language in use (H48). In Arabic the side menu opens on the right (H51). Support opens the support page in the language in use; in English it is the page the app stores link to (H52).
+**Buying.** The purchase itself is MoonPay's or Mt Pelerin's flow, not Glow's (H15, H50). Sending a user to the wrong place is Glow's to get wrong, so the test stops there. Cash App and Mt Pelerin are correctly filtered out on anything but mainnet.
 
-**Buying.** The purchase itself is MoonPay's or Mt Pelerin's flow, not Glow's (H15, H54). Sending a user to the wrong place is Glow's to get wrong, so the test stops there. Cash App and Mt Pelerin are correctly filtered out on anything but mainnet.
-
-**Developer mode** (`DEV-`): DEV-H27 to DEV-H32 turn it on and off; DEV-H33 to DEV-H38 and DEV-H55 are the developer settings. It sits behind `?dev=true` or five taps on the version row, so a failure there says nothing about what users see. H11, in the normal run, checks that the rows stay hidden from a normal user.
+**Developer mode** (`DEV-`): DEV-H27 to DEV-H32 turn it on and off; DEV-H33 to DEV-H38 and DEV-H51 are the developer settings. It sits behind `?dev=true` or five taps on the version row, so a failure there says nothing about what users see. H11, in the normal run, checks that the rows stay hidden from a normal user.
 
 ---
 
@@ -751,11 +739,11 @@ The exit is in Settings for every user, developer mode or not, and these tests o
 9. On the phone, the copy is checked by pasting it into Send.
 10. Regtest only, because regtest is where the exit is carried out.
 11. The exit fee is paid from the faucet.
-12. Started with `npm run exit:start`.
+12. GitHub starts it every Friday on a wallet of its own, with no yes needed (see the runbook). On a laptop: `npm run exit:start`.
 13. This holds phone wallet A on regtest for days.
 14. Runs on a throwaway wallet (see the runbook).
 15. On the phone, this runs on a throwaway wallet, and phone wallet A is restored afterwards.
-16. The timer follows the exit, which takes two to four days.
+16. GitHub follows the weekend's exit, and Monday's report says how it ended. On a laptop the timer follows it. It takes two to four days.
 17. The laptop timer opens the app, so the phone stays on the cable.
 18. The phone does not run this: it needs a wallet with no payments.
 19. Local only: the app can't reach the local setup.
