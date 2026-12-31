@@ -484,7 +484,8 @@ test.describe('C. Sending bitcoin', () => {
       await glow.openSend();
       await glow.send.enterDestination(link);
 
-      await expect(glow.send.insufficientFunds).toBeVisible({ timeout: 60_000 });
+      // The SDK Glow ships gives no reason; spark-sdk main says the funds are short.
+      await expect(glow.send.message(PREPARE_FAILED).or(glow.send.insufficientFunds)).toBeVisible({ timeout: 60_000 });
       await expect(glow.send.confirmButton).toBeDisabled();
       await glow.closeSheet();
     });

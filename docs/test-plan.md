@@ -262,7 +262,7 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C13 | Types its own Bitcoin address with one character changed, or in mixed case | "Invalid payment destination". Two tests | regtest | mainnet + regtest |
 | C14 | Types its own Bitcoin address in all capitals | Asked how much | regtest | mainnet + regtest |
 | C15 | Types a Silent Payment address (sp1…) | "Invalid payment destination", not taken for a Spark address (#510) | regtest | mainnet + regtest |
-| C16 | Types a `bitcoin:` link to its own address with letters, a minus, zero, or over 21 million for its amount | Letters, minus: "Invalid payment destination". Zero: asked how much. Over 21 million: "Insufficient funds", Send unavailable. Four tests | regtest | mainnet + regtest |
+| C16 | Types a `bitcoin:` link to its own address with letters, a minus, zero, or over 21 million for its amount | Letters, minus: "Invalid payment destination". Zero: asked how much. Over 21 million: Send unavailable. Four tests | regtest | mainnet + regtest |
 | C17 | Pastes a `bitcoin:` link carrying an amount | Goes straight on to the delivery speeds, with no Continue in between; never sent | regtest, paid [3] | mainnet + regtest, paid |
 | C18 | Types the tester's own bc1q address | Asked how much; never sent | mainnet | mainnet |
 | C19 | Uses a lightning address that cannot be reached | Says so | regtest, paid | mainnet + regtest, paid |
