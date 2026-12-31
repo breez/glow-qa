@@ -61,7 +61,7 @@ on:
     inputs:
       sdk_ref:
         description: 'Breez SDK commit, branch or tag (refs/pull/N/head for a PR). Empty: the SDK glow-web pins.'
-        default: main
+        default: ''
       glow_web_ref:
         default: main
       network:
