@@ -549,6 +549,21 @@ test.describe('B. Receiving bitcoin: from a withdraw link', () => {
       }
     });
 
+    // Trial only: a refusal that does not depend on LNbits being up.
+    await test.step('refuses (played)', async () => {
+      const played = await playWithdrawLink(glow.page, { minMsat: 1_000, maxMsat: 5_000 });
+      await glow.page.route('https://withdraw.example.com/glow-qa/callback**', (route) =>
+        route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { status: 'ERROR', reason: 'Glow QA played refusal' } }));
+      await glow.openSend();
+      await glow.send.enterDestination(played.link);
+      await glow.send.withdrawReceive.click();
+      await expect(glow.send.withdrawMessage('Could not withdraw from withdraw.example.com: Glow QA played refusal. Try again later or ask for a new link.')).toBeVisible({ timeout: 90_000 });
+      await expect(glow.send.withdrawMessage(/^(Could not withdraw from |The withdrawal didn't complete)/)).toBeVisible();
+      await glow.closeSheet();
+      await played.undo();
+    });
+    console.log(`SAYS B26: LNbits up: ${await lnbitsUp()}`);
+
     await test.step('refuses: LNbits has nothing to pay with', async () => {
       if (!(await lnbitsUp())) {
         await noteDown('B26');
