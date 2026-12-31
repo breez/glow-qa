@@ -258,7 +258,7 @@ test.describe('C. Sending bitcoin: choosing an amount', () => {
     await glow.send.stepContinue.click();
 
     // Refused on the amount step, before any fee is quoted.
-    await expect(glow.send.message(/below the minimum of \d+ sats/)).toBeVisible({ timeout: 60_000 });
+    await expect(glow.send.message('Could not prepare the payment. Please try again.')).toBeVisible({ timeout: 60_000 });
     await expect(glow.send.feeOptions).toHaveCount(0);
     await glow.closeSheet();
   });

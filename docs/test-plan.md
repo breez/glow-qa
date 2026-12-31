@@ -206,7 +206,7 @@ This group covers invoices, Bitcoin addresses, the Lightning address, withdraw l
 | B11 | Taps the Lightning / Bitcoin switch | The other one shows: the switch never says the opposite of what is on screen | regtest | mainnet + regtest |
 | B12 | Sees the receive presets | Three round amounts, the nearest to $10, $50 and $200 at the dollar rate; the balance plays no part | regtest | mainnet + regtest |
 | B13 | Taps Generate Invoice rapidly | One invoice, not several | regtest | mainnet + regtest |
-| B14 | Generates an invoice while offline | "Failed to generate invoice…", and no invoice. Won't fix (#554): the raw error text after it | regtest | mainnet + regtest |
+| B14 | Generates an invoice while offline | "Could not reach the network. Please check your connection and try again.", and no invoice | regtest | mainnet + regtest |
 | B15 | Asks for an invoice for zero, for letters, and for more than can be counted | Zero: Generate stays off. Letters: not taken, Generate off. The huge one: "Invalid amount", Generate off. Three tests | regtest | mainnet + regtest |
 | B16 | Types `10.5` into the sats amount | The point is ignored, by design (glow-web #518): the field shows 105 and the invoice asks for exactly that | regtest | mainnet + regtest |
 | B17 | Puts a 600-character description on an invoice | The invoice is made, nothing said against it | regtest | mainnet + regtest |
@@ -218,7 +218,7 @@ This group covers invoices, Bitcoin addresses, the Lightning address, withdraw l
 | B23 | Types capitals, dots, spaces or symbols into the name | Only a–z and 0–9 are kept; an empty name can't be saved; never saved | mainnet | mainnet |
 | B24 | Opens a withdraw link and types below, then above, its range | Told the limit; Receive stays off | regtest [3] | mainnet + regtest |
 | B25 | Opens a withdraw link no whole sat fits | Told the link has no amount this wallet can receive | regtest [4] | — [5] |
-| B26 | The withdraw service never pays, then refuses | "did not arrive in time" (played service), then "Withdraw failed…" (LNbits, empty wallet); the balance doesn't move | regtest | mainnet + regtest [6] |
+| B26 | The withdraw service never pays, then refuses | "did not arrive in time" (played service), then "Could not withdraw from demo.lnbits.com" with its reason (LNbits, empty wallet); the balance doesn't move | regtest | mainnet + regtest [6] |
 | B27 | Withdraws from a link | The amount arrives in full: 4 sats in Chrome, then all LNbits can pay out in Safari | mainnet, paid [7] | mainnet, paid |
 | B28 | Opens a withdraw link (`lnurlw:`) from another app | The withdraw screen with the link's range; nothing withdrawn | — | mainnet + regtest [3] |
 | B29 | With dollars and euros chosen, taps the unit beside the invoice amount until it is back on ₿, then makes an invoice for 5 euros | The unit steps ₿, $, €, ₿; the euro invoice is at the euro's rate, not the dollar's | regtest | mainnet + regtest |
@@ -273,9 +273,9 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C24 | Types an LNURL with a bad checksum, cut short, or pointing to an unencrypted http:// address | "Invalid payment destination". Three tests | regtest | mainnet + regtest |
 | C25 | Types a correctly built LNURL pointing to breez.technology, which is no Lightning service | "Invalid payment destination" | regtest | mainnet + regtest |
 | C26 | Uses the C20 address in capitals; separately, with lightning: in front | Capitals: its amount screen opens. lightning: in front: "Invalid payment destination". Two tests | mainnet + regtest, paid [4] | mainnet + regtest, paid |
-| C27 | The Lightning address service answers with an error, or with something that is not an answer | "Failed to prepare LNURL Pay…", no Send (played service). Two tests | regtest, paid [3] | — [5] |
+| C27 | The Lightning address service answers with an error, or with something that is not an answer | "Could not get an invoice from…" with the service's reason; "Could not read the reply from…"; no Send (played service). Two tests | regtest, paid [3] | — [5] |
 | C28 | The service allows 100–200 sats; they type 50, then 500 | "Amount must be at least ₿100" / "at most ₿200" (played service). Two tests | regtest, paid [3] | — [5] |
-| C29 | The service hands back an invoice for one sat more than asked | Refused before Send: "Invoice amount is different than the user chosen amount" (played service; the invoice is B's, never paid) | regtest, paid [3] | — [5] |
+| C29 | The service hands back an invoice for one sat more than asked | Refused before Send: "Could not prepare the payment. Please try again." (played service; the invoice is B's, never paid) | regtest, paid [3] | — [5] |
 | C30 | Types 15 characters where the service allows a 10-character comment | The field stops at 10, "10/10" (played service) | regtest | — [5] |
 | C31 | Enters a Stacker News login code with its key taken out | "This login code is not valid. Refresh the site for a new one." (#504); nothing is signed | regtest [6] | mainnet + regtest |
 | C32 | The site refuses the login; separately, Cancel on a fresh code | The site's reason is shown and Log In stays offered; Cancel sends the site nothing (played service). Two tests | regtest | — [5] |
@@ -304,7 +304,7 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C55 | Taps Send All | An amount the wallet can actually pay, leaving room for the fee | regtest, paid | mainnet + regtest, paid |
 | C56 | Types more than they have | "Amount exceeds available balance", Continue off | regtest, paid | mainnet + regtest, paid |
 | C57 | Types the whole balance by hand, not Send All, to a Bitcoin address | "Insufficient funds" once the fee is added; Send off | mainnet + regtest, paid [3] | mainnet + regtest, paid |
-| C58 | Types 100 sats to a Bitcoin address | Refused on the amount step, below the minimum, before any fee | mainnet + regtest, paid [3] | mainnet + regtest, paid |
+| C58 | Types 100 sats to a Bitcoin address | Refused on the amount step, before any fee: "Could not prepare the payment. Please try again." | mainnet + regtest, paid [3] | mainnet + regtest, paid |
 | C59 | Double-taps Send | Paid exactly once | mainnet + regtest, paid [12] | mainnet + regtest, paid |
 | C60 | Drops the connection mid-payment | The balance stays honest | mainnet + regtest, paid | mainnet + regtest, paid |
 | C61 | Refreshes mid-payment | The money is not lost | mainnet + regtest, paid | mainnet + regtest, paid [13] |
@@ -326,7 +326,7 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C77 | Opens Send | The field lists what it takes: "lnbc... / bc1... / spark1... / user@domain.com / $cashtag / contact / USDC or USDT address" | mainnet | mainnet |
 | C78 | Pastes a login code from a very long domain | The whole domain shows on screen, not cut off, never smaller than the line under it; nothing signed (played site) | regtest | — [5] |
 | C79 | Has an invoice from the paid wallet that lives 90 seconds, and lets it expire while typing the amount; separately, with an amount, on the confirm step before Send | "This invoice has expired. Ask the recipient for a new one.": back on the first screen; on Send, "Payment Failed" with it. Neither balance moves. Two tests | regtest, paid [17] | mainnet + regtest, paid [18] |
-| DEV-C80 | Turns Prefer Spark on, then pays its own invoice | Refused: "Self payment not allowed"; the balance doesn't move; Prefer Spark turned back off | regtest, paid [19] | mainnet + regtest, paid |
+| DEV-C80 | Turns Prefer Spark on, then pays its own invoice | "Payment Failed" with "The payment did not go through. Your funds were not sent."; the balance doesn't move; Prefer Spark turned back off | regtest, paid [19] | mainnet + regtest, paid |
 | C81 | Opens a `lightning:` link from another app, Glow closed | Glow opens on Send with B's invoice: who and how much; nothing paid | — | mainnet [20] |
 | C82 | The same with Glow open | The same, on the network Glow is on | — | mainnet + regtest [21] |
 | C83 | Opens a `bitcoin:` link to B's address carrying an amount | Send on that address and amount; never sent | — | mainnet + regtest [22] |
@@ -469,7 +469,7 @@ The pill beside the balance converts the wallet between bitcoin and a USD-pegged
 **Notes**
 
 1. Regtest has no USD token, so this flow runs on mainnet only.
-2. On regtest, after Enable, E1 would say "Couldn't estimate fee".
+2. On regtest, after Enable, E1 would say "Could not estimate fee".
 3. The conversion fee is capped: E3 at 400 sats, E6 at $0.50.
 4. B pays A 5 sats, within the pair.
 5. On the phone, E8 runs while phone wallet A is empty.
@@ -722,7 +722,7 @@ The exit is in Settings for every user, developer mode or not, and these tests o
 | I33 | Speeds up a recovery held out of blocks | Rebuilt at a higher fee. Operators refusing: "Could not continue the recovery"; a rate that eats a leaf: "Nothing to rebuild right now"; the original confirming first closes the sheet. With an exit-fee part: "The recovery needs more" with its breakdown, "Network fees went up", and a top-up seen before it confirms ("Exit fee sent", "Waiting for a confirmation"), then it continues by itself. Three tests | local | — [19] |
 | I34 | Has a refund the watchtower publishes while their exit runs | It counts as progress on the exit | local | — [19] |
 | I35 | Opens their wallet in a new browser while the operators can't be reached, restores the exit data | "Restored N leaves. You can start the exit." | regtest [1][4][20] | — [21] |
-| I36 | On a passkey wallet, starts an exit while the chain can't say whether its outputs are spent | Its row reads "Update needed" / "Tap to update"; tapped, "Glow couldn't check part of your exit on-chain. Please update your unilateral exit to continue." and "Update & Continue Exit" | regtest, Chrome only [22][23] | — [24] |
+| I36 | On a passkey wallet, starts an exit while the chain can't say whether its outputs are spent | Its row reads "Update needed" / "Tap to update"; tapped, "Glow could not check part of your exit on-chain. Please update your unilateral exit to continue." and "Update & Continue Exit" | regtest, Chrome only [22][23] | — [24] |
 | I37 | Taps Update & Continue Exit, the passkey approving | The exit runs on, nothing left unchecked: its row reads "Transactions in progress" again | regtest, Chrome only [22][23][25] | — [24] |
 | I38 | On a passkey wallet whose exit waits for the update, taps nothing while the chain answers again | The exit runs on by itself, nothing left unchecked: its row reads "Transactions in progress" again | regtest, Chrome only [26][27] | — [24] |
 
