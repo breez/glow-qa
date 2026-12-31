@@ -29,6 +29,11 @@ const EXPIRED_INVOICE =
 
 /** What Glow says of an invoice past its expiry, wherever in Send it is caught (#544). */
 const INVOICE_EXPIRED = 'This invoice has expired. Ask the recipient for a new one.';
+/** What Glow says when a payment can't be prepared and it has no better reason to give. */
+const PREPARE_FAILED = 'Could not prepare the payment. Please try again.';
+
+/** The service C27 plays, as Glow names it. */
+const PLAYED_DOMAIN = PLAYED_LIGHTNING_ADDRESS.split('@')[1]!;
 
 /** How long C79's invoice lives: long enough to reach the step, short enough to wait out. */
 const EXPIRING_SECS = 90;
@@ -479,7 +484,7 @@ test.describe('C. Sending bitcoin', () => {
       await glow.openSend();
       await glow.send.enterDestination(link);
 
-      await expect(glow.send.message(/Failed to prepare payment/)).toBeVisible({ timeout: 60_000 });
+      await expect(glow.send.message(PREPARE_FAILED)).toBeVisible({ timeout: 60_000 });
       await expect(glow.send.confirmButton).toBeDisabled();
       await glow.closeSheet();
     });
@@ -644,9 +649,9 @@ test.describe('C. Sending bitcoin', () => {
     }
 
     for (const [label, payment, said] of [
-      ['an error of its own', { error: 'Glow QA played outage' }, /Failed to prepare LNURL Pay: .*Glow QA played outage/],
-      ['something that is not an answer', 'broken', /Failed to prepare LNURL Pay: /],
-    ] as [string, PlayedPayment, RegExp][]) {
+      ['an error of its own', { error: 'Glow QA played outage' }, `Could not get an invoice from ${PLAYED_DOMAIN}: Glow QA played outage. Try again later or ask the recipient.`],
+      ['something that is not an answer', 'broken', `Could not read the reply from ${PLAYED_DOMAIN}. Ask the recipient for an invoice instead.`],
+    ] as [string, PlayedPayment, string][]) {
       test(`C27 a service answering with ${label} is reported`, regtestOnly(NOT_ON_MAINNET.catalogSplit, '@pair'), async ({ fundedWallet: glow }) => {
         const stop = await playLightningAddress(glow.page, PLAYED_LIGHTNING_ADDRESS, { minSats: 1, maxSats: 1_000_000, payment });
         try {
@@ -762,7 +767,7 @@ test.describe('C. Sending bitcoin', () => {
         await glow.send.lnurlAmountInput.pressSequentially(String(asked), { delay: 50 });
         await glow.send.stepContinue.click();
 
-        await expect(glow.send.message(/Invoice amount is different than the user chosen amount/)).toBeVisible({ timeout: 30_000 });
+        await expect(glow.send.message(PREPARE_FAILED)).toBeVisible({ timeout: 30_000 });
         await expect(glow.send.confirmButton).toHaveCount(0);
         await glow.closeSheet();
       } finally {
@@ -1350,8 +1355,7 @@ test.describe('C. Sending bitcoin: developer options @dev', () => {
      * Prefer Spark puts the wallet's own Spark address in the invoices it
      * makes and pays over Spark when it can, and the SDK refuses a Spark
      * payment to yourself. On regtest (2026-10-18) the last screen offers
-     * Send with no fee, and Send ends in "Payment failed: SparkSdkError: Self
-     * payment not allowed". C44 is the same with the switch off.
+     * Send with no fee, and Send ends in "Payment Failed". C44 is the same with the switch off.
      */
     await glow.reopen({ dev: true });
     await glow.setPreferSpark(true);
@@ -1368,7 +1372,7 @@ test.describe('C. Sending bitcoin: developer options @dev', () => {
     await glow.send.confirm();
 
     await expect(glow.send.failure).toBeVisible({ timeout: 90_000 });
-    await expect(glow.send.failure).toContainText('Self payment not allowed');
+    await expect(glow.send.failure).toContainText('The payment did not go through. Your funds were not sent.');
     await glow.send.failure.getByRole('button', { name: 'Close', exact: true }).click();
 
     await glow.page.waitForTimeout(5_000);
