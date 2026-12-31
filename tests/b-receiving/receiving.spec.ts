@@ -560,6 +560,7 @@ test.describe('B. Receiving bitcoin: from a withdraw link', () => {
       await glow.send.enterDestination(link);
       await glow.send.withdrawReceive.click();
       await expect(glow.send.withdrawMessage(`Could not withdraw from ${LNBITS_HOST}: `)).toBeVisible({ timeout: 90_000 });
+      console.log(`SAYS B26: ${await glow.send.withdrawMessage(/^Could not withdraw/).innerText()}`);
       await glow.closeSheet();
     });
 

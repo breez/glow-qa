@@ -355,6 +355,38 @@ jobs:
           path: results.json
           retention-days: 1
 
+  # Trial only: the developer-mode and exit flows the regtest jobs leave out.
+  extra:
+    needs: [setup, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      GLOW_SPEED: full
+      GLOW_BUILD_DIR: ${{ github.workspace }}/glow-build
+      FAUCET_URL: ${{ secrets.FAUCET_URL }}
+      FAUCET_USERNAME: ${{ secrets.FAUCET_USERNAME }}
+      FAUCET_PASSWORD: ${{ secrets.FAUCET_PASSWORD }}
+      BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: glow-build
+          path: glow-build
+      - uses: ./.github/actions/prepare
+      - name: DEV-C80
+        continue-on-error: true
+        env:
+          GLOW_SCOPE: dev
+          GLOW_PROJECT: pair-chrome
+        run: npx playwright test --project=pair-chrome --grep 'DEV-C80'
+      - name: I36 I37
+        continue-on-error: true
+        env:
+          GLOW_PROJECT: exit
+        run: npx playwright test --project=exit --grep '(I36|I37) '
+
   # Says on Slack when this run has to wait for the CI wallets. Only a notice:
   # the mainnet jobs' concurrency group does the waiting, so a failure here
   # stops nothing.
@@ -375,9 +407,7 @@ jobs:
           RUN_TITLE: Glow QA run on ${{ needs.setup.outputs.network }}, SDK ${{ needs.setup.outputs.sdk_ref || 'as glow-web pins it' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: scripts/ci-queued.sh > slack.txt && cat slack.txt
-      - name: Post to Slack
-        if: env.SLACK_BOT_TOKEN != ''
-        run: scripts/ci-post.sh slack.txt
+      - run: 'true'
 
   mainnet:
     needs: [setup, build]
@@ -504,6 +534,4 @@ jobs:
           MAINNET_JOBS: ${{ needs.setup.outputs.mainnet }}
           RECOVERY: ${{ needs.recovery.result != 'skipped' && '1' || '' }}
         run: node scripts/ci-slack.mjs results > slack.txt && cat slack.txt
-      - name: Post to Slack
-        if: env.SLACK_BOT_TOKEN != ''
-        run: scripts/ci-post.sh slack.txt
+      - run: 'true'

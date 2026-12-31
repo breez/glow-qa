@@ -185,6 +185,11 @@ async function borrow(
   const glow = await wallets.take(kind);
   onScreen[kind] = glow.page;
   await use(glow);
+  // Trial only: what a failed send or receive test had on its sheet.
+  if (testInfo.status !== testInfo.expectedStatus && /^(DEV-)?[BC]\d+ /.test(testInfo.title)) {
+    const text = await glow.page.locator('[data-sheet-state="open"], [data-testid^="payment-"]').allInnerTexts().catch(() => []);
+    console.log(`SAYS ${testInfo.title} [${kind}]: ${JSON.stringify(text)}`);
+  }
   await wallets.giveBack(kind, testInfo);
 }
 
