@@ -484,7 +484,7 @@ test.describe('C. Sending bitcoin', () => {
       await glow.openSend();
       await glow.send.enterDestination(link);
 
-      await expect(glow.send.message(PREPARE_FAILED)).toBeVisible({ timeout: 60_000 });
+      await expect(glow.send.insufficientFunds).toBeVisible({ timeout: 60_000 });
       await expect(glow.send.confirmButton).toBeDisabled();
       await glow.closeSheet();
     });
@@ -1355,7 +1355,8 @@ test.describe('C. Sending bitcoin: developer options @dev', () => {
      * Prefer Spark puts the wallet's own Spark address in the invoices it
      * makes and pays over Spark when it can, and the SDK refuses a Spark
      * payment to yourself. On regtest (2026-10-18) the last screen offers
-     * Send with no fee, and Send ends in "Payment Failed". C44 is the same with the switch off.
+     * Send with no fee, and Send ends in "Payment Failed". C44 is the same with
+     * the switch off.
      */
     await glow.reopen({ dev: true });
     await glow.setPreferSpark(true);
