@@ -13,6 +13,8 @@ export default defineConfig({
   // The lock checks wait out timers (40 s, the 30 s wait after wrong PINs), and a
   // check that restores the wallet waits for the wallets' setup first.
   timeout: 15 * 60_000,
+  // The whole run ends in time to publish its report, whatever hangs.
+  globalTimeout: 85 * 60_000,
   expect: { timeout: 20_000 },
   reporter: [['list'], ['./reporter.ts']],
   use: { actionTimeout: 30_000 },

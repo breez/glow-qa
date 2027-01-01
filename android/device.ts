@@ -8,6 +8,19 @@ import { GlowApp } from '../src/pages/GlowApp';
 
 const run = promisify(execFile);
 
+/**
+ * A phone call that may never answer (a frozen emulator, a WebView that
+ * stopped answering) fails after its time with what it was, instead of
+ * holding the whole run: one run hung 28 minutes on the first check.
+ */
+function within<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`The emulator did not answer in ${Math.round(ms / 1000)} s: ${what}`)), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 export const PKG = 'technology.breez.glow';
 
 /** The PIN the lock checks set, and take off again. Six digits, as Glow asks. */
@@ -57,7 +70,7 @@ export class Phone {
   }
 
   async shell(command: string): Promise<string> {
-    return (await this.device.shell(command)).toString();
+    return (await within(this.device.shell(command), 90_000, command.split(' ').slice(0, 2).join(' '))).toString();
   }
 
   /** adb on the test machine, for what the device's own shell cannot do (the emulator's finger). */
@@ -132,7 +145,7 @@ export class Phone {
   }
 
   async screenshot(): Promise<Buffer> {
-    return this.device.screenshot();
+    return within(this.device.screenshot(), 30_000, 'a screenshot');
   }
 
   /**
@@ -147,7 +160,7 @@ export class Phone {
       if (pid) {
         const view = this.device.webViews().find((w) => w.pkg() === PKG && String(w.pid()) === pid);
         if (view) {
-          const page = await view.page();
+          const page = await within(view.page(), 60_000, "connecting to Glow's page");
           this.cached = { pid, page };
           return page;
         }
