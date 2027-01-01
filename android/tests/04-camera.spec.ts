@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PKG } from '../device';
-import { env, expect, test } from '../fixtures';
+import { env, expect, test, toRegtest } from '../fixtures';
 import { backToGlow, feedScanner, onScreen, screen, sleep } from '../steps';
 import { difference } from '../png';
 
@@ -11,14 +11,19 @@ import { difference } from '../png';
  * scan button's lit corners.
  */
 
+/**
+ * Android asks about the camera again. Taking the permission back closes
+ * Glow, which then opens on mainnet: it is brought back onto regtest.
+ */
 const askAgain = async (phone: import('../device').Phone) => {
   await phone.shell(`pm revoke ${PKG} android.permission.CAMERA`);
   await phone.shell(`pm clear-permission-flags ${PKG} android.permission.CAMERA user-set user-fixed`);
+  await backToGlow(phone);
+  return toRegtest(phone);
 };
 
 test('C88 Opens the scanner for the first time', async ({ phone, glow }) => {
-  await askAgain(phone);
-  glow = await backToGlow(phone);
+  glow = await askAgain(phone);
   await glow.wallet.scanButton.click();
   const ask = await phone.waitForNative(/Allow .*Glow.* to take pictures|Allow .*camera/i, 15_000);
   expect(ask, 'Android asks to allow the camera').not.toBeNull();
@@ -52,8 +57,7 @@ test('H41 Taps the scan button and closes the scanner', async ({ phone, glow }) 
 });
 
 test('C89 Refuses the camera', async ({ phone, glow }) => {
-  await askAgain(phone);
-  glow = await backToGlow(phone);
+  glow = await askAgain(phone);
   try {
     await glow.wallet.scanButton.click();
     await phone.tapNative(/^(Don.t allow|Deny)$/i);
@@ -62,7 +66,7 @@ test('C89 Refuses the camera', async ({ phone, glow }) => {
     await expect(glow.page.getByText('Camera access denied or not available')).toBeVisible();
     await expect(glow.page.getByRole('button', { name: 'Pick image from gallery' }), 'picking an image is still offered').toBeVisible();
   } finally {
+    // The scanner is left as it is, for the picture if this failed; the next check closes it.
     await phone.shell(`pm grant ${PKG} android.permission.CAMERA`);
-    await phone.key('BACK');
   }
 });

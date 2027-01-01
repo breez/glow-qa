@@ -181,6 +181,10 @@ export async function ready(phone: Phone): Promise<GlowApp> {
     await restoreA(phone, glow);
   }
   glow = await toRegtest(phone);
+  // A scanner left open by the check before.
+  if (await glow.page.getByRole('button', { name: 'Pick image from gallery' }).isVisible().catch(() => false)) {
+    await glow.page.getByRole('button', { name: 'Cancel', exact: true }).click().catch(() => {});
+  }
   await glow.dismissAnySheet();
   return glow;
 }
