@@ -9,8 +9,8 @@ The Android app's own track: what the app does differently from the web, a few c
 - **Network:** regtest, fake money, with two wallets of its own funded from the regtest faucet. Wallet A is the app. Wallet B is a Breez SDK wallet run by the same machine. One check, C81, needs a mainnet invoice; nothing is paid.
 - **Report:** its own Vadim 2.0 message in #qa-testing.
 - **Pictures:** kept only for a check that failed or a screen with a problem. A day where everything passes keeps only its results.
-- **What:** 33 checks and the screen tour. 25 of the 26 checks only the app has (A43 is by hand, below), and 8 core ones: restore, leave and come back, log out, make an invoice, get a Bitcoin address, be paid, pay, open a payment.
-- **How:** the emulator is a debug build of Android, so the test machine reads and taps Glow's screens like a web page, with the web suite's own page objects and screen rules; Android's own parts (Back, Home, recent apps, the camera and fingerprint prompts, links from other apps) go through adb. The checks are in `android/tests`, run by `.github/workflows/android.yml`.
+- **What:** 34 checks and the screen tour. The 26 checks only the app has, and 8 core ones: restore, leave and come back, log out, make an invoice, get a Bitcoin address, be paid, pay, open a payment.
+- **How:** the emulator is a debug build of Android, so the test machine reads and taps Glow's screens like a web page, with the web suite's own page objects and screen rules; Android's own parts (Back, Home, recent apps, the camera and fingerprint prompts, links from other apps) go through adb. While Glow is away (Home, then back), the test machine lets go of its page: attached, it keeps Android from telling Glow it has gone to the background, and the auto-lock never hears of the leaving. The checks are in `android/tests`, run by `.github/workflows/android.yml`.
 - **Mainnet, safely:** a closed Glow starts on mainnet, and a wallet opened there is given a Lightning address on breez.cash. The emulator cannot reach breez.cash, and the run stops before opening any wallet if it can.
 
 ## The screen tour
@@ -20,8 +20,6 @@ At the end of each run, the app's main screens are opened once each: the wallet,
 ## By hand
 
 The 8 passkey checks (A2, A21, DEV-A30, DEV-A32 to DEV-A35, DEV-A40) need a real Google passkey, which means a Google account signed in on the phone, and a test machine can't have one. The tester runs them on the Redmi when something about passkeys changes. GitHub has no test code for them, so nothing runs or skips them there.
-
-A43 (auto-lock at Immediately) locks only when Android tells Glow it has gone to the background, and on the emulator Android never does: not on Home, not with the screen off. On the Redmi it does, and Glow locks. The tester runs it on the Redmi when something about the lock changes. No test code for it either.
 
 ## Everything else
 
@@ -33,7 +31,7 @@ The rest of what the app shows is the web's screens inside the app, so the web r
 
 | | Group | Checks | Every morning |
 |---|---|---|---|
-| A | Getting in and staying signed in | 21 | 12 |
+| A | Getting in and staying signed in | 21 | 13 |
 | B | Receiving bitcoin | 4 | 4 |
 | C | Sending bitcoin | 13 | 13 |
 | D | On-chain deposits and refunds | 0 | 0 |
@@ -68,7 +66,7 @@ A number in brackets, such as `regtest [3]`, points to the group's notes under i
 | A27 | Logs out: taps Logout and confirms | Gone, and reopening the app does not bring it back | regtest [5] | every morning |
 | A41 | Creates a PIN and repeats it wrong | Told the two don't match; no PIN is set | regtest | every morning |
 | A42 | Creates a PIN and repeats it right | The lock is on: Lock Screen offers the auto-lock time and fingerprint unlock | regtest | every morning |
-| A43 | With auto-lock at Immediately, leaves Glow and comes back | Asked for the PIN; a wrong one is refused, the right one opens the wallet | mainnet, with tester | by hand |
+| A43 | With auto-lock at Immediately, leaves Glow and comes back | Asked for the PIN; a wrong one is refused, the right one opens the wallet | regtest | every morning |
 | A44 | With auto-lock at 30 seconds, comes back after 10 seconds, then after 40 | After 10: straight in. After 40: asked for the PIN | regtest | every morning |
 | A45 | Enters wrong PINs until Glow makes them wait | The first wait, 30 seconds, and told so; nothing is accepted until it ends; then the right PIN opens the wallet | regtest | every morning |
 | A46 | Turns fingerprint unlock on, closes and reopens Glow, touches the sensor | The fingerprint prompt, then the wallet | regtest [6] | every morning |

@@ -1,6 +1,6 @@
 name: Android app
 
-# The Android app's own track (docs/android-plan.md): 33 checks and a screen
+# The Android app's own track (docs/android-plan.md): 34 checks and a screen
 # tour on an Android emulator, every weekday at 07:15 Bulgarian time, on
 # regtest, beside the web runs and apart from them. One report for both, in
 # the reports repo, and its own message in Slack.
@@ -48,8 +48,6 @@ jobs:
       GLOW_ANDROID_STATE: ${{ github.workspace }}/../wallets
       GLOW_ANDROID_REPORT: ${{ github.workspace }}/android-report
       PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      # For now: only the lock checks, to see whether Glow hears of the leaving.
-      GLOW_ANDROID_ONLY: 'A4[1-9]'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
