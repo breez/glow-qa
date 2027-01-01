@@ -220,6 +220,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       }
       const shot = await phone.screenshot().catch(() => null);
       if (shot) await testInfo.attach('screen', { body: shot, contentType: 'image/png' });
+      // The page's text as it stood, for the run's live progress.
+      const text = page ? await page.locator('body').ariaSnapshot({ timeout: 5_000 }).catch(() => '') : '';
+      if (text) await testInfo.attach('screen-text', { body: text, contentType: 'text/plain' });
     },
     { auto: true },
   ],

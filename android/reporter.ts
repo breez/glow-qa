@@ -12,6 +12,8 @@ class Progress {
   private id: number | null = null;
   private chain: Promise<unknown> = Promise.resolve();
   private readonly lines: string[] = [];
+  /** What was on Glow's page when each check failed, under the list. */
+  private readonly screens: string[] = [];
   private readonly api = process.env.GITHUB_REPOSITORY ? `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/check-runs` : '';
   private readonly token = process.env.GH_TOKEN ?? '';
   private readonly sha = process.env.PROGRESS_SHA ?? '';
@@ -56,21 +58,34 @@ class Progress {
     });
   }
 
-  add(line: string, done: number, total: number, failed: number): void {
-    const plain = line.toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ');
-    this.lines.push(this.pairs.some((p) => plain.includes(p)) ? line.split(':')[0] + ': (details in the report)' : line);
+  private carriesWords(text: string): boolean {
+    const plain = text.toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ');
+    return this.pairs.some((p) => plain.includes(p));
+  }
+
+  private get text(): string {
+    return this.screens.join('\n\n').slice(0, 60_000);
+  }
+
+  add(line: string, done: number, total: number, failed: number, screen?: { title: string; snapshot: string }): void {
+    this.lines.push(this.carriesWords(line) ? line.split(':')[0] + ': (details in the report)' : line);
+    if (screen && !this.carriesWords(screen.snapshot)) {
+      this.screens.push(`### ${screen.title}\n\n\`\`\`\n${screen.snapshot.split('\n').slice(0, 80).join('\n').slice(0, 4_000)}\n\`\`\``);
+    }
     if (!this.on) return;
-    const summary = this.lines.join('\n');
-    this.chain = this.chain.then(() =>
-      this.id ? this.call('PATCH', `${this.api}/${this.id}`, { output: { title: `${done} of ${total} done, ${failed} failed`, summary } }) : null
-    );
+    const output = { title: `${done} of ${total} done, ${failed} failed`, summary: this.lines.join('\n'), text: this.text };
+    this.chain = this.chain.then(() => (this.id ? this.call('PATCH', `${this.api}/${this.id}`, { output }) : null));
   }
 
   end(title: string): Promise<unknown> {
     if (!this.on) return Promise.resolve();
     this.chain = this.chain.then(() =>
       this.id
-        ? this.call('PATCH', `${this.api}/${this.id}`, { status: 'completed', conclusion: 'neutral', output: { title, summary: this.lines.join('\n') || 'Nothing ran.' } })
+        ? this.call('PATCH', `${this.api}/${this.id}`, {
+            status: 'completed',
+            conclusion: 'neutral',
+            output: { title, summary: this.lines.join('\n') || 'Nothing ran.', text: this.text },
+          })
         : null
     );
     return this.chain;
@@ -130,7 +145,17 @@ export default class AndroidReporter implements Reporter {
     if (result.status !== 'passed' && result.status !== 'skipped') this.failed++;
     const mark = result.status === 'passed' ? '✅' : result.status === 'skipped' ? '⚪' : '❌';
     const why = result.status === 'passed' ? '' : `: ${result.error ? firstLine(result.error.message ?? '') : ([...result.annotations, ...test.annotations].find((a) => a.type === 'skip')?.description ?? '')}`;
-    this.progress.add(`${mark} ${test.title.slice(0, 90)} (${Math.round(result.duration / 1000)} s)${why}`, this.done, this.total, this.failed);
+    // Where it stopped, and the page as it stood then (never for a check that may show a wallet's words).
+    const at = result.error?.location ? ` (${path.basename(result.error.location.file)}:${result.error.location.line})` : '';
+    // The failure fixture leaves it out where a wallet's words could be on screen.
+    const snapshot = result.attachments.find((a) => a.name === 'screen-text')?.body?.toString('utf8') ?? '';
+    this.progress.add(
+      `${mark} ${test.title.slice(0, 90)} (${Math.round(result.duration / 1000)} s)${why}${at}`,
+      this.done,
+      this.total,
+      this.failed,
+      snapshot ? { title: test.title.split(' ')[0] ?? '', snapshot } : undefined
+    );
     mkdirSync(this.dir, { recursive: true });
     const isTour = test.title.startsWith('Tour: ');
     const status: Entry['status'] =

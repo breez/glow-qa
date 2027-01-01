@@ -1,4 +1,7 @@
 import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { promisify } from 'node:util';
 import { _android, type AndroidDevice, type Page } from '@playwright/test';
 import { GlowApp } from '../src/pages/GlowApp';
@@ -25,13 +28,21 @@ export class Phone {
 
   private constructor(readonly device: AndroidDevice) {}
 
-  /** After a failed check Playwright starts afresh and connects again; adb can take a moment to answer. */
+  /**
+   * After a failed check Playwright starts afresh and connects again; adb can
+   * take a moment to answer. Once the emulator is found gone, the checks after
+   * it are told at once rather than each waiting for it.
+   */
   static async connect(): Promise<Phone> {
+    const gone = path.join(process.env.GLOW_ANDROID_STATE ?? os.tmpdir(), 'emulator-gone');
+    if (existsSync(gone)) throw new Error(EMULATOR_GONE);
     for (let i = 0; i < 6; i++) {
       const [device] = await _android.devices({ omitDriverInstall: true }).catch(() => []);
       if (device) return new Phone(device);
       await new Promise((r) => setTimeout(r, 5_000));
     }
+    mkdirSync(path.dirname(gone), { recursive: true });
+    writeFileSync(gone, new Date().toISOString());
     throw new Error(EMULATOR_GONE);
   }
 
@@ -76,6 +87,8 @@ export class Phone {
 
   async install(apk: string): Promise<void> {
     await this.adb('install', '-r', apk);
+    // Glow may not vibrate the phone (android/run.sh says why); a new install forgets this.
+    await this.shell(`cmd appops set ${PKG} VIBRATE ignore`).catch(() => '');
     this.cached = null;
   }
 
