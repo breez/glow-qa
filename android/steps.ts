@@ -60,16 +60,24 @@ export async function unlockIfAsked(glow: GlowApp, wait = 5_000): Promise<void> 
   }
 }
 
-/** Settings → Lock Screen, through its PIN gate when a PIN is set. */
+/**
+ * Settings → Lock Screen, through its PIN gate when a PIN is set. From the
+ * wallet, from Settings, or from Lock Screen itself: the menu button is not
+ * in reach while Settings is open.
+ */
 export async function openLockScreen(glow: GlowApp, { pin = TEST_PIN }: { pin?: string | null } = {}): Promise<void> {
-  await glow.openSettings();
-  await glow.page.getByRole('button', { name: 'Lock Screen', exact: true }).click();
   const create = glow.page.getByRole('button', { name: 'Create PIN' });
   const gate = glow.page.getByText('Enter your PIN to continue');
-  await expect(create.or(gate).first()).toBeVisible();
+  const options = glow.page.getByText('Deactivate PIN');
+  if (!(await create.or(options).first().isVisible().catch(() => false))) {
+    const row = glow.page.getByRole('button', { name: 'Lock Screen', exact: true });
+    if (!(await row.isVisible().catch(() => false))) await glow.openSettings();
+    await row.click();
+  }
+  await expect(create.or(gate).or(options).first()).toBeVisible();
   if (pin && (await gate.isVisible())) {
     await enterPin(glow, pin);
-    await glow.page.getByText('Deactivate PIN').waitFor();
+    await options.waitFor();
   }
 }
 
