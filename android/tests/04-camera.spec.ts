@@ -1,0 +1,65 @@
+import { PKG } from '../device';
+import { expect, test, walletB } from '../fixtures';
+import { backToGlow, onScreen, screen, sleep } from '../steps';
+import { difference } from '../png';
+
+/**
+ * The scanner: Android's camera question, the emulator's camera (its virtual
+ * room, with B's receive QR hung on the wall by the workflow), and the scan
+ * button's lit corners.
+ */
+
+const askAgain = async (phone: import('../device').Phone) => {
+  await phone.shell(`pm revoke ${PKG} android.permission.CAMERA`);
+  await phone.shell(`pm clear-permission-flags ${PKG} android.permission.CAMERA user-set user-fixed`);
+};
+
+test('C88 Opens the scanner for the first time', async ({ phone, glow }) => {
+  await askAgain(phone);
+  glow = await backToGlow(phone);
+  await glow.wallet.scanButton.click();
+  const ask = await phone.waitForNative(/Allow .*Glow.* to take pictures|Allow .*camera/i, 15_000);
+  expect(ask, 'Android asks to allow the camera').not.toBeNull();
+  await phone.tapNative(/^While using the app$/i);
+  glow = await backToGlow(phone);
+  await expect(glow.page.getByText('Point camera at QR code'), 'the camera view opens').toBeVisible({ timeout: 20_000 });
+  await phone.key('BACK');
+});
+
+test('C90 Scans B\'s receive QR with the camera', async ({ phone, glow }) => {
+  const address = await walletB.address();
+  await glow.wallet.scanButton.click();
+  await expect(glow.page.getByText('Point camera at QR code')).toBeVisible({ timeout: 20_000 });
+  await expect(glow.send.amountInput.or(glow.send.amountStepDestination).first(), 'Send opens on B\'s address, asking how much').toBeVisible({ timeout: 45_000 });
+  await expect(glow.page.getByText(address.slice(0, 10), { exact: false }).first()).toBeVisible();
+});
+
+test('H41 Taps the scan button and closes the scanner', async ({ phone, glow }) => {
+  const button = await onScreen(phone, glow.wallet.scanButton);
+  const box = { x: button.x - 12, y: button.y - 12, width: button.width + 24, height: button.height + 24 };
+  const before = await screen(phone);
+  // A finger's tap, not a click: the corners stayed lit after a touch, which a mouse never showed.
+  await phone.tap(button.x + button.width / 2, button.y + button.height / 2);
+  await expect(glow.page.getByText('Point camera at QR code')).toBeVisible({ timeout: 20_000 });
+  await phone.key('BACK');
+  await expect(glow.page.getByText('Point camera at QR code')).toBeHidden({ timeout: 10_000 });
+  await sleep(2_000);
+  const after = await screen(phone);
+  expect(difference(before, after, box), 'the scan button\'s corners are back as they were, not left lit').toBeLessThan(6);
+});
+
+test('C89 Refuses the camera', async ({ phone, glow }) => {
+  await askAgain(phone);
+  glow = await backToGlow(phone);
+  try {
+    await glow.wallet.scanButton.click();
+    await phone.tapNative(/^(Don.t allow|Deny)$/i);
+    glow = await backToGlow(phone);
+    await expect(glow.page.getByText('Camera not available'), '"Camera not available"').toBeVisible({ timeout: 20_000 });
+    await expect(glow.page.getByText('Camera access denied or not available')).toBeVisible();
+    await expect(glow.page.getByRole('button', { name: 'Pick image from gallery' }), 'picking an image is still offered').toBeVisible();
+  } finally {
+    await phone.shell(`pm grant ${PKG} android.permission.CAMERA`);
+    await phone.key('BACK');
+  }
+});

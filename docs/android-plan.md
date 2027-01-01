@@ -10,6 +10,8 @@ The Android app's own track: what the app does differently from the web, a few c
 - **Report:** its own Vadim 2.0 message in #qa-testing.
 - **Pictures:** kept only for a check that failed or a screen with a problem. A day where everything passes keeps only its results.
 - **What:** 34 checks and the screen tour. The 26 checks only the app has, and 8 core ones: restore, leave and come back, log out, make an invoice, get a Bitcoin address, be paid, pay, open a payment.
+- **How:** the emulator is a debug build of Android, so the test machine reads and taps Glow's screens like a web page, with the web suite's own page objects and screen rules; Android's own parts (Back, Home, recent apps, the camera and fingerprint prompts, links from other apps) go through adb. The checks are in `android/tests`, run by `.github/workflows/android.yml`.
+- **Mainnet, safely:** a closed Glow starts on mainnet, and a wallet opened there is given a Lightning address on breez.cash. The emulator cannot reach breez.cash, and the run stops before opening any wallet if it can.
 
 ## The screen tour
 
@@ -87,7 +89,7 @@ A number in brackets, such as `regtest [3]`, points to the group's notes under i
 4. Leaving is switching to another app and back.
 5. Wallet A is restored afterwards.
 6. The emulator plays the finger on the sensor.
-7. The build before it is the previous test copy of the app.
+7. The build before it is the newest earlier release that glow-app's CI still keeps. With none from the last 30 days, A50 is skipped and the report says so.
 8. The phone shows no provider.
 
 A41 to A50 are the app's own: the PIN, fingerprint unlock, the 12 words kept off screenshots, and an update. Of the auto-lock times, only Immediately and the first timer are tested. Of the waits after wrong PINs, only the first is tested; the longer ones only take longer.

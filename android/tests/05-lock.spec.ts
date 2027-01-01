@@ -1,0 +1,160 @@
+import { enterPin, expect, lockScreen, test } from '../fixtures';
+import { brightness } from '../png';
+import {
+  backToGlow,
+  closeAndReopen,
+  enrollFingerprint,
+  fingerprintPrompt,
+  leaveAndReturn,
+  lockAfter,
+  openLockScreen,
+  removePin,
+  screen,
+  setPin,
+  sleep,
+  switchFor,
+  touchFinger,
+} from '../steps';
+
+/**
+ * The app's own lock: a PIN, auto-lock, the waits after wrong PINs,
+ * fingerprint unlock, and the recovery phrase kept off screenshots. In order:
+ * each builds on the one before, and each puts in place what it needs when
+ * the one before failed.
+ */
+
+test.beforeAll(async ({ phoneWorker }) => {
+  // The fingerprint is Android's, not Glow's: enrolled once, before Lock Screen offers it.
+  await enrollFingerprint(phoneWorker).catch(() => {});
+});
+
+test('A41 Creates a PIN and repeats it wrong', async ({ glow }) => {
+  await removePin(glow);
+  await glow.page.getByRole('button', { name: 'Create PIN' }).click();
+  await enterPin(glow, '314159');
+  await glow.page.getByText('Confirm your PIN').waitFor();
+  await enterPin(glow, '271828');
+  await expect(glow.page.getByText('PINs do not match. Try again.'), 'told the two don\'t match').toBeVisible();
+  await glow.dismissAnySheet();
+  await openLockScreen(glow, { pin: null });
+  await expect(glow.page.getByRole('button', { name: 'Create PIN' }), 'no PIN is set: Lock Screen still offers Create PIN').toBeVisible();
+});
+
+test('A42 Creates a PIN and repeats it right', async ({ glow }) => {
+  await setPin(glow);
+  await expect(glow.page.getByRole('combobox', { name: 'Lock automatically' }), 'the auto-lock time is offered').toBeVisible();
+  await expect(glow.page.getByText(/^Enable (fingerprint|biometric)/i), 'fingerprint unlock is offered').toBeVisible();
+});
+
+test('A43 With auto-lock at Immediately, leaves Glow and comes back', async ({ phone, glow }) => {
+  await setPin(glow);
+  await lockAfter(glow, 0);
+  glow = await leaveAndReturn(phone, 3);
+  await expect(lockScreen(glow), 'asked for the PIN').toBeVisible({ timeout: 15_000 });
+  await enterPin(glow, '000000');
+  await expect(glow.page.getByText('Incorrect PIN'), 'a wrong PIN is refused').toBeVisible();
+  await sleep(800);
+  await enterPin(glow);
+  await expect(glow.wallet.balance, 'the right PIN opens the wallet').toBeVisible({ timeout: 30_000 });
+});
+
+test('A44 With auto-lock at 30 seconds, comes back after 10 seconds, then after 40', async ({ phone, glow }) => {
+  await setPin(glow);
+  await lockAfter(glow, 30);
+  await glow.dismissAnySheet();
+  glow = await leaveAndReturn(phone, 10);
+  await expect(glow.wallet.balance, 'after 10 seconds: straight in').toBeVisible({ timeout: 15_000 });
+  await expect(lockScreen(glow)).toBeHidden();
+  glow = await leaveAndReturn(phone, 40);
+  await expect(lockScreen(glow), 'after 40 seconds: asked for the PIN').toBeVisible({ timeout: 15_000 });
+  await enterPin(glow);
+});
+
+test('A45 Enters wrong PINs until Glow makes them wait', async ({ phone, glow }) => {
+  await setPin(glow);
+  await lockAfter(glow, 0);
+  glow = await leaveAndReturn(phone, 3);
+  await expect(lockScreen(glow)).toBeVisible({ timeout: 15_000 });
+  for (let i = 1; i <= 5; i++) {
+    await enterPin(glow, '000000');
+    await expect(glow.page.getByText('Incorrect PIN')).toBeVisible();
+    await sleep(800);
+  }
+  await enterPin(glow, '000000');
+  const wait = glow.page.getByText(/^Too many attempts\. Try again in (\d+) seconds?\.$/);
+  await expect(wait, 'the sixth wrong PIN: the first wait, 30 seconds, and told so').toHaveText(/in (30|29) seconds/);
+  await sleep(800);
+  await enterPin(glow);
+  await expect(wait, 'during the wait, even the right PIN is not accepted').toBeVisible();
+  await expect(glow.wallet.balance).toBeHidden();
+  await sleep(31_000);
+  await enterPin(glow);
+  await expect(glow.wallet.balance, 'after the wait, the right PIN opens the wallet').toBeVisible({ timeout: 30_000 });
+});
+
+test('A46 Turns fingerprint unlock on, closes and reopens Glow, touches the sensor', async ({ phone, glow }) => {
+  await setPin(glow);
+  const toggle = switchFor(glow.page, /^Enable (fingerprint|biometric)/i);
+  if ((await toggle.getAttribute('aria-checked')) !== 'true') {
+    await toggle.click();
+    // Android asks for the finger to switch it on.
+    if (await fingerprintPrompt(phone)) await touchFinger(phone);
+    glow = await backToGlow(phone);
+    await expect(toggle, 'fingerprint unlock is on').toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+  }
+  glow = await closeAndReopen(phone);
+  expect(await fingerprintPrompt(phone, 30_000), 'the fingerprint prompt').not.toBeNull();
+  await touchFinger(phone);
+  glow = await backToGlow(phone);
+  await expect(glow.wallet.balance, 'then the wallet').toBeVisible({ timeout: 30_000 });
+});
+
+test('A47 Cancels the fingerprint prompt', async ({ phone, glow }) => {
+  await setPin(glow);
+  glow = await closeAndReopen(phone);
+  const prompt = await fingerprintPrompt(phone, 30_000);
+  test.skip(!prompt, 'Glow showed no fingerprint prompt (fingerprint unlock is off: see A46)');
+  await phone.tapNative(/^(Cancel|Use PIN|Use your PIN)$/i);
+  glow = await backToGlow(phone);
+  await expect(lockScreen(glow), 'asked for the PIN instead').toBeVisible({ timeout: 15_000 });
+  await enterPin(glow);
+  await expect(glow.wallet.balance, 'the PIN opens the wallet').toBeVisible({ timeout: 30_000 });
+});
+
+test('A48 With auto-lock at 30 seconds, removes the PIN, leaves Glow untouched for 40 seconds, then closes and reopens it', async ({ phone, glow }) => {
+  await setPin(glow);
+  await lockAfter(glow, 30);
+  await removePin(glow);
+  await glow.dismissAnySheet();
+  await sleep(40_000);
+  await expect(lockScreen(glow), 'no PIN asked after the 40 seconds').toBeHidden();
+  glow = await closeAndReopen(phone);
+  await expect(glow.wallet.balance, 'none on reopening either').toBeVisible({ timeout: 90_000 });
+  await expect(lockScreen(glow)).toBeHidden();
+  expect(await fingerprintPrompt(phone, 2_000), 'nor a fingerprint prompt').toBeNull();
+  await openLockScreen(glow, { pin: null });
+  await expect(glow.page.getByRole('button', { name: 'Create PIN' }), 'Lock Screen offers Create PIN again').toBeVisible();
+});
+
+test('A49 Opens the 12 words in Settings, takes a screenshot, then opens recent apps', { tag: '@words' }, async ({ phone, glow }) => {
+  await glow.openSettings();
+  await glow.settings.recoveryPhrase.click();
+  await glow.backup.heading.waitFor();
+  if (await glow.backup.reveal.isVisible().catch(() => false)) await glow.backup.reveal.click();
+  // Android may ask for the finger or the device's own lock before showing them.
+  if (await fingerprintPrompt(phone, 4_000)) await touchFinger(phone);
+  glow = await backToGlow(phone);
+  await expect(glow.backup.wordPositions.first(), 'the 12 words are on screen').toBeVisible({ timeout: 20_000 });
+
+  // Read in memory and dropped at once: never saved, never attached to the report.
+  const shot = brightness(await screen(phone));
+  expect(shot.mean, 'the screenshot is black').toBeLessThan(8);
+
+  await phone.key('APP_SWITCH');
+  await sleep(2_500);
+  const recents = await screen(phone);
+  const card = brightness(recents, { x: recents.width * 0.2, y: recents.height * 0.25, width: recents.width * 0.6, height: recents.height * 0.45 });
+  await phone.key('BACK');
+  await backToGlow(phone);
+  expect(card.spread, 'Glow\'s preview in recent apps is hidden (one flat colour)').toBeLessThan(6);
+});
