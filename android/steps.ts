@@ -263,9 +263,11 @@ export async function feedScanner(page: Page, png: Buffer): Promise<void> {
       canvas.height = 720;
       const ctx = canvas.getContext('2d')!;
       const draw = () => {
+        // Half the picture's width, in the middle: the scanner reads the middle two thirds, and a
+        // code that fills them leaves its reader no white margin to find the code's edges by.
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, 720, 720);
-        ctx.drawImage(image, 60, 60, 600, 600);
+        ctx.drawImage(image, 180, 180, 360, 360);
       };
       draw();
       const timer = setInterval(draw, 100);
