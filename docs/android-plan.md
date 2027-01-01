@@ -124,7 +124,7 @@ A41 to A50 are the app's own: the PIN, fingerprint unlock, the 12 words kept off
 | C86 | Opens a `glow:` link carrying B's invoice | Send on it, as C82 | regtest [2] | every morning |
 | C87 | Opens a `glow:` link carrying nonsense | "Invalid payment destination" | regtest | every morning |
 | C88 | Opens the scanner for the first time | Android asks to allow the camera; allowed, the camera view opens | regtest | every morning |
-| C89 | Refuses the camera | "Camera not available" and "Camera access denied or not available"; picking an image is still offered | regtest | every morning |
+| C89 | Refuses the camera | "Camera not available", and a line saying camera access was denied; picking an image is still offered | regtest | every morning |
 | C90 | Scans B's receive QR with the camera | Send opens on it, asking how much | regtest [6] | every morning |
 | C91 | Presses Back on Send's amount step; separately, on Send's Contacts list | Each closes Send altogether, back on the wallet; Glow stays open. Not a bug | regtest | every morning |
 | C93 | On Send's confirm step for B's invoice, pulls the sheet up by its body, not its handle | The sheet follows the finger and stays up, Send in reach; it doesn't drop back (#573). Send not tapped | regtest | every morning |
