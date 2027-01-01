@@ -39,7 +39,7 @@ jobs:
       - name: Prepare the probe
         run: |
           echo '0.0.0.0 breez.cash' | sudo tee -a /etc/hosts
-          pip install -q qrcode
+          pip install -q 'qrcode[pil]'
           python3 -c "import qrcode; qrcode.make('bcrt1qprobeprobeprobeprobeprobeprobeprobe0000').save('$RUNNER_TEMP/qr.png')"
           cp "$RUNNER_TEMP/qr.png" /home/runner/probe-qr.png
       - name: Let the emulator use KVM
