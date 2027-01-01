@@ -35,6 +35,13 @@ jobs:
             || { echo "::error::Could not download glow-app's build file: this repository needs a GLOW_APP_TOKEN secret that can read glow-app's Actions."; exit 1; }
           unzip -q -o "$RUNNER_TEMP/app.zip" -d "$RUNNER_TEMP/app"
           ls "$RUNNER_TEMP"/app/*.apk
+      # Probe only: breez.cash blocked for the emulator, and a QR for its camera's wall.
+      - name: Prepare the probe
+        run: |
+          echo '0.0.0.0 breez.cash' | sudo tee -a /etc/hosts
+          pip install -q qrcode
+          python3 -c "import qrcode; qrcode.make('bcrt1qprobeprobeprobeprobeprobeprobeprobe0000').save('$RUNNER_TEMP/qr.png')"
+          cp "$RUNNER_TEMP/qr.png" /home/runner/probe-qr.png
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -49,4 +56,11 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash android/trial.sh "$RUNNER_TEMP"/app/*.apk
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene -virtualscene-poster wall=/home/runner/probe-qr.png
+          script: bash android/probe.sh "$RUNNER_TEMP"/app/*.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe
+          path: ${{ runner.temp }}/probe
+          retention-days: 3
