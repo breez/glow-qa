@@ -10,7 +10,7 @@ Automated regression tests for Glow: the web wallet at glow-app.co and the Glow 
 |---|---|---|
 | A | Getting in and staying signed in | 51 |
 | B | Receiving bitcoin | 31 |
-| C | Sending bitcoin | 102 |
+| C | Sending bitcoin | 103 |
 | D | On-chain deposits and refunds | 21 |
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |

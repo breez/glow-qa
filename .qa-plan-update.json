@@ -1,7 +1,7 @@
 {
   "glow_web": {
-    "since": "2026-12-31T03:11:21.839Z",
-    "last_commit": "3c8839ad213d4f658be050c396262dc6d57e668f"
+    "since": "2027-01-01T03:12:28.851Z",
+    "last_commit": "b6a14c9b3e10ab4322dd57c9fab15cf49dc4697a"
   },
   "sdk": {
     "glow_build": {
@@ -11,7 +11,7 @@
       "vendored_by": "fix: say when the conversion fee changed before a payment (#648)"
     }
   },
-  "issues_since": "2026-12-31T03:11:21.839Z",
+  "issues_since": "2027-01-01T03:12:28.851Z",
   "undecided": [
     {
       "repo": "glow-web",
@@ -27,6 +27,11 @@
       "repo": "spark-sdk",
       "pr": 1546,
       "proposal": "Needs a local test: the SDK now looks up Lightning transfers at the operators in batches of 50; it only shows with more than 1,000 Lightning payments claimed at once (a wallet restore), which no shared network wallet can reach. Local regtest with a wallet holding over 1,000 pending Lightning payments; large setup. Never checked locally."
+    },
+    {
+      "repo": "glow-web",
+      "pr": 650,
+      "proposal": "Needs a local test: a decrypted LNURL success message ('aes') in the payment details can't be played by our test service, which doesn't know the payment's preimage. Local setup with a service that encrypts the message with the invoice's preimage; moderate setup. Never checked locally."
     }
   ],
   "watch": []

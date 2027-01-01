@@ -3,6 +3,7 @@ import type { GlowApp } from '../../src/pages/GlowApp';
 import { playLightningAddress, PLAYED_LIGHTNING_ADDRESS } from '../../src/utils/lnurl';
 import { cutOffDuringSend } from '../../src/utils/lostAnswers';
 import { LIGHTNING_SATS, NOT_ON_MAINNET, regtestOnly } from '../../src/utils/places';
+import { topSheet } from '../../src/pages/sheet';
 
 /**
  * Group C: a send Glow gets no answer to.
@@ -110,6 +111,21 @@ test.describe('C. Sending bitcoin: no answer', regtestOnly(NOT_ON_MAINNET.catalo
       await expect(glow.paymentDetails.valueFor('Message')).toHaveText(message);
     } finally {
       await cutOff.undo();
+      await stop();
+    }
+  });
+
+  test("C103 a Lightning address's thank-you message is on the Payment Sent screen", async ({ fundedWallet: glow, fundedPeer: payee }) => {
+    const message = `Glow QA voucher ${Date.now()}`;
+    await payee.openReceive();
+    const invoice = await payee.receive.createInvoice(LIGHTNING_SATS);
+    const stop = await playLightningAddress(glow.page, PLAYED_LIGHTNING_ADDRESS, { minSats: 1, maxSats: 1_000, payment: { invoice, successMessage: message } });
+    try {
+      await glow.openSend();
+      await glow.send.payLightningAddress(PLAYED_LIGHTNING_ADDRESS, LIGHTNING_SATS);
+
+      await expect(topSheet(glow.page).getByText(message, { exact: true })).toBeVisible();
+    } finally {
       await stop();
     }
   });
