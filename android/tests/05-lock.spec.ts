@@ -168,10 +168,19 @@ test('A49 Opens the 12 words in Settings, takes a screenshot, then opens recent 
   await glow.openSettings();
   await glow.settings.recoveryPhrase.click();
   await glow.backup.heading.waitFor();
-  if (await glow.backup.reveal.isVisible().catch(() => false)) await glow.backup.reveal.click();
-  // Android may ask for the finger or the device's own lock before showing them.
-  if (await fingerprintPrompt(phone, 4_000)) await touchFinger(phone);
-  glow = await backToGlow(phone);
+  // With a PIN set, the words are behind Glow's gate (the finger when fingerprint unlock is on, else the
+  // PIN), and behind a tap to reveal them: whichever comes, in turn.
+  for (let i = 0; i < 6 && !(await glow.backup.wordPositions.first().isVisible().catch(() => false)); i++) {
+    if (await glow.backup.reveal.isVisible().catch(() => false)) {
+      await glow.backup.reveal.click();
+    } else if (await lockScreen(glow).isVisible().catch(() => false)) {
+      await enterPin(glow);
+    } else if (await fingerprintPrompt(phone, 3_000)) {
+      await touchFinger(phone);
+      glow = await backToGlow(phone);
+    }
+    await sleep(1_500);
+  }
   await expect(glow.backup.wordPositions.first(), 'the 12 words are on screen').toBeVisible({ timeout: 20_000 });
 
   // Read in memory and dropped at once: never saved, never attached to the report.
