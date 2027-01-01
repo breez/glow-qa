@@ -102,6 +102,8 @@ interface Entry {
   title: string;
   status: 'passed' | 'failed' | 'skipped';
   detail: string;
+  /** More for the full report than Slack needs. */
+  more?: string;
   picture?: string;
 }
 
@@ -196,6 +198,7 @@ export default class AndroidReporter implements Reporter {
       status,
       // A check skipped with no reason of its own did not run: the one before it broke off its group.
       detail: status === 'failed' ? firstLine(error) : status === 'skipped' ? skipReason || 'not run: the check before it stopped its group' : passedNote,
+      more: result.annotations.find((a) => a.type === 'details')?.description,
       picture,
     });
   }

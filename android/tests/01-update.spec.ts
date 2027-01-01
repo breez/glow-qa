@@ -7,7 +7,7 @@ import { removePin, setPin, sleep } from '../steps';
  * as Google Play updates an app. The other checks then run on the newest.
  */
 test('A50 Updates Glow: the new build over the one before it, with the wallet restored and a PIN set', { tag: '@words' }, async ({ phone }) => {
-  test.skip(!env.apkBefore, 'glow-app kept no earlier build from the last 30 days that runs without Google Play');
+  test.skip(!env.apkBefore, 'no earlier build to update from: the one kept needs Google Play');
   await phone.uninstall();
   await phone.install(env.apkBefore);
   const before = await phone.version();

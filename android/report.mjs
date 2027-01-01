@@ -67,7 +67,7 @@ const md = [
   '',
   '| | ID | Check | What happened |',
   '|---|---|---|---|',
-  ...checks.map((c) => `| ${mark[c.status] ?? ''} | ${c.id} | ${cell(c.title)} | ${cell(c.status === 'passed' ? c.detail || 'As it should be' : c.detail)} |`),
+  ...checks.map((c) => `| ${mark[c.status] ?? ''} | ${c.id} | ${cell(c.title)} | ${cell(c.status === 'passed' ? c.detail || 'As it should be' : c.detail)}${c.more ? ` (${cell(c.more)})` : ''} |`),
   '',
 ];
 for (const c of failed.filter((c) => c.picture)) md.push(`### ${c.id}`, '', `![${c.id}](${c.picture})`, '');

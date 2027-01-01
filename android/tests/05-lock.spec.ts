@@ -70,10 +70,12 @@ test('A43 With auto-lock at Immediately, leaves Glow and comes back', async ({ p
     const saved = await glow.page
       .evaluate(() => `PIN on: ${localStorage.getItem('glow.appLock.pinEnabledMirror')}, lock after: ${localStorage.getItem('glow.appLock.autoLockSecondsMirror')} s`)
       .catch(() => 'not readable');
+    // The details (what Glow had saved, what its page was told) go to the full report only.
+    test.info().annotations.push({ type: 'details', description: `${saved}; visibility changes seen: ${seen === null ? 'page loaded again' : seen.join(', ') || 'none'}` });
     throw new Error(
       seen?.includes('hidden')
-        ? `Glow did not ask for the PIN on coming back, though its page was told it had gone to the background (${saved})`
-        : `Glow did not ask for the PIN on coming back; its page was never told it had gone to the background (${seen === null ? 'the page was loaded again' : 'no change seen'}; ${saved})`
+        ? 'with the lock set to Immediately, Glow did not ask for the PIN after leaving and coming back'
+        : 'with the lock set to Immediately, Glow did not ask for the PIN after leaving and coming back: Android never told Glow it had left'
     );
   }
   await enterPin(glow, '000000');

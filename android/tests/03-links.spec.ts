@@ -14,8 +14,8 @@ test('B28 Opens a withdraw link (lnurlw:) from another app', async ({ phone, glo
   let link: string;
   try {
     link = await walletB.lnbitsLink(10, 20);
-  } catch (err) {
-    test.skip(true, `the LNbits demo server could not make a link (${String((err as Error).message)})`);
+  } catch {
+    test.skip(true, 'the LNbits demo server was down');
     return;
   }
   await phone.openLink(link);
