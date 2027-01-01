@@ -133,9 +133,9 @@ export async function restoreA(phone: Phone, glow: GlowApp): Promise<void> {
  * Settings switches network by reloading the page with the network named in
  * the address: the same reload, done directly.
  */
-export async function toRegtest(phone: Phone): Promise<GlowApp> {
+export async function toRegtest(phone: Phone, { reload = false }: { reload?: boolean } = {}): Promise<GlowApp> {
   const page = await phone.page();
-  if (!new URL(page.url()).searchParams.has('network')) {
+  if (reload || !new URL(page.url()).searchParams.has('network')) {
     await page.goto('https://localhost/?network=regtest', { waitUntil: 'domcontentloaded' });
   }
   const glow = await phone.glow();
@@ -181,9 +181,11 @@ export async function ready(phone: Phone): Promise<GlowApp> {
     await restoreA(phone, glow);
   }
   glow = await toRegtest(phone);
-  // A scanner left open by the check before.
-  if (await glow.page.getByRole('button', { name: 'Pick image from gallery' }).isVisible().catch(() => false)) {
-    await glow.page.getByRole('button', { name: 'Cancel', exact: true }).click().catch(() => {});
+  // Whatever the check before left open over the wallet (Settings or one of its
+  // pages, the scanner) goes with a fresh load of Glow's page.
+  const covered = glow.page.getByRole('heading', { level: 1 }).or(glow.page.getByRole('button', { name: 'Pick image from gallery' }));
+  if (!(await glow.wallet.sendButton.isVisible()) || (await covered.first().isVisible())) {
+    glow = await toRegtest(phone, { reload: true });
   }
   await glow.dismissAnySheet();
   return glow;
