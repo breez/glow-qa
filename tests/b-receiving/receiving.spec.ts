@@ -251,9 +251,7 @@ test.describe('B. Receiving bitcoin', () => {
     await expect(glow.receive.invoiceText).toHaveCount(1);
   });
 
-  // Won't fix (#554, 2026-11-04): the raw error text after "Failed to generate
-  // invoice" is accepted, so only the start of the message is checked.
-  test('B14 generating an invoice while offline says so @wontfix-554', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
+  test('B14 generating an invoice while offline says so', regtestOnly(NOT_ON_MAINNET.catalogSplit), async ({ emptyWallet: glow }) => {
     test.slow();
     await glow.page.context().setOffline(true);
     try {
@@ -264,7 +262,7 @@ test.describe('B. Receiving bitcoin', () => {
       await glow.page.waitForTimeout(20_000);
 
       // Said under the amount, and no invoice sitting there looking usable.
-      await expect(glow.receive.invoiceError).toContainText('Failed to generate invoice', { timeout: 60_000 });
+      await expect(glow.receive.invoiceError).toHaveText('Could not reach the network. Please check your connection and try again.', { timeout: 60_000 });
       await expect(glow.receive.invoiceText).toHaveCount(0);
     } finally {
       await glow.page.context().setOffline(false);
@@ -561,7 +559,7 @@ test.describe('B. Receiving bitcoin: from a withdraw link', () => {
       await glow.openSend();
       await glow.send.enterDestination(link);
       await glow.send.withdrawReceive.click();
-      await expect(glow.send.withdrawMessage(/^Withdraw failed:/)).toBeVisible({ timeout: 90_000 });
+      await expect(glow.send.withdrawMessage(`Could not withdraw from ${LNBITS_HOST}: `)).toBeVisible({ timeout: 90_000 });
       await glow.closeSheet();
     });
 
@@ -763,7 +761,7 @@ test.describe('B. Receiving bitcoin: from a withdraw link, paid', { tag: '@mainn
     }
     await a.send.withdrawReceive.click();
 
-    const failed = a.send.withdrawMessage(/^Withdraw failed:/);
+    const failed = a.send.withdrawMessage(/^(Could not withdraw from |The withdrawal didn't complete)/);
     const late = a.send.withdrawMessage(/did not arrive in time/);
     let toldLate = false;
     try {

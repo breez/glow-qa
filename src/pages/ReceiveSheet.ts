@@ -97,7 +97,7 @@ export class ReceiveSheet {
     // goes on drops the tag, so the message is known by its wording: every
     // one the invoice panel can say.
     this.invoiceError = topSheet(page).getByText(
-      /^(Failed to generate invoice|Invalid amount|Please enter a valid amount|Amount must be at least)/,
+      /^(Could not reach the network|Failed to create invoice|Invalid amount|Please enter a valid amount|Amount must be at least)/,
     );
     this.amountUnit = this.amountInput.locator('xpath=following-sibling::button[1]');
 

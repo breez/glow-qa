@@ -130,7 +130,7 @@ export class UnilateralExit {
     this.closeHint = page.getByText('You can close this. Open Glow regularly until the exit finishes.');
     this.updateError = page.getByTestId('unilateral-exit-continue-error');
     this.couldNotCheck = page.getByText(
-      /Glow couldn.t check part of your exit on-chain\. Please update your unilateral exit to continue\./,
+      'Glow could not check part of your exit on-chain. Please update your unilateral exit to continue.',
     );
     // "Update needed" / "Tap to update" when it waits for the tap, else "Transactions in progress".
     this.activeRow = page.getByTestId('unilateral-exit-entry');

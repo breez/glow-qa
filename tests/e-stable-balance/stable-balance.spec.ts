@@ -20,7 +20,7 @@ import { stopRun } from '../../src/utils/stop';
 test.describe('E. Stable balance', () => {
   test.slow();
 
-  // Mainnet only: regtest has no USD token, so after Enable it says "Couldn't
+  // Mainnet only: regtest has no USD token, so after Enable it says "Could not
   // estimate fee" (seen on regtest, 2026-10-18).
   test('E1 the pill explains Stable Balance the first time, then shows the fee before Confirm', { tag: ['@pair', '@mainnet'] }, async ({ fundedWallet: glow, view }) => {
     /*

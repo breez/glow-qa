@@ -49,7 +49,7 @@ export class Refunds {
     this.sent = page.getByRole('heading', { name: /Refund Sent/i });
     this.transactionId = this.sheet().getByRole('button', { name: 'Transaction ID' });
     this.error = page
-      .getByText(/not an on-chain Bitcoin address|Refund Failed|Couldn't read the current fee rates/i)
+      .getByText(/not an on-chain Bitcoin address|Refund Failed|Could not read the current fee rates/i)
       .first();
     this.broadcasting = page.getByText('Broadcasting');
   }
