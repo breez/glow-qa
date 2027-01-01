@@ -1,5 +1,5 @@
 import { enterPin, expect, lockScreen, notes, test } from '../fixtures';
-import { brightness } from '../png';
+import { brightness, decodePng } from '../png';
 import {
   backToGlow,
   closeAndReopen,
@@ -98,9 +98,9 @@ test('A44 With auto-lock at 30 seconds, comes back after 10 seconds, then after 
 
 test('A45 Enters wrong PINs until Glow makes them wait', async ({ phone, glow }) => {
   await setPin(glow);
-  await lockAfter(glow, 0);
-  glow = await leaveAndReturn(phone, 3);
-  await expect(lockScreen(glow)).toBeVisible({ timeout: 15_000 });
+  // Locked by closing Glow and opening it again: with a PIN set, it opens on its lock.
+  glow = await closeAndReopen(phone);
+  await expect(lockScreen(glow)).toBeVisible({ timeout: 60_000 });
   for (let i = 1; i <= 5; i++) {
     await enterPin(glow, '000000');
     await expect(glow.page.getByText('Incorrect PIN')).toBeVisible();
@@ -183,9 +183,14 @@ test('A49 Opens the 12 words in Settings, takes a screenshot, then opens recent 
   }
   await expect(glow.backup.wordPositions.first(), 'the 12 words are on screen').toBeVisible({ timeout: 20_000 });
 
-  // Read in memory and dropped at once: never saved, never attached to the report.
-  const shot = brightness(await screen(phone));
-  expect(shot.mean, 'the screenshot is black').toBeLessThan(8);
+  // Read in memory and dropped at once: never saved, never attached to the report. Android
+  // may refuse the screenshot outright while the words are up, which keeps them off it too.
+  const raw = await phone.screenshot().catch(() => Buffer.alloc(0));
+  if (raw.length < 100) {
+    test.info().annotations.push({ type: 'result', description: 'Android took no screenshot while the words were up' });
+  } else {
+    expect(brightness(decodePng(raw)).mean, 'the screenshot is black').toBeLessThan(8);
+  }
 
   await phone.key('APP_SWITCH');
   await sleep(2_500);

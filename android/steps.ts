@@ -69,10 +69,12 @@ export async function openLockScreen(glow: GlowApp, { pin = TEST_PIN }: { pin?: 
   const create = glow.page.getByRole('button', { name: 'Create PIN' });
   const gate = glow.page.getByText('Enter your PIN to continue');
   const options = glow.page.getByText('Deactivate PIN');
-  // Left on its PIN screen (after a mismatch Glow asks for a new PIN again): back to its options.
-  if (await glow.page.getByText(/^(Choose a PIN|Confirm your PIN)$/).isVisible().catch(() => false)) {
-    await glow.page.getByRole('button', { name: /^(Go back|Back)$/ }).last().click();
-    await sleep(600);
+  // Left on its PIN screen (after a mismatch Glow asks for a new PIN again): Android's Back, as a
+  // person would, since the PIN screen covers the page's own back button.
+  const pinScreen = glow.page.getByText(/^(Choose a PIN|Confirm your PIN)$/);
+  for (let i = 0; i < 2 && Phone.current && (await pinScreen.isVisible().catch(() => false)); i++) {
+    await Phone.current.key('BACK');
+    await sleep(800);
   }
   if (!(await create.or(options).first().isVisible().catch(() => false))) {
     const row = glow.page.getByRole('button', { name: 'Lock Screen', exact: true });
