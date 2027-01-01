@@ -49,7 +49,7 @@ class Progress {
   start(total: number): void {
     if (!this.on) return;
     this.chain = this.call('POST', this.api, {
-      name: 'Android checks, as they run',
+      name: process.env.PROGRESS_NAME ?? 'Android checks, as they run',
       head_sha: this.sha,
       status: 'in_progress',
       output: { title: `0 of ${total} done`, summary: 'Starting.' },

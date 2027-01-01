@@ -31,9 +31,19 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 100
-    # One run at a time: they would share nothing, but two would double the faucet's callers.
+    # For now, three ways of drawing the emulator's screen side by side: with
+    # the first, the emulator stopped dead while Glow was open. The one that
+    # stays up is kept and the others go.
+    strategy:
+      fail-fast: false
+      matrix:
+        setup:
+          - { label: angle, gpu: angle_indirect, small: '' }
+          - { label: guest, gpu: guest, small: '' }
+          - { label: smaller, gpu: swiftshader_indirect, small: '1' }
+    # One run of each at a time.
     concurrency:
-      group: android
+      group: android-${{ matrix.setup.label }}
     env:
       GH_TOKEN: ${{ github.token }}
       FAUCET_URL: ${{ secrets.FAUCET_URL }}
@@ -48,6 +58,8 @@ jobs:
       GLOW_ANDROID_STATE: ${{ github.workspace }}/../wallets
       GLOW_ANDROID_REPORT: ${{ github.workspace }}/android-report
       PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PROGRESS_NAME: Android checks, as they run (${{ matrix.setup.label }})
+      EMULATOR_SMALL: ${{ matrix.setup.small }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -132,7 +144,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene -virtualscene-poster wall=${{ runner.temp }}/b-qr.png
+          emulator-options: -no-window -gpu ${{ matrix.setup.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene -virtualscene-poster wall=${{ runner.temp }}/b-qr.png
           script: bash android/run.sh
 
       - name: Build the report
@@ -140,7 +152,7 @@ jobs:
         run: |
           [ -f "$GLOW_ANDROID_REPORT/results.json" ] || { echo "The checks wrote no results."; exit 0; }
           set -euo pipefail
-          folder="$(date -u +%Y-%m-%d-%H%M)-android-$GITHUB_RUN_ID"
+          folder="$(date -u +%Y-%m-%d-%H%M)-android-$GITHUB_RUN_ID-${{ matrix.setup.label }}"
           node android/report.mjs "$GLOW_ANDROID_REPORT" "https://github.com/breez/glow-qa-reports/tree/main/runs/$folder"
           rm -f "$GLOW_ANDROID_REPORT/notes.json"
           # Nothing of either wallet's words may leave the runner: no scan passed, no publishing.
@@ -215,8 +227,12 @@ jobs:
         if: ${{ always() }}
         run: tail -20 "$RUNNER_TEMP/wallets.log" 2>/dev/null || true
 
-      - name: Whether the machine ran out of memory
+      - name: Whether the machine ran out of memory, or the emulator crashed
         if: ${{ always() }}
         run: |
           free -m
-          sudo dmesg | grep -iE 'out of memory|killed process|oom' | tail -5 || true
+          sudo dmesg | grep -iE 'out of memory|killed process|oom|segfault|emulator|qemu' | tail -10 || true
+          echo "Emulator crash files:"
+          find /tmp ~/.android -path '*crash*' -type f -newer package.json 2>/dev/null | head -10
+          echo "Android's last warnings before the end:"
+          tail -60 "$RUNNER_TEMP/logcat.txt" 2>/dev/null || true
