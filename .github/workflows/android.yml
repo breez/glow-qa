@@ -1,0 +1,228 @@
+name: Android app
+
+# The Android app's own track (docs/android-plan.md): 34 checks and a screen
+# tour on an Android emulator, every weekday at 07:15 Bulgarian time, on
+# regtest, beside the web runs and apart from them. One report for both, in
+# the reports repo, and its own message in Slack.
+#
+# The app is the newest Play-identical build glow-app's CI keeps (30 days);
+# A50 also installs the build before it, when there is one.
+
+on:
+  schedule:
+    - cron: '15 5 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      slack:
+        description: 'Post the report to Slack'
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - '.github/workflows/android.yml'
+      - 'android/**'
+
+permissions:
+  contents: read
+  # The run's progress, check by check, shown as a check of its own while it goes.
+  checks: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    # One run at a time: they would share nothing, but two would double the faucet's callers.
+    concurrency:
+      group: android
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FAUCET_URL: ${{ secrets.FAUCET_URL }}
+      FAUCET_USERNAME: ${{ secrets.FAUCET_USERNAME }}
+      FAUCET_PASSWORD: ${{ secrets.FAUCET_PASSWORD }}
+      BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
+      HAS_REPORTS_KEY: ${{ secrets.QA_REPORTS_DEPLOY_KEY != '' }}
+      HAS_SLACK: ${{ secrets.SLACK_BOT_TOKEN != '' && vars.SLACK_CHANNEL != '' }}
+      # The weekday run and hand-started ones post; a pull request's run does not.
+      POST_SLACK: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.slack) }}
+      GLOW_WALLETS: ${{ github.workspace }}/../wallets.json
+      GLOW_ANDROID_STATE: ${{ github.workspace }}/../wallets
+      GLOW_ANDROID_REPORT: ${{ github.workspace }}/android-report
+      PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # The newest release build's universal APK, the file Google Play serves, and the
+      # newest of an earlier version for the update check.
+      - name: Fetch the app
+        run: |
+          set -euo pipefail
+          gh api 'repos/breez/glow-app/actions/artifacts?per_page=100' \
+            --jq '[.artifacts[] | select((.name | test("^glow-[0-9.]+-apk$")) and (.expired | not))] | sort_by(.created_at) | reverse' > "$RUNNER_TEMP/builds.json"
+          newest=$(jq -c '.[0] // empty' "$RUNNER_TEMP/builds.json")
+          [ -n "$newest" ] || { echo "::error::No Android build of glow-app in the last 30 days."; exit 1; }
+          fetch() {
+            mkdir -p "$RUNNER_TEMP/$2"
+            gh api "$(jq -r .archive_download_url <<< "$1")" > "$RUNNER_TEMP/$2.zip"
+            unzip -q -o "$RUNNER_TEMP/$2.zip" -d "$RUNNER_TEMP/$2"
+            ls "$RUNNER_TEMP/$2"/*.apk | head -1
+          }
+          # A build carrying Google Play's license check closes itself on a phone without
+          # Google Play, as the emulator is: such a build cannot be tested here.
+          playcheck() { unzip -p "$1" 'classes*.dex' | grep -a -q 'com/pairip'; }
+          version=$(jq -r '.name | capture("glow-(?<v>[0-9.]+)-apk").v' <<< "$newest")
+          apk=$(fetch "$newest" app)
+          if playcheck "$apk"; then
+            echo "::error::Glow $version carries Google Play's license check, which closes it on a phone without Google Play."
+            exit 1
+          fi
+          echo "GLOW_APP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "GLOW_APK=$apk" >> "$GITHUB_ENV"
+          echo "The app: Glow $version, built $(jq -r .created_at <<< "$newest")"
+          # The newest earlier version that can run here, for the update check (A50).
+          n=0
+          for name in $(jq -r --arg n "$(jq -r .name <<< "$newest")" '[.[] | select(.name != $n) | .name] | unique | reverse | .[]' "$RUNNER_TEMP/builds.json"); do
+            n=$((n + 1))
+            candidate=$(fetch "$(jq -c --arg n "$name" '[.[] | select(.name == $n)][0]' "$RUNNER_TEMP/builds.json")" "before-$n")
+            if playcheck "$candidate"; then
+              echo "$name carries Google Play's license check: not usable for the update check."
+              continue
+            fi
+            echo "GLOW_APK_BEFORE=$candidate" >> "$GITHUB_ENV"
+            echo "The build before it: $name"
+            break
+          done
+
+      # Wallet A (the app's) and wallet B (this machine's), new for the run. The words are
+      # hidden in the log; B's helper funds A meanwhile and stays up for the checks.
+      - name: Make the wallets
+        run: |
+          set -euo pipefail
+          mkdir -p "$GLOW_ANDROID_STATE"
+          node android/wallets.mjs new "$GLOW_WALLETS"
+          nohup node android/wallets.mjs serve "$GLOW_WALLETS" "$GLOW_ANDROID_STATE" > "$RUNNER_TEMP/wallets.log" 2>&1 &
+          for _ in $(seq 60); do [ -s "$GLOW_ANDROID_STATE/b-address.txt" ] && break; sleep 2; done
+          [ -s "$GLOW_ANDROID_STATE/b-address.txt" ] || { cat "$RUNNER_TEMP/wallets.log"; echo "::error::Wallet B did not start."; exit 1; }
+          # B's receive QR, for the scanner to read (C90).
+          pip install -q 'qrcode[pil]'
+          python3 -c "import qrcode,sys; qrcode.make(open(sys.argv[1]).read().strip(), box_size=20, border=4).save(sys.argv[2])" \
+            "$GLOW_ANDROID_STATE/b-address.txt" "$GLOW_ANDROID_STATE/b-qr.png"
+
+      # A wallet opened on mainnet is given a Lightning address on breez.cash: the
+      # emulator cannot reach it, and the checks stop before any wallet if it can.
+      - name: Block breez.cash for the emulator
+        run: echo '0.0.0.0 breez.cash www.breez.cash' | sudo tee -a /etc/hosts
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The app is built for phone chips (arm64); this x86_64 image translates them.
+      - name: Run the checks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          # The emulator draws its screen itself (-gpu guest): drawn by the machine's
+          # software renderer instead, it stopped dead while Glow was open, every run.
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash android/run.sh
+
+      - name: Build the report
+        if: ${{ !cancelled() }}
+        run: |
+          [ -f "$GLOW_ANDROID_REPORT/results.json" ] || { echo "The checks wrote no results."; exit 0; }
+          set -euo pipefail
+          folder="$(date -u +%Y-%m-%d-%H%M)-android-$GITHUB_RUN_ID"
+          node android/report.mjs "$GLOW_ANDROID_REPORT" "https://github.com/breez/glow-qa-reports/tree/main/runs/$folder"
+          rm -f "$GLOW_ANDROID_REPORT/notes.json"
+          # Nothing of either wallet's words may leave the runner: no scan passed, no publishing.
+          node scripts/phrase-scan.mjs "$GLOW_WALLETS" "$GLOW_ANDROID_REPORT"
+          echo "RUN_FOLDER=$folder" >> "$GITHUB_ENV"
+          cat "$GLOW_ANDROID_REPORT/README.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch the reports repo
+        if: ${{ !cancelled() && env.HAS_REPORTS_KEY == 'true' && env.RUN_FOLDER != '' }}
+        uses: actions/checkout@v6
+        with:
+          repository: breez/glow-qa-reports
+          ssh-key: ${{ secrets.QA_REPORTS_DEPLOY_KEY }}
+          path: reports-repo
+
+      # The web run publishes to the same repo, and once a day replaces its history:
+      # a refused push starts again from the repo as it is now.
+      - name: Publish the report
+        if: ${{ !cancelled() && env.HAS_REPORTS_KEY == 'true' && env.RUN_FOLDER != '' }}
+        working-directory: reports-repo
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p runs && rm -rf "runs/$RUN_FOLDER" && cp -R "$GLOW_ANDROID_REPORT" "runs/$RUN_FOLDER"
+            {
+              echo '# Glow QA reports'
+              echo
+              echo 'Where each flow last ran, on every network: [where-it-ran.md](where-it-ran.md)'
+              echo
+              echo '## Runs, newest first'
+              echo
+              ls -1r runs | sed 's|.*|- [&](runs/&)|'
+            } > README.md
+            git add -A
+            git commit -qm "Report $RUN_FOLDER"
+            git push -q origin HEAD:main && exit 0
+            sleep $((attempt * 10))
+          done
+          echo "::error::The report could not be published."
+          exit 1
+
+      - name: Post to Slack
+        if: ${{ !cancelled() && env.POST_SLACK == 'true' && env.HAS_SLACK == 'true' }}
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+        run: |
+          f="$GLOW_ANDROID_REPORT/slack.txt"
+          text="$(cat "$f" 2>/dev/null || echo "⚪ *Glow Android stopped before its results.* <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|Run log>")"
+          refused=0
+          for channel in $SLACK_CHANNEL; do
+            answer=$(jq -n --arg channel "$channel" --arg text "$text" '{channel: $channel, text: $text, unfurl_links: false}' \
+              | curl -sS -X POST https://slack.com/api/chat.postMessage \
+                  -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' -d @-)
+            if ! echo "$answer" | jq -e .ok > /dev/null; then
+              echo "::error::Slack did not take the report in $channel: $(echo "$answer" | jq -r '.error // "no answer"')"
+              refused=1
+            fi
+          done
+          [ -f "$f" ] || { echo "::error::The run stopped before its results, so there was no report to post."; exit 1; }
+          exit $refused
+
+      # What the Slack message says, for a run that does not post it.
+      - name: The Slack message
+        if: ${{ !cancelled() && env.POST_SLACK != 'true' }}
+        run: cat "$GLOW_ANDROID_REPORT/slack.txt" 2>/dev/null || echo "No report."
+
+      - name: How the wallets' setup went
+        if: ${{ always() }}
+        run: tail -20 "$RUNNER_TEMP/wallets.log" 2>/dev/null || true
+
+      - name: Whether the machine ran out of memory, or the emulator crashed
+        if: ${{ always() }}
+        run: |
+          free -m
+          sudo dmesg | grep -iE 'out of memory|killed process|oom|segfault|emulator|qemu' | tail -10 || true
+          echo "Emulator crash files:"
+          find /tmp ~/.android -path '*crash*' -type f -newer package.json 2>/dev/null | head -10
+          echo "Android's last warnings before the end:"
+          tail -60 "$RUNNER_TEMP/logcat.txt" 2>/dev/null || true

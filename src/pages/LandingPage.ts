@@ -1,13 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * The signed-out screen, which comes in two shapes.
+ * The signed-out screen, which comes in three shapes.
  *
  * On a device with no passkey it offers Get Started and Restore from Backup.
  * Once the browser reports a platform authenticator it swaps to the passkey
  * screen: Create Passkey, Use Existing Passkey, Use Recovery Phrase Instead.
  * The swap happens after load, so a test that reads the screen too early sees
- * the first shape and the wrong one.
+ * the first shape and the wrong one. The Android app opens on a third: a
+ * Get Started that leads to passkeys, and Use Recovery Phrase Instead.
  */
 export class LandingPage {
   readonly heading: Locator;
@@ -18,6 +19,7 @@ export class LandingPage {
   readonly restoreFromBackup: Locator;
 
   /** With passkeys. */
+  readonly passkeyGetStarted: Locator;
   readonly createPasskey: Locator;
   readonly useExistingPasskey: Locator;
   readonly useRecoveryPhrase: Locator;
@@ -33,11 +35,12 @@ export class LandingPage {
     this.getStarted = page.getByTestId('create-wallet-button');
     this.restoreFromBackup = page.getByTestId('restore-wallet-button');
 
+    this.passkeyGetStarted = page.getByTestId('get-started-button');
     this.createPasskey = page.getByRole('button', { name: 'Create Passkey' });
     this.useExistingPasskey = page.getByRole('button', { name: 'Use Existing Passkey' });
     this.useRecoveryPhrase = page.getByRole('button', { name: 'Use Recovery Phrase Instead' });
 
-    this.createWallet = this.getStarted.or(this.createPasskey).first();
+    this.createWallet = this.getStarted.or(this.createPasskey).or(this.passkeyGetStarted).first();
     this.restoreWallet = this.restoreFromBackup.or(this.useRecoveryPhrase).first();
   }
 

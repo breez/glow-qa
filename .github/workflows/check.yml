@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx playwright test --list
+      # The Android app's checks (android/), listed the same way: nothing runs.
+      - run: npx playwright test --list --config android/playwright.config.ts
       # The catalog (docs/test-plan.md) and the tests name the same flows.
       - run: npm run check:catalog
       # The scan that stops a mainnet report carrying a phrase still catches one.
