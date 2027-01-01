@@ -136,7 +136,7 @@ A41 to A50 are the app's own: the PIN, fingerprint unlock, the 12 words kept off
 3. The delivery speeds for that address and amount are checked; nothing is sent.
 4. A public Lightning address, looked up only and never paid.
 5. A fresh login code from stacker.news. Skipped if stacker.news is down.
-6. The emulator's camera is shown B's receive QR.
+6. B's receive QR is handed to the scanner in place of the camera's picture: the emulator's camera can't be aimed at it.
 
 Links from other apps and the camera are the app's own. So is C93: pulling a sheet up by its body is an Android touch a laptop mouse can't make. On Send, Android's Back button closes the whole sheet (C91). Elsewhere it closes what is open one step at a time (G14), and only with nothing open does it put Glow in the background (H39).
 

@@ -1,12 +1,14 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { PKG } from '../device';
-import { expect, test, walletB } from '../fixtures';
-import { backToGlow, onScreen, screen, sleep } from '../steps';
+import { env, expect, test } from '../fixtures';
+import { backToGlow, feedScanner, onScreen, screen, sleep } from '../steps';
 import { difference } from '../png';
 
 /**
- * The scanner: Android's camera question, the emulator's camera (its virtual
- * room, with B's receive QR hung on the wall by the workflow), and the scan
- * button's lit corners.
+ * The scanner: Android's camera question, B's receive QR read (made by the
+ * workflow, handed to the scanner in place of the camera's picture), and the
+ * scan button's lit corners.
  */
 
 const askAgain = async (phone: import('../device').Phone) => {
@@ -26,8 +28,9 @@ test('C88 Opens the scanner for the first time', async ({ phone, glow }) => {
   await phone.key('BACK');
 });
 
-test('C90 Scans B\'s receive QR with the camera', async ({ phone, glow }) => {
-  const address = await walletB.address();
+test('C90 Scans B\'s receive QR with the camera', async ({ glow }) => {
+  const address = readFileSync(path.join(env.state, 'b-address.txt'), 'utf8').trim();
+  await feedScanner(glow.page, readFileSync(path.join(env.state, 'b-qr.png')));
   await glow.wallet.scanButton.click();
   await expect(glow.page.getByText('Point camera at QR code')).toBeVisible({ timeout: 20_000 });
   await expect(glow.send.amountInput.or(glow.send.amountStepDestination).first(), 'Send opens on B\'s address, asking how much').toBeVisible({ timeout: 45_000 });

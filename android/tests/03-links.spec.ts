@@ -35,13 +35,30 @@ test('C82 Opens a lightning: link from another app, Glow open', async ({ phone, 
 test('C83 Opens a bitcoin: link to B\'s address carrying an amount', async ({ phone, glow }) => {
   const address = await walletB.address();
   await phone.openLink(`bitcoin:${address}?amount=0.00003`);
+  // The link's amount is taken as it is: no amount step, straight to how fast to deliver.
   await expect(glow.send.feeOptions.first(), 'Send on that address, asking how fast to deliver').toBeVisible({ timeout: 60_000 });
+  await expect(glow.send.amountInput, 'no amount asked: the link carries it').toBeHidden();
+  // The amount shows one step on, on the confirm step, which is left unconfirmed.
+  await glow.send.chooseFee('Slow');
+  await expect(glow.send.confirmButton, 'the confirm step').toBeVisible({ timeout: 60_000 });
   await expect(inSheet(glow, /3\s?000/), 'the link\'s amount, 3 000 sats').toBeVisible();
 });
 
 test('C84 Opens an lnurlp: link', async ({ phone, glow }) => {
   await phone.openLink('lnurlp://getalby.com/.well-known/lnurlp/hello');
-  await expect(glow.send.lnurlAmountInput, 'the amount screen of that Lightning address').toBeVisible({ timeout: 60_000 });
+  const refused = glow.page.getByText('Invalid payment destination').first();
+  await expect(glow.send.lnurlAmountInput.or(refused).first()).toBeVisible({ timeout: 60_000 });
+  if (await refused.isVisible()) {
+    // Told apart: the link refused, or the address out of reach from the emulator. Typed in by hand, it is the same address.
+    await glow.send.destinationInput.fill('');
+    await glow.send.enterDestination('hello@getalby.com');
+    const typed = await glow.send.lnurlAmountInput.isVisible({ timeout: 45_000 }).catch(() => false);
+    throw new Error(
+      typed
+        ? 'Glow calls the lnurlp: link an invalid destination, though the same address typed into Send opens its amount screen'
+        : 'Glow calls the lnurlp: link an invalid destination, and the same address typed into Send does not open either: getalby.com may be out of reach from the emulator'
+    );
+  }
 });
 
 test('C85 Opens a keyauth: link with a fresh Stacker News login code', async ({ phone, glow }) => {

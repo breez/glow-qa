@@ -210,6 +210,36 @@ export async function fingerprintPrompt(phone: Phone, timeout = 10_000) {
   return phone.waitForNative(/fingerprint|Touch the .*sensor|Use biometric|Unlock Glow|Enable .*unlock/i, timeout);
 }
 
+/**
+ * The scanner's camera picture replaced by a still image. The emulator's
+ * camera cannot be aimed at a code: its 3D room does not draw on the test
+ * machine. Glow's scanner reads the camera through the page, so the picture
+ * is handed over there, until the page loads again.
+ */
+export async function feedScanner(page: Page, png: Buffer): Promise<void> {
+  await page.evaluate(async (dataUrl) => {
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 720;
+      const ctx = canvas.getContext('2d')!;
+      const draw = () => {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, 720, 720);
+        ctx.drawImage(image, 60, 60, 600, 600);
+      };
+      draw();
+      const timer = setInterval(draw, 100);
+      const stream = canvas.captureStream(10);
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => clearInterval(timer));
+      return stream;
+    };
+  }, `data:image/png;base64,${png.toString('base64')}`);
+}
+
 /** The open sheet's text that matches, for the link checks. */
 export function inSheet(glow: GlowApp, text: string | RegExp): Locator {
   return topSheet(glow.page).getByText(text, { exact: typeof text === 'string' }).first();
