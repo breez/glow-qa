@@ -117,6 +117,9 @@ const firstLine = (s: string): string => {
     .map((l) => l.trim().replace(/^Error: /, ''))
     .filter(Boolean);
   if (lines.some((l) => /Target page, context or browser has been closed/.test(l))) return 'Glow closed, or its screen went away, in the middle of the check';
+  // A tap that never landed: what lay over the button.
+  const covering = lines.find((l) => /intercepts pointer events/.test(l));
+  if (covering) return `something lay over what was to be tapped: ${covering.replace(/^- /, '').slice(0, 160)}`;
   const plain = lines.find((l) => !/^(expect\(|Locator:|Expected|Received|Call log:|- |Timeout:|at |>?\s*\d+ \|)/.test(l));
   if (plain) return plain.replace(/^locator\.\w+: /, '').slice(0, 200);
   return /Timeout/i.test(s) ? 'what the check waited for never showed' : 'the check failed (the full report has the details)';

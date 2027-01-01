@@ -13,6 +13,9 @@ export const PKG = 'technology.breez.glow';
 /** The PIN the lock checks set, and take off again. Six digits, as Glow asks. */
 export const TEST_PIN = '314159';
 
+/** Android's fingerprint prompt, by its words. */
+export const FINGERPRINT_PROMPT = /fingerprint|Touch the .*sensor|Use biometric|Unlock Glow|Enable .*unlock/i;
+
 /** What a check says when the emulator is gone; the report then calls the run stopped. */
 export const EMULATOR_GONE = 'The emulator stopped.';
 

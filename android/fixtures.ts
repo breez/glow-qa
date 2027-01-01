@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import type { GlowApp } from '../src/pages/GlowApp';
-import { Phone, TEST_PIN } from './device';
+import { FINGERPRINT_PROMPT, Phone, TEST_PIN } from './device';
 
 /**
  * What the workflow hands the checks (.github/workflows/android.yml):
@@ -82,6 +82,33 @@ export function lockScreen(glow: GlowApp) {
   return glow.page.getByText(/^Enter your PIN to (unlock|continue)$/);
 }
 
+/**
+ * Glow's lock, over everything: its PIN pad, or, with fingerprint unlock on,
+ * only Glow's logo while Android's fingerprint prompt is up.
+ */
+export function lockLayer(glow: GlowApp) {
+  return glow.page.locator('div.fixed.inset-0[class*="z-[100000]"]');
+}
+
+/** Opens Glow's lock if it is up: the finger when Android asks for it, else the PIN. */
+export async function unlock(phone: Phone, glow: GlowApp): Promise<void> {
+  const layer = lockLayer(glow);
+  if (!(await layer.isVisible().catch(() => false))) return;
+  const pad = lockScreen(glow);
+  if (!(await pad.isVisible()) && (await phone.waitForNative(FINGERPRINT_PROMPT, 10_000))) {
+    await phone.adb('emu', 'finger', 'touch', '1');
+    await layer.waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {});
+  }
+  if (!(await layer.isVisible().catch(() => false))) return;
+  if (!(await pad.isVisible())) {
+    const other = await phone.waitForNative(/^(Cancel|Use PIN|Use your PIN)$/i, 5_000);
+    if (other) await phone.tap(other.x, other.y);
+  }
+  await pad.waitFor({ timeout: 15_000 });
+  await enterPin(glow);
+  await layer.waitFor({ state: 'hidden', timeout: 15_000 });
+}
+
 /** From the start screen to Restore from Backup, whichever shape the start screen has. */
 export async function openRestore(glow: GlowApp): Promise<void> {
   await glow.landing.waitForReady();
@@ -140,12 +167,9 @@ export async function toRegtest(phone: Phone, { reload = false }: { reload?: boo
   }
   const glow = await phone.glow();
   // A reload starts Glow's page afresh, which locks it when a PIN is set.
-  const locked = lockScreen(glow);
-  await expect(glow.wallet.balance.or(locked).first()).toBeVisible({ timeout: 120_000 });
-  if (await locked.isVisible()) {
-    await enterPin(glow);
-    await glow.wallet.balance.waitFor({ timeout: 60_000 });
-  }
+  await expect(glow.wallet.balance.or(lockScreen(glow)).or(lockLayer(glow)).first()).toBeVisible({ timeout: 120_000 });
+  await unlock(phone, glow);
+  await glow.wallet.balance.waitFor({ timeout: 60_000 });
   return glow;
 }
 
@@ -170,12 +194,9 @@ export async function ready(phone: Phone): Promise<GlowApp> {
   }
   let glow = await phone.glow();
   const signedOut = glow.landing.createWallet;
-  const locked = lockScreen(glow);
+  const locked = lockScreen(glow).or(lockLayer(glow));
   await expect(signedOut.or(locked).or(glow.wallet.balance).first(), 'Glow opens on its start screen, its lock or the wallet').toBeVisible({ timeout: 120_000 });
-  if (await locked.isVisible()) {
-    await enterPin(glow);
-    await locked.waitFor({ state: 'hidden' });
-  }
+  await unlock(phone, glow);
   if (await signedOut.isVisible()) {
     await walletsReady();
     await restoreA(phone, glow);

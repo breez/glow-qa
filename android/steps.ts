@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { GlowApp } from '../src/pages/GlowApp';
 import { topSheet } from '../src/pages/sheet';
-import { TEST_PIN, type Phone } from './device';
+import { FINGERPRINT_PROMPT, TEST_PIN, type Phone } from './device';
 import { enterPin, expect, lockScreen } from './fixtures';
 import { decodePng, type Box, type Pixels } from './png';
 
@@ -215,7 +215,7 @@ export async function touchFinger(phone: Phone): Promise<void> {
 
 /** Android's fingerprint prompt, if it is on screen. */
 export async function fingerprintPrompt(phone: Phone, timeout = 10_000) {
-  return phone.waitForNative(/fingerprint|Touch the .*sensor|Use biometric|Unlock Glow|Enable .*unlock/i, timeout);
+  return phone.waitForNative(FINGERPRINT_PROMPT, timeout);
 }
 
 /**
