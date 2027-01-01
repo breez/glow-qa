@@ -68,6 +68,23 @@ test('H41 Taps the scan button and closes the scanner', async ({ phone, glow }) 
 
 test('C89 Refuses the camera', async ({ phone, glow }) => {
   glow = await askAgain(phone);
+  // Each camera request Glow's page makes, and how it ends: allowed, refused, or never answered.
+  await glow.page.evaluate(() => {
+    const w = window as unknown as { __qaCamera: string[] };
+    const media = navigator.mediaDevices;
+    const real = media.getUserMedia.bind(media);
+    w.__qaCamera = [];
+    media.getUserMedia = (constraints) => {
+      const i = w.__qaCamera.push('never answered') - 1;
+      return real(constraints).then(
+        (stream) => ((w.__qaCamera[i] = 'allowed'), stream),
+        (err: Error) => {
+          w.__qaCamera[i] = `refused (${err?.name ?? 'error'})`;
+          throw err;
+        }
+      );
+    };
+  });
   try {
     await glow.wallet.scanButton.click();
     await phone.tapNative(/^(Don.t allow|Deny)$/i);
@@ -79,6 +96,14 @@ test('C89 Refuses the camera', async ({ phone, glow }) => {
     const unavailable = glow.page.getByText('Camera not available');
     if (!(await unavailable.waitFor({ timeout: 20_000 }).then(() => true, () => false))) {
       const stuck = await glow.page.getByText('Initializing camera...').isVisible();
+      // For the full report: whether Android asked again, whether the message ever comes, what the requests did.
+      const askedAgain = Boolean(await phone.waitForNative(/Allow .*Glow|^Don.t allow$/i, 2_000));
+      const later = await unavailable.waitFor({ timeout: 40_000 }).then(() => 'came after a minute', () => 'still missing after a minute');
+      const requests = await glow.page.evaluate(() => (window as unknown as { __qaCamera?: string[] }).__qaCamera ?? []).catch(() => []);
+      test.info().annotations.push({
+        type: 'details',
+        description: `camera requests: ${requests.join(', ') || 'none'}; Android asked again: ${askedAgain ? 'yes' : 'no'}; the message ${later}`,
+      });
       throw new Error(
         stuck
           ? 'after the camera is refused, the scanner stays on "Initializing camera..." and never says the camera is not available'

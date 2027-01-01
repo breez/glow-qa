@@ -19,7 +19,8 @@ done
 adb logcat -c
 adb logcat -v time '*:W' > "${RUNNER_TEMP:-/tmp}/logcat.txt" 2>&1 < /dev/null &
 logcat=$!
-npx playwright test --config android/playwright.config.ts
+# GLOW_ANDROID_ONLY, when set, runs only the checks it names (a pattern such as 'C88|C89').
+npx playwright test --config android/playwright.config.ts ${GLOW_ANDROID_ONLY:+--grep "$GLOW_ANDROID_ONLY"}
 echo "The checks ended with code $?."
 kill "$logcat" 2>/dev/null
 adb devices

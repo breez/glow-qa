@@ -154,8 +154,9 @@ export default class AndroidReporter implements Reporter {
     const at = result.error?.location ? ` (${path.basename(result.error.location.file)}:${result.error.location.line})` : '';
     // The failure fixture leaves it out where a wallet's words could be on screen.
     const snapshot = result.attachments.find((a) => a.name === 'screen-text')?.body?.toString('utf8') ?? '';
+    const more = result.annotations.find((a) => a.type === 'details')?.description;
     this.progress.add(
-      `${mark} ${test.title.slice(0, 90)} (${Math.round(result.duration / 1000)} s)${why}${at}`,
+      `${mark} ${test.title.slice(0, 90)} (${Math.round(result.duration / 1000)} s)${why}${at}${more ? ` [${more}]` : ''}`,
       this.done,
       this.total,
       this.failed,
