@@ -66,7 +66,15 @@ test('C89 Refuses the camera', async ({ phone, glow }) => {
       .poll(async () => /android\.permission\.CAMERA: granted=true/.test(await phone.shell(`dumpsys package ${PKG}`)), { message: 'the camera is refused', timeout: 10_000 })
       .toBe(false);
     glow = await backToGlow(phone);
-    await expect(glow.page.getByText('Camera not available'), 'after the refusal Glow says "Camera not available"').toBeVisible({ timeout: 20_000 });
+    const unavailable = glow.page.getByText('Camera not available');
+    if (!(await unavailable.waitFor({ timeout: 20_000 }).then(() => true, () => false))) {
+      const stuck = await glow.page.getByText('Initializing camera...').isVisible();
+      throw new Error(
+        stuck
+          ? 'after the camera is refused, the scanner stays on "Initializing camera..." and never says the camera is not available'
+          : 'after the camera is refused, Glow does not say "Camera not available"'
+      );
+    }
     // Android's WebView reports a refusal as such, so either of Glow's two wordings for it.
     await expect(glow.page.getByText(/^Camera access denied( or not available|\. Please allow camera access and try again\.)$/)).toBeVisible();
     await expect(glow.page.getByRole('button', { name: 'Pick image from gallery' }), 'picking an image is still offered').toBeVisible();
