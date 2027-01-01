@@ -146,6 +146,22 @@ export async function lockAfter(glow: GlowApp, seconds: number): Promise<void> {
   await glow.page.getByRole('combobox', { name: 'Lock automatically' }).selectOption(String(seconds));
 }
 
+/**
+ * Whether Glow's page was told it went to the background (Glow's lock on
+ * leaving listens for exactly that), from a mark set before leaving.
+ */
+export async function watchVisibility(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __qaVisibility?: string[] };
+    w.__qaVisibility = [];
+    document.addEventListener('visibilitychange', () => w.__qaVisibility?.push(document.visibilityState));
+  });
+}
+
+export async function visibilitySeen(page: Page): Promise<string[] | null> {
+  return page.evaluate(() => (window as unknown as { __qaVisibility?: string[] }).__qaVisibility ?? null).catch(() => null);
+}
+
 /** Leaves Glow for the home screen, waits, and comes back to it from its icon. */
 export async function leaveAndReturn(phone: Phone, seconds: number): Promise<GlowApp> {
   await phone.key('HOME');

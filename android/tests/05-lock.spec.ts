@@ -14,6 +14,8 @@ import {
   sleep,
   switchFor,
   touchFinger,
+  visibilitySeen,
+  watchVisibility,
 } from '../steps';
 
 /**
@@ -61,8 +63,16 @@ test('A42 Creates a PIN and repeats it right', async ({ glow }) => {
 test('A43 With auto-lock at Immediately, leaves Glow and comes back', async ({ phone, glow }) => {
   await setPin(glow);
   await lockAfter(glow, 0);
+  await watchVisibility(glow.page);
   glow = await leaveAndReturn(phone, 3);
-  await expect(lockScreen(glow), 'asked for the PIN').toBeVisible({ timeout: 15_000 });
+  if (!(await lockScreen(glow).waitFor({ timeout: 15_000 }).then(() => true, () => false))) {
+    const seen = await visibilitySeen(glow.page);
+    throw new Error(
+      seen?.includes('hidden')
+        ? 'Glow did not ask for the PIN on coming back, though its page was told it had gone to the background'
+        : `Glow did not ask for the PIN on coming back; its page was never told it had gone to the background (${seen === null ? 'the page was loaded again' : 'no change seen'})`
+    );
+  }
   await enterPin(glow, '000000');
   await expect(glow.page.getByText('Incorrect PIN'), 'a wrong PIN is refused').toBeVisible();
   await sleep(800);
