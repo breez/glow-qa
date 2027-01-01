@@ -1,7 +1,81 @@
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter';
 import { EMULATOR_GONE } from './device';
+
+/**
+ * The run's progress, check by check, as a check on the pull request or commit
+ * ("Android checks, as they run"), so a long run can be read while it goes.
+ * GitHub gives out a job's log only once the job has ended.
+ */
+class Progress {
+  private id: number | null = null;
+  private chain: Promise<unknown> = Promise.resolve();
+  private readonly lines: string[] = [];
+  private readonly api = process.env.GITHUB_REPOSITORY ? `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/check-runs` : '';
+  private readonly token = process.env.GH_TOKEN ?? '';
+  private readonly sha = process.env.PROGRESS_SHA ?? '';
+  /** Neighbouring pairs of the wallets' words: a line carrying one is never posted. */
+  private readonly pairs: string[] = [];
+
+  constructor() {
+    try {
+      const wallets = JSON.parse(readFileSync(process.env.GLOW_WALLETS ?? '', 'utf8')) as Record<string, { phrase?: string }>;
+      for (const { phrase = '' } of Object.values(wallets)) {
+        const w = phrase.trim().toLowerCase().split(/\s+/);
+        for (let i = 0; i + 1 < w.length; i++) this.pairs.push(`${w[i]} ${w[i + 1]}`);
+      }
+    } catch {
+      // No wallets file: nothing to hide.
+    }
+  }
+
+  private get on(): boolean {
+    return Boolean(this.api && this.token && this.sha);
+  }
+
+  private call(method: string, url: string, body: object): Promise<unknown> {
+    return fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${this.token}`, Accept: 'application/vnd.github+json' },
+      body: JSON.stringify(body),
+    })
+      .then((r) => r.json())
+      .catch(() => null);
+  }
+
+  start(total: number): void {
+    if (!this.on) return;
+    this.chain = this.call('POST', this.api, {
+      name: 'Android checks, as they run',
+      head_sha: this.sha,
+      status: 'in_progress',
+      output: { title: `0 of ${total} done`, summary: 'Starting.' },
+    }).then((r) => {
+      this.id = (r as { id?: number } | null)?.id ?? null;
+    });
+  }
+
+  add(line: string, done: number, total: number, failed: number): void {
+    const plain = line.toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ');
+    this.lines.push(this.pairs.some((p) => plain.includes(p)) ? line.split(':')[0] + ': (details in the report)' : line);
+    if (!this.on) return;
+    const summary = this.lines.join('\n');
+    this.chain = this.chain.then(() =>
+      this.id ? this.call('PATCH', `${this.api}/${this.id}`, { output: { title: `${done} of ${total} done, ${failed} failed`, summary } }) : null
+    );
+  }
+
+  end(title: string): Promise<unknown> {
+    if (!this.on) return Promise.resolve();
+    this.chain = this.chain.then(() =>
+      this.id
+        ? this.call('PATCH', `${this.api}/${this.id}`, { status: 'completed', conclusion: 'neutral', output: { title, summary: this.lines.join('\n') || 'Nothing ran.' } })
+        : null
+    );
+    return this.chain;
+  }
+}
 
 /**
  * Writes the run's results.json for android/report.mjs: one entry per check
@@ -41,8 +115,22 @@ export default class AndroidReporter implements Reporter {
   /** The last check that ran before the emulator went away. */
   private lastRan = '';
   private emulatorGone = false;
+  private readonly progress = new Progress();
+  private total = 0;
+  private done = 0;
+  private failed = 0;
+
+  onBegin(_config: unknown, suite: { allTests(): TestCase[] }): void {
+    this.total = suite.allTests().length;
+    this.progress.start(this.total);
+  }
 
   onTestEnd(test: TestCase, result: TestResult): void {
+    this.done++;
+    if (result.status !== 'passed' && result.status !== 'skipped') this.failed++;
+    const mark = result.status === 'passed' ? '✅' : result.status === 'skipped' ? '⚪' : '❌';
+    const why = result.status === 'passed' ? '' : `: ${result.error ? firstLine(result.error.message ?? '') : ([...result.annotations, ...test.annotations].find((a) => a.type === 'skip')?.description ?? '')}`;
+    this.progress.add(`${mark} ${test.title.slice(0, 90)} (${Math.round(result.duration / 1000)} s)${why}`, this.done, this.total, this.failed);
     mkdirSync(this.dir, { recursive: true });
     const isTour = test.title.startsWith('Tour: ');
     const status: Entry['status'] =
@@ -84,7 +172,8 @@ export default class AndroidReporter implements Reporter {
     });
   }
 
-  onEnd(result: FullResult): void {
+  async onEnd(result: FullResult): Promise<void> {
+    await this.progress.end(`Done: ${this.done} of ${this.total}, ${this.failed} failed${this.emulatorGone ? ', the emulator stopped' : ''}`);
     mkdirSync(this.dir, { recursive: true });
     writeFileSync(
       path.join(this.dir, 'results.json'),

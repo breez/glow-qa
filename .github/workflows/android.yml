@@ -24,6 +24,8 @@ on:
 
 permissions:
   contents: read
+  # The run's progress, check by check, shown as a check of its own while it goes.
+  checks: write
 
 jobs:
   android:
@@ -45,6 +47,7 @@ jobs:
       GLOW_WALLETS: ${{ github.workspace }}/../wallets.json
       GLOW_ANDROID_STATE: ${{ github.workspace }}/../wallets
       GLOW_ANDROID_REPORT: ${{ github.workspace }}/android-report
+      PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
