@@ -1,0 +1,52 @@
+name: Android app
+
+# The Android app's own track (docs/android-plan.md), on an emulator. For now a
+# trial: install the newest Play-identical build of glow-app, open it, and read
+# the first screen. The checks come once the app is known to run here.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android.yml'
+      - 'android/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # glow-app's build files need a key that can read that repository's Actions.
+      GH_TOKEN: ${{ secrets.GLOW_APP_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      # The newest release build's universal APK: the same file Google Play serves.
+      - name: Fetch the app
+        run: |
+          set -euo pipefail
+          art=$(gh api 'repos/breez/glow-app/actions/artifacts?per_page=100' \
+            --jq '[.artifacts[] | select((.name | test("^glow-[0-9.]+-apk$")) and (.expired | not))] | first')
+          [ -n "$art" ] && [ "$art" != null ] || { echo "::error::No Android build of glow-app in the last 30 days."; exit 1; }
+          echo "Build: $(jq -r '.name + ", made " + .created_at + " on " + .workflow_run.head_branch' <<< "$art")"
+          gh api "$(jq -r .archive_download_url <<< "$art")" > "$RUNNER_TEMP/app.zip" \
+            || { echo "::error::Could not download glow-app's build file: this repository needs a GLOW_APP_TOKEN secret that can read glow-app's Actions."; exit 1; }
+          unzip -q -o "$RUNNER_TEMP/app.zip" -d "$RUNNER_TEMP/app"
+          ls "$RUNNER_TEMP"/app/*.apk
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The app is built for phone chips (arm64); this x86_64 image translates them.
+      - name: Open the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash android/trial.sh "$RUNNER_TEMP"/app/*.apk
