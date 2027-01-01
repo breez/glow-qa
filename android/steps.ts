@@ -273,6 +273,10 @@ export async function feedScanner(page: Page, png: Buffer): Promise<void> {
       stream.getVideoTracks()[0]?.addEventListener('ended', () => clearInterval(timer));
       return stream;
     };
+    // The scanner reads with the browser's own code reader when there is one; on the emulator that
+    // reader depends on a Google Play services part that is there in some runs and not others.
+    // Without it, the scanner reads with its own.
+    delete (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector;
   }, `data:image/png;base64,${png.toString('base64')}`);
 }
 

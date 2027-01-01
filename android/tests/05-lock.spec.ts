@@ -1,4 +1,4 @@
-import { enterPin, expect, lockScreen, notes, test } from '../fixtures';
+import { enterPin, expect, lockLayer, lockScreen, notes, test } from '../fixtures';
 import { brightness, decodePng } from '../png';
 import {
   backToGlow,
@@ -111,10 +111,12 @@ test('A45 Enters wrong PINs until Glow makes them wait', async ({ phone, glow })
   await sleep(800);
   await enterPin(glow);
   await expect(wait, 'during the wait, even the right PIN is not accepted').toBeVisible();
-  await expect(glow.wallet.balance).toBeHidden();
+  // The wallet is on the page all along, under the lock: the lock staying up is what counts.
+  await expect(lockLayer(glow), 'still locked').toBeVisible();
   await sleep(31_000);
   await enterPin(glow);
-  await expect(glow.wallet.balance, 'after the wait, the right PIN opens the wallet').toBeVisible({ timeout: 30_000 });
+  await expect(lockLayer(glow), 'after the wait, the right PIN opens the wallet').toBeHidden({ timeout: 30_000 });
+  await expect(glow.wallet.balance).toBeVisible();
 });
 
 test('A46 Turns fingerprint unlock on, closes and reopens Glow, touches the sensor', async ({ phone, glow }) => {
