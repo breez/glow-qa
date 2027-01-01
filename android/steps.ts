@@ -69,6 +69,11 @@ export async function openLockScreen(glow: GlowApp, { pin = TEST_PIN }: { pin?: 
   const create = glow.page.getByRole('button', { name: 'Create PIN' });
   const gate = glow.page.getByText('Enter your PIN to continue');
   const options = glow.page.getByText('Deactivate PIN');
+  // Left on its PIN screen (after a mismatch Glow asks for a new PIN again): back to its options.
+  if (await glow.page.getByText(/^(Choose a PIN|Confirm your PIN)$/).isVisible().catch(() => false)) {
+    await glow.page.getByRole('button', { name: /^(Go back|Back)$/ }).last().click();
+    await sleep(600);
+  }
   if (!(await create.or(options).first().isVisible().catch(() => false))) {
     const row = glow.page.getByRole('button', { name: 'Lock Screen', exact: true });
     if (!(await row.isVisible().catch(() => false))) await glow.openSettings();
