@@ -177,6 +177,11 @@ jobs:
             rm -rf ../report/html/*/trace
           fi
           mkdir -p runs && mv ../report "runs/$RUN_FOLDER"
+          # Reports are kept 30 days. A run folder's name starts with its date.
+          cutoff=$(date -u -d '30 days ago' +%F)
+          for dir in runs/*/; do
+            if [[ "$(basename "$dir" | cut -c1-10)" < "$cutoff" ]]; then rm -rf "$dir"; fi
+          done
           # What the next run compares against: new, still open or fixed.
           cp "runs/$RUN_FOLDER/open-problems.json" . 2>/dev/null || true
           cp ../results/where-it-ran.json ../results/where-it-ran.md . 2>/dev/null || true
@@ -192,8 +197,12 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git commit -qm "Report $RUN_FOLDER"
-          git push -q
+          # GitHub keeps deleted files in a repository's history, so the history is cut
+          # to this one commit: the repository holds only the reports it shows. The lease
+          # refuses the push if anything else reached main since the checkout.
+          base=$(git rev-parse HEAD)
+          commit=$(git commit-tree "$(git write-tree)" -m "Report $RUN_FOLDER")
+          git push -q --force-with-lease="main:$base" origin "$commit:refs/heads/main"
       # After publishing, so the report link works. This step decides how the run ends: it
       # fails when there was no report to post or Slack refused it, in any channel.
       # The report goes to the channel that the SLACK_CHANNEL variable names.

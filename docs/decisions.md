@@ -85,6 +85,7 @@ One row per feature. **Covered** is what runs automatically; **Stops at** is the
 
 Newest first.
 
+- **2027-01-01** — The reports repo keeps 30 days of reports (Ivan). It held 223 MB after 16 runs and never deleted anything, heading past GitHub's recommended 1 GB in a few months; at 30 days it stays around 500 MB, about 800 MB in a stretch of large failures. The history is cut to one commit on each publish, since deleting files alone does not shrink it.
 - **2026-12-28** — The real regtest exit (I19 to I21, I24) runs on GitHub every weekend, on a wallet used only for it, so it needs no laptop and cannot disturb the daily runs (Erdem). Monday's report says whether it landed.
 - **2026-12-28** — The local-only flows (I26–I34) run in GitHub Actions every weekday, beside the mainnet run and in its Slack report, so the suite no longer needs the tester's machine for them (Erdem). The operators' image is private: the job pulls it with a read-only token, never caches or uploads it, and never runs for a pull request.
 - **2026-12-18** — One catalog for both networks, each flow in one place (from the Dec 17 meeting). A flow runs on mainnet only when regtest turns its feature off or does it another way; the other 169 shared flows are tagged `@regtest` with the reason `catalogSplit`. A run with mainnet now picks 48 flows per browser instead of 182, and 42 paying ones instead of 105. The on-chain run stays whole on either network, because its flows share their transactions (D1–D21).
