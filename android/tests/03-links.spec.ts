@@ -45,6 +45,11 @@ test('C83 Opens a bitcoin: link to B\'s address carrying an amount', async ({ ph
 });
 
 test('C84 Opens an lnurlp: link', async ({ phone, glow }) => {
+  // The public address is looked up first from the test machine: when its service is down, there is nothing to open.
+  const up = await fetch('https://getalby.com/.well-known/lnurlp/hello', { signal: AbortSignal.timeout(20_000) })
+    .then((r) => r.status)
+    .catch((err: Error) => err.message);
+  test.skip(up !== 200, `getalby.com, where the public Lightning address lives, did not answer (${up})`);
   await phone.openLink('lnurlp://getalby.com/.well-known/lnurlp/hello');
   const refused = glow.page.getByText('Invalid payment destination').first();
   await expect(glow.send.lnurlAmountInput.or(refused).first()).toBeVisible({ timeout: 60_000 });
