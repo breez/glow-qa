@@ -2,8 +2,7 @@
 /**
  * Keeps the catalog (docs/test-plan.md) and the tests in step. Fails when:
  * - a test title starts with an ID that has no catalog row;
- * - a catalog row has no test, unless its "Runs on" is `manual` or `—`
- *   (phone-only flows, whose code is not in this repo);
+ * - a catalog row has no test, unless its "Runs on" is `manual`;
  * - a group's count in the "The nine groups" table differs from its rows.
  * Stdlib only, no browser: runs in check.yml on every pull request.
  */
@@ -13,7 +12,7 @@ import { join } from 'node:path';
 const ID = String.raw`(?:DEV-)?[A-I]\d+`;
 const catalog = readFileSync('docs/test-plan.md', 'utf8');
 
-// Catalog rows: | ID | User does | Must be true | Runs on | Phone |
+// Catalog rows: | ID | User does | Must be true | Runs on |
 const rows = new Map();
 for (const line of catalog.split('\n')) {
   const m = line.match(new RegExp(`^\\| (${ID}) \\|`));

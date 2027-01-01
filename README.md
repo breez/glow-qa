@@ -4,24 +4,24 @@ Automated regression tests for Glow: the web wallet at glow-app.co and the Glow 
 
 ## At a glance
 
-359 flows in nine groups. Each flow has a stable ID that starts with its group's letter, for example C40.
+329 flows in nine groups, and the Android app's own track of 42. Each flow has a stable ID that starts with its group's letter, for example C40.
 
 | Group | Covers | Flows |
 |---|---|---|
-| A | Getting in and staying signed in | 51 |
-| B | Receiving bitcoin | 31 |
-| C | Sending bitcoin | 102 |
+| A | Getting in and staying signed in | 41 |
+| B | Receiving bitcoin | 30 |
+| C | Sending bitcoin | 90 |
 | D | On-chain deposits and refunds | 21 |
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |
-| G | Balance and payment history | 18 |
-| H | Settings, buying bitcoin, error messages | 55 |
+| G | Balance and payment history | 17 |
+| H | Settings, buying bitcoin, error messages | 49 |
 | I | Unilateral exit | 38 |
 
 **Platforms**
 
 - **Web:** glow-app.co in Chrome and Safari, at phone size (375×812) and set to English. Some flows run in Chrome only, for example passkeys and the on-chain run; the catalog says which. Desktop sizes are not tested.
-- **Android:** the Glow app from Google Play, on the tester's phone over USB. The catalog's Phone column says which flows run there.
+- **Android:** the Glow app's own track: what the app does differently from the web, a few payments and a tour of its screens, on an Android emulator in GitHub Actions every weekday. See the [Android plan](docs/android-plan.md).
 
 ## Where tests run
 
@@ -30,7 +30,7 @@ Automated regression tests for Glow: the web wallet at glow-app.co and the Glow 
 | Hosted regtest | Fake | In GitHub Actions every weekday, and on the tester's machine |
 | Mainnet | Real | Only on the tester's machine, within a budget |
 | Local setup (Docker) | Fake | In GitHub Actions every weekday, for I26–I34; also on the tester's machine |
-| Phone | Both | Only on the tester's machine |
+| Android emulator | Fake | In GitHub Actions every weekday: the [Android plan](docs/android-plan.md) |
 | Manual | Real | By hand: F27 (being paid dollars from another chain) and a real MoonPay purchase |
 
 Before each run, the planner gives every flow one place and prints the plan. A flow that cannot run is listed as skipped, with the reason. Mainnet comes first wherever a flow can safely run there. Otherwise hosted regtest runs it.
@@ -72,6 +72,7 @@ Other commands, including mainnet runs, are in the [runbook](docs/runbook.md#com
 | Document | Read it to |
 |---|---|
 | [Test catalog](docs/test-plan.md) | Find a test by ID: what the user does, what must be true, where it runs |
+| [Android plan](docs/android-plan.md) | See what the Android app is checked on every morning, and what stays by hand |
 | [Runbook](docs/runbook.md) | Run, fund or fix the suite: money safety, wallets, local setup, the phone, CI |
 | [Decisions](docs/decisions.md) | See open questions, accepted exceptions, what is not tested and why |
 

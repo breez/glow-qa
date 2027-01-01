@@ -200,7 +200,7 @@ Glow's own test network, on Docker: three operators, a Bitcoin node and a chain 
 
 ## The phone
 
-The Glow Android app from Google Play, on the tester's Redmi A5 (Android 15), driven over a USB cable: taps, typing, the screen's text and screenshots. The phone's automation is not in this repo. The catalog's **Phone** column uses the same markers as **Runs on**.
+The Glow Android app from Google Play, on the tester's Redmi A5 (Android 15), driven over a USB cable: taps, typing, the screen's text and screenshots. The phone's automation is not in this repo. What the app is checked on every morning, on an emulator in GitHub Actions, is the [Android plan](android-plan.md); this section is the tester's own runs on the phone, from the full phone list kept on the tester's machine.
 
 - **The build first.** Every phone run reads the app's build number and finds the build it belongs to: the team's test build when there is one, otherwise the latest release. Results are for that build, not for glow-app.co. What the build doesn't carry yet is left out, and the report says which.
 - **One app, two networks.** Regtest is developer mode → Network → Regtest. The app forgets it on close or logout, so a test that does either switches back first. The run ends on mainnet with developer mode off. The app has the hosted servers built in, so the local setup is out of reach.
