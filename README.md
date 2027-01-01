@@ -4,13 +4,13 @@ Automated regression tests for Glow: the web wallet at glow-app.co and the Glow 
 
 ## At a glance
 
-329 flows in nine groups, and the Android app's own track of 42. Each flow has a stable ID that starts with its group's letter, for example C40.
+330 flows in nine groups, and the Android app's own track of 42. Each flow has a stable ID that starts with its group's letter, for example C40.
 
 | Group | Covers | Flows |
 |---|---|---|
 | A | Getting in and staying signed in | 41 |
 | B | Receiving bitcoin | 30 |
-| C | Sending bitcoin | 90 |
+| C | Sending bitcoin | 91 |
 | D | On-chain deposits and refunds | 21 |
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |

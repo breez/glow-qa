@@ -71,7 +71,7 @@ Every flow belongs to one of nine groups. A new feature goes into one of these. 
 |---|---|---|
 | A | Getting in and staying signed in | 41 |
 | B | Receiving bitcoin | 30 |
-| C | Sending bitcoin | 90 |
+| C | Sending bitcoin | 91 |
 | D | On-chain deposits and refunds | 21 |
 | E | Stable balance | 11 |
 | F | Cross-chain USDC/USDT | 32 |
@@ -295,6 +295,7 @@ This group covers paying out: entering a destination, choosing an amount, the fe
 | C100 | Pays a Lightning address whose service answers with a thank-you message, then opens the payment | The message is in the details (played service) | regtest, paid |
 | C101 | Is cut off as in C98 | While still cut off, the balance is what it was before the send | regtest, paid [2] |
 | C102 | Pays a Lightning address and is cut off right after the payment goes out, then reopens Glow | The payment is in the history as sent, no longer Unconfirmed, with the service's thank-you message in its details (played service) | regtest, paid |
+| C103 | Pays a Lightning address whose service answers with a thank-you message, and stays on the Payment Sent screen | The message is on that screen (played service) | regtest, paid |
 
 C81 to C91 and C93 are the Android app's own, in the [Android plan](android-plan.md).
 
