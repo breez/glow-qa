@@ -48,6 +48,8 @@ jobs:
       GLOW_ANDROID_STATE: ${{ github.workspace }}/../wallets
       GLOW_ANDROID_REPORT: ${{ github.workspace }}/android-report
       PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      # For now: only the lock checks, to see whether Glow hears of the leaving.
+      GLOW_ANDROID_ONLY: 'A4[1-9]'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

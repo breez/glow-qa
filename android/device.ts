@@ -45,7 +45,12 @@ export class Phone {
   /** The phone of this worker, for steps that are handed only Glow's page. */
   static current: Phone | null = null;
 
-  private constructor(readonly device: AndroidDevice) {}
+  /** The emulator's adb name, kept for the moments the connection is let go. */
+  readonly serial: string;
+
+  private constructor(public device: AndroidDevice) {
+    this.serial = device.serial();
+  }
 
   /**
    * After a failed check Playwright starts afresh and connects again; adb can
@@ -69,13 +74,38 @@ export class Phone {
     await this.device.close().catch(() => {});
   }
 
+  /**
+   * Leaves Glow for the home screen and comes back from its icon, with the
+   * test machine let go of Glow's page meanwhile. While it is attached,
+   * Android never tells the page it has gone to the background, so Glow's
+   * lock never hears of the leaving (on the Redmi, with nothing attached, it
+   * does). Connected again afterwards; the page is found afresh.
+   */
+  async leaveUnwatched(seconds: number): Promise<void> {
+    await this.device.close().catch(() => {});
+    this.cached = null;
+    await this.adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+    await new Promise((r) => setTimeout(r, seconds * 1_000));
+    await this.adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1');
+    await new Promise((r) => setTimeout(r, 1_500));
+    for (let i = 0; i < 6; i++) {
+      const [device] = await _android.devices({ omitDriverInstall: true }).catch(() => []);
+      if (device) {
+        this.device = device;
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 5_000));
+    }
+    throw new Error(EMULATOR_GONE);
+  }
+
   async shell(command: string): Promise<string> {
     return (await within(this.device.shell(command), 90_000, command.split(' ').slice(0, 2).join(' '))).toString();
   }
 
   /** adb on the test machine, for what the device's own shell cannot do (the emulator's finger). */
   async adb(...args: string[]): Promise<string> {
-    const { stdout } = await run('adb', ['-s', this.device.serial(), ...args], { timeout: 120_000 });
+    const { stdout } = await run('adb', ['-s', this.serial, ...args], { timeout: 120_000 });
     return stdout;
   }
 
