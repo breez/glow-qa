@@ -39,7 +39,7 @@ test('A8 Restores with their phrase', { tag: '@words' }, async ({ phone }) => {
   if (!(await glow.landing.createWallet.isVisible({ timeout: 30_000 }).catch(() => false))) {
     await glow.logOut();
   }
-  await restoreA(glow);
+  await restoreA(phone, glow);
   glow = await toRegtest(phone);
   const expected = notes.read().balanceBeforeLogout;
   await expect.poll(() => glow.wallet.balanceSats(), { message: 'the same wallet comes back, with its balance', timeout: 90_000 }).toBe(

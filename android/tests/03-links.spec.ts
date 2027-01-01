@@ -81,7 +81,7 @@ test('C91 Presses Back on Send\'s amount step; separately, on Send\'s Contacts l
 
   await glow.openSend();
   await glow.send.contactsButton.click();
-  await expect(glow.page.getByPlaceholder(/Search contacts/i).or(glow.page.getByText(/No contacts|contacts yet/i)).first(), 'the Contacts list').toBeVisible();
+  await expect(glow.page.getByRole('heading', { name: 'Contacts', level: 2 }), 'the Contacts list').toBeVisible();
   await phone.key('BACK');
   await expect(glow.send.destinationInput, 'Back on the Contacts list closes Send').toBeHidden({ timeout: 10_000 });
   await expect(glow.wallet.balance).toBeVisible();

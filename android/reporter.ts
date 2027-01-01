@@ -15,14 +15,22 @@ interface Entry {
   picture?: string;
 }
 
-const firstLine = (s: string) =>
-  s
-    // Playwright's colours and its "Expected/Received" block: the first plain sentence is the news.
+/**
+ * The news of a failure in one plain line: the check's own words when it gave
+ * some, else what Playwright says in its first plain sentence, with its
+ * locator and call-log lines left out.
+ */
+const firstLine = (s: string): string => {
+  const lines = s
     .replace(/\u001b\[[0-9;]*m/g, '')
     .split('\n')
-    .map((l) => l.trim())
-    .find((l) => l && !/^(Error: )?expect\(/.test(l))
-    ?.replace(/^Error: /, '') ?? '';
+    .map((l) => l.trim().replace(/^Error: /, ''))
+    .filter(Boolean);
+  if (lines.some((l) => /Target page, context or browser has been closed/.test(l))) return 'Glow closed, or its screen went away, in the middle of the check';
+  const plain = lines.find((l) => !/^(expect\(|Locator:|Expected|Received|Call log:|- |Timeout:|at |>?\s*\d+ \|)/.test(l));
+  if (plain) return plain.replace(/^locator\.\w+: /, '').slice(0, 200);
+  return /Timeout/i.test(s) ? 'what the check waited for never showed' : 'the check failed (the full report has the details)';
+};
 
 export default class AndroidReporter implements Reporter {
   private readonly dir = process.env.GLOW_ANDROID_REPORT ?? 'android-report';

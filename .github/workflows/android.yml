@@ -68,17 +68,31 @@ jobs:
             unzip -q -o "$RUNNER_TEMP/$2.zip" -d "$RUNNER_TEMP/$2"
             ls "$RUNNER_TEMP/$2"/*.apk | head -1
           }
+          # A build carrying Google Play's license check closes itself on a phone without
+          # Google Play, as the emulator is: such a build cannot be tested here.
+          playcheck() { unzip -p "$1" 'classes*.dex' | grep -a -q 'com/pairip'; }
           version=$(jq -r '.name | capture("glow-(?<v>[0-9.]+)-apk").v' <<< "$newest")
-          echo "GLOW_APP_VERSION=$version" >> "$GITHUB_ENV"
-          echo "GLOW_APK=$(fetch "$newest" app)" >> "$GITHUB_ENV"
-          echo "The app: Glow $version, built $(jq -r .created_at <<< "$newest")"
-          before=$(jq -c --arg n "$(jq -r .name <<< "$newest")" '[.[] | select(.name != $n)][0] // empty' "$RUNNER_TEMP/builds.json")
-          if [ -n "$before" ]; then
-            echo "GLOW_APK_BEFORE=$(fetch "$before" app-before)" >> "$GITHUB_ENV"
-            echo "The build before it: $(jq -r .name <<< "$before")"
-          else
-            echo "No earlier build in the last 30 days: the update check (A50) is skipped."
+          apk=$(fetch "$newest" app)
+          if playcheck "$apk"; then
+            echo "::error::Glow $version carries Google Play's license check, which closes it on a phone without Google Play."
+            exit 1
           fi
+          echo "GLOW_APP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "GLOW_APK=$apk" >> "$GITHUB_ENV"
+          echo "The app: Glow $version, built $(jq -r .created_at <<< "$newest")"
+          # The newest earlier version that can run here, for the update check (A50).
+          n=0
+          for name in $(jq -r --arg n "$(jq -r .name <<< "$newest")" '[.[] | select(.name != $n) | .name] | unique | reverse | .[]' "$RUNNER_TEMP/builds.json"); do
+            n=$((n + 1))
+            candidate=$(fetch "$(jq -c --arg n "$name" '[.[] | select(.name == $n)][0]' "$RUNNER_TEMP/builds.json")" "before-$n")
+            if playcheck "$candidate"; then
+              echo "$name carries Google Play's license check: not usable for the update check."
+              continue
+            fi
+            echo "GLOW_APK_BEFORE=$candidate" >> "$GITHUB_ENV"
+            echo "The build before it: $name"
+            break
+          done
 
       # Wallet A (the app's) and wallet B (this machine's), new for the run. The words are
       # hidden in the log; B's helper funds A meanwhile and stays up for the checks.

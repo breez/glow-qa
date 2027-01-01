@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
 import type { GlowApp } from '../src/pages/GlowApp';
 import { Phone, TEST_PIN } from './device';
 
@@ -16,6 +16,7 @@ export const env = {
   wallets: process.env.GLOW_WALLETS ?? '',
   state: process.env.GLOW_ANDROID_STATE ?? '',
   report: process.env.GLOW_ANDROID_REPORT ?? 'android-report',
+  version: process.env.GLOW_APP_VERSION ?? '',
 };
 
 /** Wallet A's words. Typed into Glow, never printed. */
@@ -94,28 +95,33 @@ export async function openRestore(glow: GlowApp): Promise<void> {
 
 /**
  * A wallet opened on mainnet is given a Lightning address on breez.cash, so
- * the workflow blocks breez.cash for the emulator. Checked from Glow's own
- * page before any wallet is opened: if it can be reached, nothing is opened.
+ * the workflow blocks breez.cash for the emulator. Checked from the
+ * emulator's own shell before any wallet is opened: glow-app.co must resolve
+ * (the network is up) and breez.cash must not. Glow's page cannot tell the
+ * two apart: its security headers refuse test requests to other sites.
  */
-export async function breezCashBlocked(page: Page): Promise<void> {
-  const reach = (url: string) =>
-    page.evaluate(async (u) => {
-      try {
-        await fetch(u, { mode: 'no-cors', cache: 'no-store' });
-        return true;
-      } catch {
-        return false;
-      }
-    }, url);
-  if (await reach('https://breez.cash/')) {
-    throw new Error('The emulator can reach breez.cash, where a wallet opened on mainnet is given a Lightning address: no wallet was opened.');
+let blockChecked = false;
+export async function breezCashBlocked(phone: Phone): Promise<void> {
+  if (blockChecked) return;
+  const resolves = async (host: string) => {
+    const out = await phone.shell(`ping -c1 -W3 ${host} 2>&1`);
+    const ip = /PING \S+ \(([\d.]+)\)/.exec(out)?.[1];
+    return ip && ip !== '0.0.0.0' ? ip : null;
+  };
+  let up: string | null = null;
+  for (let i = 0; i < 20 && !up; i++) {
+    up = await resolves('glow-app.co');
+    if (!up) await new Promise((r) => setTimeout(r, 3_000));
   }
-  if (!(await reach('https://glow-app.co/'))) throw new Error('The emulator cannot reach the internet.');
+  if (!up) throw new Error('The emulator could not look up glow-app.co, so the block on breez.cash could not be checked: no wallet was opened.');
+  const cash = await resolves('breez.cash');
+  if (cash) throw new Error(`The emulator can reach breez.cash (${cash}), where a wallet opened on mainnet is given a Lightning address: no wallet was opened.`);
+  blockChecked = true;
 }
 
 /** Brings wallet A back from its words, on whatever network Glow is on. */
-export async function restoreA(glow: GlowApp): Promise<void> {
-  await breezCashBlocked(glow.page);
+export async function restoreA(phone: Phone, glow: GlowApp): Promise<void> {
+  await breezCashBlocked(phone);
   await openRestore(glow);
   await glow.restore.phraseInput.fill(phraseA());
   await glow.restore.confirm.click();
@@ -153,7 +159,11 @@ export async function onRegtest(glow: GlowApp): Promise<boolean> {
  * right here, so one failure does not take the next checks down with it.
  */
 export async function ready(phone: Phone): Promise<GlowApp> {
-  if (!(await phone.installed())) await phone.install(env.apk);
+  // The newest build, whatever a check before left installed (A50 puts an older one on).
+  if (!(await phone.installed()) || (env.version && (await phone.version()) !== env.version)) {
+    await phone.uninstall();
+    await phone.install(env.apk);
+  }
   if (!(await phone.pid()) || !(await phone.inFront())) {
     await phone.launch();
     await new Promise((r) => setTimeout(r, 3_000));
@@ -161,14 +171,14 @@ export async function ready(phone: Phone): Promise<GlowApp> {
   let glow = await phone.glow();
   const signedOut = glow.landing.createWallet;
   const locked = lockScreen(glow);
-  await expect(signedOut.or(locked).or(glow.wallet.balance).first()).toBeVisible({ timeout: 120_000 });
+  await expect(signedOut.or(locked).or(glow.wallet.balance).first(), 'Glow opens on its start screen, its lock or the wallet').toBeVisible({ timeout: 120_000 });
   if (await locked.isVisible()) {
     await enterPin(glow);
     await locked.waitFor({ state: 'hidden' });
   }
   if (await signedOut.isVisible()) {
     await walletsReady();
-    await restoreA(glow);
+    await restoreA(phone, glow);
   }
   glow = await toRegtest(phone);
   await glow.dismissAnySheet();

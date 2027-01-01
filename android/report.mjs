@@ -35,7 +35,7 @@ if (failed.length) verdict.push(`${plural(failed.length, 'check')} failed`);
 if (bad.length) verdict.push(`${plural(bad.length, 'screen')} with a problem`);
 if (!ran && !screens.length) verdict.push('stopped before its checks');
 const headline = verdict.length ? verdict.join(', ') : `all ${ran} checks passed`;
-const app = run.app ? `Glow ${run.app.version}, the Play build` : 'Glow, the Play build';
+const app = run.app ? `Glow ${run.app.version} (release build)` : 'Glow (release build)';
 const stopped = run.stopped ? `\n_The run stopped early: ${run.stopped}_` : '';
 
 // Slack: the news only, the rest behind the link.

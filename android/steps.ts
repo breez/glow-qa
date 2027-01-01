@@ -10,8 +10,13 @@ export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** What Glow last copied, read from the phone's clipboard through the app's own bridge. */
 export async function readCopied(page: Page): Promise<string> {
   const value = await page.evaluate(async () => {
-    const cap = (window as unknown as { Capacitor?: { Plugins?: { Clipboard?: { read(): Promise<{ value: string }> } } } }).Capacitor;
-    return (await cap?.Plugins?.Clipboard?.read())?.value ?? '';
+    type Read = Promise<{ value?: string }>;
+    const cap = (window as unknown as {
+      Capacitor?: { Plugins?: { Clipboard?: { read(): Read } }; nativePromise?(plugin: string, method: string, options: object): Read };
+    }).Capacitor;
+    if (cap?.Plugins?.Clipboard?.read) return (await cap.Plugins.Clipboard.read()).value ?? '';
+    if (cap?.nativePromise) return (await cap.nativePromise('Clipboard', 'read', {})).value ?? '';
+    return '';
   });
   return value.trim();
 }
