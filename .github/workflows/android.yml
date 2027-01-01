@@ -211,3 +211,9 @@ jobs:
       - name: How the wallets' setup went
         if: ${{ always() }}
         run: tail -20 "$RUNNER_TEMP/wallets.log" 2>/dev/null || true
+
+      - name: Whether the machine ran out of memory
+        if: ${{ always() }}
+        run: |
+          free -m
+          sudo dmesg | grep -iE 'out of memory|killed process|oom' | tail -5 || true

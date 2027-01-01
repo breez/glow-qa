@@ -10,6 +10,9 @@ export const PKG = 'technology.breez.glow';
 /** The PIN the lock checks set, and take off again. Six digits, as Glow asks. */
 export const TEST_PIN = '314159';
 
+/** What a check says when the emulator is gone; the report then calls the run stopped. */
+export const EMULATOR_GONE = 'The emulator stopped.';
+
 /**
  * The emulator, driven two ways. Glow draws its screens in a WebView, which
  * the test machine reads and taps like a browser page (the emulator is a debug
@@ -22,10 +25,14 @@ export class Phone {
 
   private constructor(readonly device: AndroidDevice) {}
 
+  /** After a failed check Playwright starts afresh and connects again; adb can take a moment to answer. */
   static async connect(): Promise<Phone> {
-    const [device] = await _android.devices({ omitDriverInstall: true });
-    if (!device) throw new Error('No emulator found.');
-    return new Phone(device);
+    for (let i = 0; i < 6; i++) {
+      const [device] = await _android.devices({ omitDriverInstall: true }).catch(() => []);
+      if (device) return new Phone(device);
+      await new Promise((r) => setTimeout(r, 5_000));
+    }
+    throw new Error(EMULATOR_GONE);
   }
 
   async close(): Promise<void> {

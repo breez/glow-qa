@@ -1,4 +1,4 @@
-import { enterPin, expect, lockScreen, test } from '../fixtures';
+import { enterPin, expect, lockScreen, notes, test } from '../fixtures';
 import { brightness } from '../png';
 import {
   backToGlow,
@@ -24,9 +24,21 @@ import {
  */
 
 test.beforeAll(async ({ phoneWorker }) => {
-  // The fingerprint is Android's, not Glow's: enrolled once, before Lock Screen offers it.
-  await enrollFingerprint(phoneWorker).catch(() => {});
+  // The fingerprint is Android's, not Glow's: enrolled before Lock Screen offers it. Playwright
+  // starts afresh after each failed check, and runs this again: one try a run is enough.
+  if (notes.read().fingerprint !== undefined) return;
+  notes.write('fingerprint', 'tried');
+  await enrollFingerprint(phoneWorker).then(
+    () => notes.write('fingerprint', 'enrolled'),
+    (err: Error) => notes.write('fingerprint', err.message)
+  );
 });
+
+/** The checks that need the finger stop here, with the reason, when it could not be enrolled. */
+function needsFingerprint(): void {
+  const state = notes.read().fingerprint;
+  if (state !== 'enrolled') throw new Error(`No fingerprint on the emulator to test with: ${String(state ?? 'not tried')}`);
+}
 
 test('A41 Creates a PIN and repeats it wrong', async ({ glow }) => {
   await removePin(glow);
@@ -93,6 +105,7 @@ test('A45 Enters wrong PINs until Glow makes them wait', async ({ phone, glow })
 });
 
 test('A46 Turns fingerprint unlock on, closes and reopens Glow, touches the sensor', async ({ phone, glow }) => {
+  needsFingerprint();
   await setPin(glow);
   const toggle = switchFor(glow.page, /^Enable (fingerprint|biometric)/i);
   if ((await toggle.getAttribute('aria-checked')) !== 'true') {
@@ -110,6 +123,7 @@ test('A46 Turns fingerprint unlock on, closes and reopens Glow, touches the sens
 });
 
 test('A47 Cancels the fingerprint prompt', async ({ phone, glow }) => {
+  needsFingerprint();
   await setPin(glow);
   glow = await closeAndReopen(phone);
   const prompt = await fingerprintPrompt(phone, 30_000);

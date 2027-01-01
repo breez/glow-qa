@@ -1,6 +1,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter';
+import { EMULATOR_GONE } from './device';
 
 /**
  * Writes the run's results.json for android/report.mjs: one entry per check
@@ -37,6 +38,9 @@ export default class AndroidReporter implements Reporter {
   private readonly started = new Date().toISOString();
   private readonly checks: Entry[] = [];
   private readonly tour: { screen: string; problems: string[]; picture?: string }[] = [];
+  /** The last check that ran before the emulator went away. */
+  private lastRan = '';
+  private emulatorGone = false;
 
   onTestEnd(test: TestCase, result: TestResult): void {
     mkdirSync(this.dir, { recursive: true });
@@ -54,6 +58,13 @@ export default class AndroidReporter implements Reporter {
     }
     const skipReason = [...result.annotations, ...test.annotations].find((a) => a.type === 'skip')?.description ?? '';
     const error = result.error?.message ?? '';
+    // With the emulator gone, nothing after it ran: the report says the run stopped, not that each check failed.
+    if (error.includes(EMULATOR_GONE)) this.emulatorGone = true;
+    if (this.emulatorGone) {
+      if (!isTour) this.checks.push({ id: test.title.split(' ')[0], title: test.title.split(' ').slice(1).join(' '), status: 'skipped', detail: 'not run: the emulator had stopped' });
+      return;
+    }
+    this.lastRan = test.title.split(' ')[0] ?? '';
 
     if (isTour) {
       const problems = result.annotations.filter((a) => a.type === 'problem').map((a) => a.description ?? '');
@@ -67,7 +78,8 @@ export default class AndroidReporter implements Reporter {
       id,
       title: rest.join(' '),
       status,
-      detail: status === 'failed' ? firstLine(error) : status === 'skipped' ? skipReason : passedNote,
+      // A check skipped with no reason of its own did not run: the one before it broke off its group.
+      detail: status === 'failed' ? firstLine(error) : status === 'skipped' ? skipReason || 'not run: the check before it stopped its group' : passedNote,
       picture,
     });
   }
@@ -81,7 +93,13 @@ export default class AndroidReporter implements Reporter {
           started: this.started,
           finished: new Date().toISOString(),
           app: process.env.GLOW_APP_VERSION ? { version: process.env.GLOW_APP_VERSION } : undefined,
-          stopped: result.status === 'timedout' ? 'the run ran out of time' : result.status === 'interrupted' ? 'the run was stopped' : undefined,
+          stopped: this.emulatorGone
+            ? `the emulator stopped after ${this.lastRan || 'the start'}`
+            : result.status === 'timedout'
+              ? 'the run ran out of time'
+              : result.status === 'interrupted'
+                ? 'the run was stopped'
+                : undefined,
           checks: this.checks,
           tour: this.tour,
         },
