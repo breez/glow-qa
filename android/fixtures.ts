@@ -72,9 +72,9 @@ export const notes = {
 };
 
 /** The lock screen's pad: six digit taps. */
-export async function enterPin(glow: GlowApp, pin = TEST_PIN): Promise<void> {
+export async function enterPin(glow: GlowApp, pin = TEST_PIN, { timeout }: { timeout?: number } = {}): Promise<void> {
   for (const digit of pin) {
-    await glow.page.getByRole('button', { name: digit, exact: true }).click();
+    await glow.page.getByRole('button', { name: digit, exact: true }).click({ timeout });
   }
 }
 
@@ -90,23 +90,32 @@ export function lockLayer(glow: GlowApp) {
   return glow.page.locator('div.fixed.inset-0[class*="z-[100000]"]');
 }
 
-/** Opens Glow's lock if it is up: the finger when Android asks for it, else the PIN. */
+/**
+ * Opens Glow's lock if it is up, for up to a minute: the finger whenever
+ * Android's prompt is up, the PIN whenever the pad takes it (it is greyed out
+ * while the fingerprint prompt runs, and for a while after wrong PINs).
+ */
 export async function unlock(phone: Phone, glow: GlowApp): Promise<void> {
   const layer = lockLayer(glow);
-  if (!(await layer.isVisible().catch(() => false))) return;
   const pad = lockScreen(glow);
-  if (!(await pad.isVisible()) && (await phone.waitForNative(FINGERPRINT_PROMPT, 10_000))) {
-    await phone.adb('emu', 'finger', 'touch', '1');
-    await layer.waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {});
+  const key = glow.page.getByRole('button', { name: TEST_PIN[0]!, exact: true });
+  const end = Date.now() + 60_000;
+  while (Date.now() < end) {
+    if (!(await layer.isVisible().catch(() => false))) return;
+    if (await phone.waitForNative(FINGERPRINT_PROMPT, 1_000)) {
+      await phone.adb('emu', 'finger', 'touch', '1');
+      await new Promise((r) => setTimeout(r, 2_000));
+      continue;
+    }
+    if ((await pad.isVisible().catch(() => false)) && (await key.isEnabled().catch(() => false))) {
+      await enterPin(glow, TEST_PIN, { timeout: 5_000 }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 1_500));
+      continue;
+    }
+    await new Promise((r) => setTimeout(r, 1_000));
   }
-  if (!(await layer.isVisible().catch(() => false))) return;
-  if (!(await pad.isVisible())) {
-    const other = await phone.waitForNative(/^(Cancel|Use PIN|Use your PIN)$/i, 5_000);
-    if (other) await phone.tap(other.x, other.y);
-  }
-  await pad.waitFor({ timeout: 15_000 });
-  await enterPin(glow);
-  await layer.waitFor({ state: 'hidden', timeout: 15_000 });
+  const showing = (await layer.innerText().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 120);
+  throw new Error(`Glow's lock did not open in a minute${showing ? ` (it shows: ${showing})` : ''}`);
 }
 
 /** From the start screen to Restore from Backup, whichever shape the start screen has. */

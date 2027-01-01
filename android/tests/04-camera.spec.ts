@@ -35,10 +35,20 @@ test('C88 Opens the scanner for the first time', async ({ phone, glow }) => {
 
 test('C90 Scans B\'s receive QR with the camera', async ({ glow }) => {
   const address = readFileSync(path.join(env.state, 'b-address.txt'), 'utf8').trim();
-  await feedScanner(glow.page, readFileSync(path.join(env.state, 'b-qr.png')));
-  await glow.wallet.scanButton.click();
-  await expect(glow.page.getByText('Point camera at QR code')).toBeVisible({ timeout: 20_000 });
-  await expect(glow.send.amountInput.or(glow.send.amountStepDestination).first(), 'Send opens on B\'s address, asking how much').toBeVisible({ timeout: 45_000 });
+  const qr = readFileSync(path.join(env.state, 'b-qr.png'));
+  const onSend = glow.send.amountInput.or(glow.send.amountStepDestination).first();
+  // A second try when the first scan reads nothing: the scanner closed and opened again.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    await feedScanner(glow.page, qr);
+    await glow.wallet.scanButton.click();
+    await expect(glow.page.getByText('Point camera at QR code')).toBeVisible({ timeout: 20_000 });
+    if (await onSend.waitFor({ timeout: attempt === 1 ? 25_000 : 45_000 }).then(() => true, () => false)) break;
+    if (attempt === 1) {
+      await glow.page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await sleep(1_000);
+    }
+  }
+  await expect(onSend, 'Send opens on B\'s address, asking how much').toBeVisible();
   await expect(glow.page.getByText(address.slice(0, 10), { exact: false }).first()).toBeVisible();
 });
 
