@@ -29,6 +29,9 @@ export const EMULATOR_GONE = 'The emulator stopped.';
 export class Phone {
   private cached: { pid: string; page: Page } | null = null;
 
+  /** The phone of this worker, for steps that are handed only Glow's page. */
+  static current: Phone | null = null;
+
   private constructor(readonly device: AndroidDevice) {}
 
   /**
@@ -41,7 +44,7 @@ export class Phone {
     if (existsSync(gone)) throw new Error(EMULATOR_GONE);
     for (let i = 0; i < 6; i++) {
       const [device] = await _android.devices({ omitDriverInstall: true }).catch(() => []);
-      if (device) return new Phone(device);
+      if (device) return (Phone.current = new Phone(device));
       await new Promise((r) => setTimeout(r, 5_000));
     }
     mkdirSync(path.dirname(gone), { recursive: true });

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { GlowApp } from '../src/pages/GlowApp';
 import { topSheet } from '../src/pages/sheet';
-import { FINGERPRINT_PROMPT, TEST_PIN, type Phone } from './device';
+import { FINGERPRINT_PROMPT, Phone, TEST_PIN } from './device';
 import { enterPin, expect, lockScreen } from './fixtures';
 import { decodePng, type Box, type Pixels } from './png';
 
@@ -79,7 +79,12 @@ export async function openLockScreen(glow: GlowApp, { pin = TEST_PIN }: { pin?: 
     if (!(await row.isVisible().catch(() => false))) await glow.openSettings();
     await row.click();
   }
-  await expect(create.or(gate).or(options).first()).toBeVisible();
+  // With fingerprint unlock on, the gate asks with Android's prompt first: the finger passes it.
+  const shown = create.or(gate).or(options).first();
+  if (!(await shown.waitFor({ timeout: 5_000 }).then(() => true, () => false)) && Phone.current) {
+    if (await Phone.current.waitForNative(FINGERPRINT_PROMPT, 10_000)) await Phone.current.adb('emu', 'finger', 'touch', '1');
+  }
+  await expect(shown).toBeVisible();
   if (pin && (await gate.isVisible())) {
     await enterPin(glow, pin);
     await options.waitFor();
