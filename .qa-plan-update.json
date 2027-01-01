@@ -1,18 +1,38 @@
 {
   "glow_web": {
-    "since": "2026-12-28T14:42:03.150Z",
-    "last_commit": "0f0b2c2e45f56e3446f6ed535325479000d55049"
+    "since": "2027-01-01T03:12:28.851Z",
+    "last_commit": "b6a14c9b3e10ab4322dd57c9fab15cf49dc4697a"
   },
   "sdk": {
     "glow_build": {
       "kind": "vendored",
-      "ref": "d6cd0c70adf913c42b5d953dcbc725324ce89149",
+      "ref": "bb9f4b29c8cb89423207730c6352fc477871478e",
       "extras": [],
-      "vendored_by": "Vendor the SDK from main at d6cd0c7"
+      "vendored_by": "fix: say when the conversion fee changed before a payment (#648)"
     }
   },
-  "issues_since": "2026-12-28T14:42:03.150Z",
+  "issues_since": "2027-01-01T03:12:28.851Z",
   "undecided": [
+    {
+      "repo": "glow-web",
+      "pr": 647,
+      "proposal": "Remove the four translation feedback tests (H43 to H46) and move the tests after them up by four. Needs a person to merge: it changes plan.mjs, which the automatic update may not touch. Waiting in its own pull request."
+    },
+    {
+      "repo": "glow-web",
+      "pr": 648,
+      "proposal": "Needs a local test: the 'Conversion fee changed before the payment was sent' message appears only when the conversion price moves between review and send, which neither mainnet nor hosted regtest can force. Local setup with a mocked conversion price (glow-web's local regtest with a stubbed token conversion), or a browser-side stub of the send call; moderate setup. Never checked locally."
+    },
+    {
+      "repo": "spark-sdk",
+      "pr": 1546,
+      "proposal": "Needs a local test: the SDK now looks up Lightning transfers at the operators in batches of 50; it only shows with more than 1,000 Lightning payments claimed at once (a wallet restore), which no shared network wallet can reach. Local regtest with a wallet holding over 1,000 pending Lightning payments; large setup. Never checked locally."
+    },
+    {
+      "repo": "glow-web",
+      "pr": 650,
+      "proposal": "Needs a local test: a decrypted LNURL success message ('aes') in the payment details can't be played by our test service, which doesn't know the payment's preimage. Local setup with a service that encrypts the message with the invoice's preimage; moderate setup. Never checked locally."
+    }
   ],
   "watch": []
 }
