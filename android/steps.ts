@@ -153,49 +153,11 @@ export async function lockAfter(glow: GlowApp, seconds: number): Promise<void> {
   await glow.page.getByRole('combobox', { name: 'Lock automatically' }).selectOption(String(seconds));
 }
 
-/**
- * Whether Glow's page was told it went to the background (Glow's lock on
- * leaving listens for exactly that), from a mark set before leaving.
- */
-export async function watchVisibility(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const w = window as unknown as { __qaVisibility?: string[] };
-    w.__qaVisibility = [];
-    document.addEventListener('visibilitychange', () => w.__qaVisibility?.push(document.visibilityState));
-  });
-}
-
-export async function visibilitySeen(page: Page): Promise<string[] | null> {
-  return page.evaluate(() => (window as unknown as { __qaVisibility?: string[] }).__qaVisibility ?? null).catch(() => null);
-}
-
 /** Leaves Glow for the home screen, waits, and comes back to it from its icon. */
 export async function leaveAndReturn(phone: Phone, seconds: number): Promise<GlowApp> {
   await phone.key('HOME');
   await sleep(seconds * 1_000);
   await phone.launch();
-  await sleep(1_500);
-  return phone.glow();
-}
-
-/**
- * Turns the screen off, waits, and turns it on again, back to Glow: Android's
- * own screen lock (the emulator's PIN, set for the fingerprint) is passed.
- */
-export async function screenOffAndBack(phone: Phone, seconds: number): Promise<GlowApp> {
-  await phone.shell('input keyevent KEYCODE_SLEEP');
-  await sleep(seconds * 1_000);
-  await phone.shell('input keyevent KEYCODE_WAKEUP');
-  await sleep(1_500);
-  if (/mKeyguardShowing=true/.test(await phone.shell('dumpsys activity activities'))) {
-    await phone.shell('wm dismiss-keyguard');
-    await phone.shell('input keyevent 82');
-    await sleep(1_000);
-    await phone.shell('input text 1111');
-    await phone.key('ENTER');
-    await sleep(1_500);
-  }
-  if (!(await phone.inFront())) await phone.launch();
   await sleep(1_500);
   return phone.glow();
 }

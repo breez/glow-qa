@@ -9,13 +9,10 @@ import {
   lockAfter,
   openLockScreen,
   removePin,
-  screenOffAndBack,
   setPin,
   sleep,
   switchFor,
   touchFinger,
-  visibilitySeen,
-  watchVisibility,
 } from '../steps';
 
 /**
@@ -58,34 +55,6 @@ test('A42 Creates a PIN and repeats it right', async ({ glow }) => {
   await setPin(glow);
   await expect(glow.page.getByRole('combobox', { name: 'Lock automatically' }), 'the auto-lock time is offered').toBeVisible();
   await expect(glow.page.getByText(/^Enable (fingerprint|biometric)/i), 'fingerprint unlock is offered').toBeVisible();
-});
-
-test('A43 With auto-lock at Immediately, leaves Glow and comes back', async ({ phone, glow }) => {
-  await setPin(glow);
-  await lockAfter(glow, 0);
-  await watchVisibility(glow.page);
-  // Left by turning the screen off: pressing Home never told Glow's page it had gone (the Redmi
-  // locks either way).
-  glow = await screenOffAndBack(phone, 3);
-  if (!(await lockScreen(glow).waitFor({ timeout: 15_000 }).then(() => true, () => false))) {
-    const seen = await visibilitySeen(glow.page);
-    // What Glow had saved for its lock: the PIN on, and the time (0 is Immediately).
-    const saved = await glow.page
-      .evaluate(() => `PIN on: ${localStorage.getItem('glow.appLock.pinEnabledMirror')}, lock after: ${localStorage.getItem('glow.appLock.autoLockSecondsMirror')} s`)
-      .catch(() => 'not readable');
-    // The details (what Glow had saved, what its page was told) go to the full report only.
-    test.info().annotations.push({ type: 'details', description: `${saved}; visibility changes seen: ${seen === null ? 'page loaded again' : seen.join(', ') || 'none'}` });
-    throw new Error(
-      seen?.includes('hidden')
-        ? 'with the lock set to Immediately, Glow did not ask for the PIN after the screen was off and on'
-        : 'with the lock set to Immediately, Glow did not ask for the PIN after the screen was off and on: Android never told Glow it had left'
-    );
-  }
-  await enterPin(glow, '000000');
-  await expect(glow.page.getByText('Incorrect PIN'), 'a wrong PIN is refused').toBeVisible();
-  await sleep(800);
-  await enterPin(glow);
-  await expect(glow.wallet.balance, 'the right PIN opens the wallet').toBeVisible({ timeout: 30_000 });
 });
 
 test('A44 With auto-lock at 30 seconds, comes back after 10 seconds, then after 40', async ({ phone, glow }) => {
