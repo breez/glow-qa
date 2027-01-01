@@ -48,8 +48,6 @@ jobs:
       GLOW_ANDROID_STATE: ${{ github.workspace }}/../wallets
       GLOW_ANDROID_REPORT: ${{ github.workspace }}/android-report
       PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      # For now: only the camera refusal, to see what happens after it.
-      GLOW_ANDROID_ONLY: 'C89'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

@@ -9,6 +9,7 @@ import {
   lockAfter,
   openLockScreen,
   removePin,
+  screenOffAndBack,
   setPin,
   sleep,
   switchFor,
@@ -63,7 +64,9 @@ test('A43 With auto-lock at Immediately, leaves Glow and comes back', async ({ p
   await setPin(glow);
   await lockAfter(glow, 0);
   await watchVisibility(glow.page);
-  glow = await leaveAndReturn(phone, 3);
+  // Left by turning the screen off: pressing Home never told Glow's page it had gone (the Redmi
+  // locks either way).
+  glow = await screenOffAndBack(phone, 3);
   if (!(await lockScreen(glow).waitFor({ timeout: 15_000 }).then(() => true, () => false))) {
     const seen = await visibilitySeen(glow.page);
     // What Glow had saved for its lock: the PIN on, and the time (0 is Immediately).
@@ -74,8 +77,8 @@ test('A43 With auto-lock at Immediately, leaves Glow and comes back', async ({ p
     test.info().annotations.push({ type: 'details', description: `${saved}; visibility changes seen: ${seen === null ? 'page loaded again' : seen.join(', ') || 'none'}` });
     throw new Error(
       seen?.includes('hidden')
-        ? 'with the lock set to Immediately, Glow did not ask for the PIN after leaving and coming back'
-        : 'with the lock set to Immediately, Glow did not ask for the PIN after leaving and coming back: Android never told Glow it had left'
+        ? 'with the lock set to Immediately, Glow did not ask for the PIN after the screen was off and on'
+        : 'with the lock set to Immediately, Glow did not ask for the PIN after the screen was off and on: Android never told Glow it had left'
     );
   }
   await enterPin(glow, '000000');

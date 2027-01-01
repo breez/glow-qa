@@ -87,7 +87,14 @@ test('C89 Refuses the camera', async ({ phone, glow }) => {
   });
   try {
     await glow.wallet.scanButton.click();
+    // Android asks twice (Glow asks again right after the first refusal): "Don't allow" each time,
+    // as a person would.
     await phone.tapNative(/^(Don.t allow|Deny)$/i);
+    for (let i = 0; i < 2; i++) {
+      const again = await phone.waitForNative(/^(Don.t allow|Deny)$/i, 4_000);
+      if (!again) break;
+      await phone.tap(again.x, again.y);
+    }
     // Refused as Android sees it, so what follows is Glow's answer to a refusal.
     await expect
       .poll(async () => /android\.permission\.CAMERA: granted=true/.test(await phone.shell(`dumpsys package ${PKG}`)), { message: 'the camera is refused', timeout: 10_000 })
